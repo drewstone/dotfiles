@@ -27,20 +27,35 @@ esac
 DOTFILES_PRIVATE="${DOTFILES_PRIVATE:-$HOME/.local/share/dotfiles-private}"
 LAYER="$DOTFILES_PRIVATE/claude"
 
+# replace_link NEW DST: rename NEW over the link DST. A DST that names a directory is replaced, not entered:
+# GNU mv spells that -T and BSD mv -h. An mv with neither removes DST first, as every install once did.
+replace_link() {
+  mv -fT "$1" "$2" 2>/dev/null || mv -fh "$1" "$2" 2>/dev/null || { rm -f "$2"; mv -f "$1" "$2"; }
+}
+
 link() {
-  local src="$1" dst="$2"
+  local src="$1" dst="$2" new
   if [ -L "$dst" ]; then
-    rm "$dst"
+    # Agents run these tools and hooks while an install runs. Removing a link and making it again left the command
+    # missing in between, so a link that already names src stays and any other is replaced by rename.
+    if [ "$(readlink "$dst")" != "$src" ]; then
+      new="${dst%/*}/.${dst##*/}.new.$$"
+      rm -f "$new"
+      ln -s "$src" "$new"
+      replace_link "$new" "$dst"
+    fi
   elif [ -e "$dst" ]; then
     if [ "$FORCE" = "--force" ]; then
       echo "  OVERWRITE $dst"
       rm -rf "$dst"
+      ln -s "$src" "$dst"
     else
       echo "  SKIP $dst (exists, use --force to overwrite)"
       return
     fi
+  else
+    ln -s "$src" "$dst"
   fi
-  ln -sf "$src" "$dst"
   echo "  LINK $dst -> $src"
 }
 

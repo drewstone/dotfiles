@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -470,5 +470,39 @@ test('installer attaches the optional private layer and detaches it without a tr
     rmSync(root, { recursive: true })
     install()
     assert.deepEqual([links(), settings()], [without, plain])
+  })
+})
+
+// Agents run the linked tools and hooks while an install runs, so a link is never absent: one that already names its
+// source stays as it is, and a changed one is replaced by rename. Removing each link and making it again left a
+// command missing in between, and a call that landed there ended with "command not found".
+test('a reinstall never removes a link that stays installed', () => {
+  withHome((home) => {
+    const env = installerEnv(home)
+    const install = () => {
+      const result = spawnSync('bash', [join(repoRoot, 'claude', 'install.sh')], { encoding: 'utf8', env })
+      assert.equal(result.status, 0, result.stderr)
+    }
+    install()
+    const kept = join(home, 'bin', 'skills'), tool = join(home, 'bin', 'wf'), skill = join(home, '.claude', 'skills', 'reflect')
+    const stamp = (path) => [lstatSync(path).ino, lstatSync(path).mtimeMs]
+    const before = stamp(kept)
+    // Two links name something else: a tool, and a skill whose old target is a directory.
+    const stale = writeSkill(join(home, 'stale'), 'reflect', 'An older copy')
+    writeFileSync(join(stale, 'wf'), '#!/bin/sh\n', { mode: 0o755 })
+    for (const [target, path] of [[join(stale, 'wf'), tool], [stale, skill]]) {
+      rmSync(path)
+      symlinkSync(target, path)
+    }
+    // Every removal the installer makes goes through rm. This one records its arguments, then removes.
+    const removed = join(home, 'removed')
+    writeFileSync(join(home, 'bin', 'rm'), `#!/bin/sh\nprintf '%s\\n' "$@" >> '${removed}'\nexec /bin/rm "$@"\n`, { mode: 0o755 })
+    install()
+    assert.deepEqual(stamp(kept), before, 'a link that already names its source was made again')
+    assert.equal(readlinkSync(tool), join(repoRoot, 'claude', 'tools', 'wf'))
+    assert.equal(readlinkSync(skill), `${join(repoRoot, 'claude', 'skills', 'reflect')}/`)
+    assert.deepEqual(readdirSync(stale).sort(), ['SKILL.md', 'wf'], 'the new link went into the old target directory')
+    const gone = existsSync(removed) ? readFileSync(removed, 'utf8').split('\n') : []
+    assert.deepEqual([kept, tool, skill].filter((path) => gone.includes(path)), [], 'a live link was removed before its replacement existed')
   })
 })
