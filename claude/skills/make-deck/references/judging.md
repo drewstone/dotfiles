@@ -27,6 +27,7 @@ A judge that finds every topic beaten by the new slide is not discriminating; wh
 Place two of the requester's rejected examples among the candidates, unlabelled, in every unit: a title they scored near zero, a slide they rejected, a densely worded slide.
 A judge that does not rank every control last gets `sensitive: false`, and its judgment counts for nothing; the storyboard ignores it.
 Add a positive control (a slide the requester praised) and require it in the top half.
+Ask of every slide, before any other axis, whether its finding is something the reader could not have predicted from the design or the change alone; a slide whose result follows by construction scores lowest on Depth whatever its craft.
 Test the sensitivity rule on the first run by inserting a control the judge should rank last; a rule that has never failed has not been shown to work.
 
 ## Self-scores

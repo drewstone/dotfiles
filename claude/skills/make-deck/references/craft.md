@@ -26,7 +26,7 @@ A requester who asked for claim titles once scored them near zero within an hour
 A number appears only as:
 
 1. a price;
-2. a measured before and after, with its instrument and n;
+2. a measured before and after, with its instrument and n, whose result the reader could not have predicted from the change alone;
 3. an input or output of an algorithm the slide explains;
 4. a picture of scale drawn from real data.
 
@@ -35,6 +35,8 @@ Counts rot within a day in a fast repository; a fact check of the first deck fou
 A headline number that cannot be verified is worse than none.
 Each result has one home slide; other slides point to it.
 Never draw two before-and-after pairs from different instruments as one trend.
+A result that follows from the change by construction is not a finding: a prompt told "never admit you are an AI" stops admitting it once that line is removed. Ask what a staff engineer would have bet before seeing the number; if they would have bet right, cut the number and show the mechanism instead.
+Never name a model, a model version or which model was chosen; it dates the slide within weeks. Say what the system does with any model.
 
 ## Density
 

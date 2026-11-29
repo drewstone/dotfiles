@@ -110,7 +110,7 @@ Slide questions:
 - S2 One focal visual carrying the copy?
 - S3 Real code, data or artifact, or a labelled schematic?
 - S4 Would the reader find it useful?
-- S5 Is every number a price, a measured before and after, part of an explained algorithm, or scale drawn from real data?
+- S5 Is every number a price, a measured before and after, part of an explained algorithm, or scale drawn from real data? Would the reader have predicted the result from the change alone? Then it is not a finding.
 - S6 Clipping, overflow, text under the label floor, contrast?
 - S7 Overclaimed, or a defect on the slide that belongs in the notes?
 - S8 Does it follow from the previous slide?
