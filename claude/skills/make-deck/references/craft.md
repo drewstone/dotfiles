@@ -45,6 +45,7 @@ A model named on a slide is the vendor's current lineup, even where the code's d
 - Density grows at every merge and fact round: one deck went from 3,254 to 3,482 words in the fact rounds alone. Cut at the storyboard, and measure again after every round.
 - The leanest versions scored best on story, slop-free and facts in the measured tournament.
 - Text smaller than 18 px at 1600 px wide fails; check it by script, not by eye.
+- A slide must be presentable: the presenter can say in what order to walk it. A diagram with more than three parts carries numbered markers (1, 2, 3 ...) in that order, and the notes follow the same numbers; a slide with no walk order is redrawn, not annotated.
 
 ## Visual forms
 
