@@ -5,6 +5,14 @@ This file owns the recorded failures of decks, slides and talks.
 Each entry gives the failure, why it fails, the evidence class (the requester's verdict, a judge result, or a measured change) and the replacement.
 All entries below were recorded 2026-11-29 from three decks built for one technical reader.
 
+## Story
+
+- **An inventory of mechanisms.** Every slide explains how a part works and none carries something found, decided or measured. The requester called such a deck the worst of three; its closing slide repeated the function names of the slides before it. Evidence: requester's verdict, against praise for two decks whose slides each carried one finding. Replacement: one finding per slide, written as the notes' first sentence before any markup; cut a slide whose finding cannot be said.
+- **A walkthrough of a request that never happened.** The spine follows a call or request that was never made, so the payoff, the real response, never appears and the close answers with a type definition. Evidence: requester's verdict. Replacement: code beside the response, receipt or trace it really produced; a dry run appears only as itself, labelled.
+- **Code on every slide, none of it the hero.** A developer audience was read as a request for snippets: eight on one slide, responses shrunk to grey. Evidence: requester's verdict ("how it is handled"). Replacement: one code window with one to three lit lines beside its effect, and other slides carried by a timeline, a measurement or the words a system actually spoke.
+- **Provenance as content.** Commit hashes, package versions, "deployed in" and references to other slides on the slides themselves. Evidence: requester's verdict. Replacement: citations in the notes; a code window's path bar and a one-phrase status on the slide.
+- **Topics named after product surfaces.** A brief that lists the SDK, the tools, the stack and so on as topics, judged topic by topic across versions, rewards coverage: judges ranked the rejected deck first on all 16 of its topics. Evidence: judge result against the requester's verdict. Replacement: the brief states the deck's idea in one sentence and names each topic by the finding it carries ([brief](../../claude/skills/make-deck/references/brief.md#topics)).
+
 ## Titles and numbers
 
 - **Claim titles.** A slogan, metaphor or counted result as a title. It reads as machine copy and hides the object. Evidence: requester's verdict; titles in this style were scored near zero 36 minutes after they shipped. Replacement: 3 to 8 plain words naming what the slide shows ([craft](../../claude/skills/make-deck/references/craft.md#titles)).
