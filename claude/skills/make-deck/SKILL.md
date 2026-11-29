@@ -19,6 +19,7 @@ Read the requester's reviews, praised and rejected slides, and stated rules, and
 A rule missing from the brief costs a full repair pass after the merge.
 Read the [brand profile](references/brand-profile.md) for colour roles, type, marks, voice, bans and audience presets; a deck with no profile gets one written first, from the brand's own sources.
 [Deck anti-patterns](../../../docs/anti-patterns/decks.md) are the default rules when the requester has stated none; the requester's own words win where they conflict.
+Treat each verdict as a signal of a failure: name its cause and the class of slide it condemns, and fix the class rather than the example; the requester's list of topics is a floor, and the story's depth is the deck's own job.
 
 ## Research before design
 
