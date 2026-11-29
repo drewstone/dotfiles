@@ -36,7 +36,7 @@ A headline number that cannot be verified is worse than none.
 Each result has one home slide; other slides point to it.
 Never draw two before-and-after pairs from different instruments as one trend.
 A result that follows from the change by construction is not a finding: a prompt told "never admit you are an AI" stops admitting it once that line is removed. Ask what a staff engineer would have bet before seeing the number; if they would have bet right, cut the number and show the mechanism instead.
-Never name a model, a model version or which model was chosen; it dates the slide within weeks. Say what the system does with any model.
+A model named on a slide is the vendor's current lineup, even where the code's default is older; an older name dates the slide within weeks. No slide is about choosing a model.
 
 ## Density
 
