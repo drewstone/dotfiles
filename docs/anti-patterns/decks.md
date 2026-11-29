@@ -20,6 +20,9 @@ All entries below were recorded 2026-11-29 from three decks built for one techni
 - **Self-referential titles.** Titles that narrate the slide's own anecdote or riddle at it ("Speak the caller's line, then transcribe it", "What a coding agent planned from --help") read as generated. Evidence: requester's verdict, 2026-11-29 ("PURE AI SLOP ... self referential titles of nonsense"); the titles he starred name the subject as an engineer says it ("How a prompt is built", "Voice cloning and its similarity score"). Replacement: name the subject or the decision in the words the presenter would say aloud.
 - **One story in many designs.** Versions that vary the look but share one spine give the requester nothing to choose between. Evidence: requester's verdict, 2026-11-29 ("basically the same story told over and over just with different designs", 5/10). Replacement: write competing stories from different angles before any design, and judge the stories first.
 
+- **A slide that makes the presenter look bad.** An interview deck carried slides whose point was that the presenter's own best result was contaminated, or that an agent failed every clip. Evidence: requester's verdict, 2026-11-29 ("you're showing slides that actively make US LOOK BAD", "nobody cares"). Replacement: show the system working; a failure appears only as a challenge overcome.
+- **Blank axes.** Charts whose axes had no times or scores. Evidence: requester's verdict, 2026-11-29 ("some y axis and x axis are missing actual times or scores or anything, just blank, so not clear and not grounded in reality enough"). Replacement: quantity, unit and real tick values on every axis.
+
 ## Labels and small text
 
 Recorded 2026-11-29 from the requester's review of every slide of all three decks; each is the requester's verdict, stated as an absolute.
