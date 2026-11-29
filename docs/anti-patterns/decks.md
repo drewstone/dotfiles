@@ -1,0 +1,40 @@
+# Deck Anti-Patterns
+
+This file owns the recorded failures of decks, slides and talks.
+[make-deck](../../claude/skills/make-deck/SKILL.md) applies them as defaults when the requester has stated no rule, and the requester's own words win where they conflict.
+Each entry gives the failure, why it fails, the evidence class (the requester's verdict, a judge result, or a measured change) and the replacement.
+All entries below were recorded 2026-11-29 from three decks built for one technical reader.
+
+## Titles and numbers
+
+- **Claim titles.** A slogan, metaphor or counted result as a title. It reads as machine copy and hides the object. Evidence: requester's verdict; titles in this style were scored near zero 36 minutes after they shipped. Replacement: 3 to 8 plain words naming what the slide shows ([craft](../../claude/skills/make-deck/references/craft.md#titles)).
+- **Inventory counts.** "Three ways in", the number of tools, commands or services. Nobody cares, and the count rots in a day; a fact check of one deck found 37 stale rows. Evidence: requester's verdict, repeated across three decks. Replacement: a price, a measured before and after, an input or output of an explained algorithm, or scale drawn from real data.
+- **Unverifiable headline numbers.** A figure with no reply file, sample or source. Evidence: judge result; one such figure was rated unsafe by an independent critic. Replacement: name the record and n beside the number, or omit it.
+
+## Visual form
+
+- **Cards and flowcharts.** Rows of cards, boxes joined by arrows, and diagrams of text. They look the same in every company's deck. Evidence: requester's verdict in every review. Replacement: one focal visual chosen for the idea, with the copy on the visual.
+- **One frame on every slide.** A new kit becomes the next sameness: a dark code slab on 17 of 28 slides, one title style on 22 of 24. Evidence: judge result, two rounds. Replacement: a layout-variety gate at merge.
+- **Merge residue of a rejected kit.** A grafted slide still drawn with the old kit, the hub drawn four ways. Evidence: judge result; a design review found it after two rounds. Replacement: rebuild each graft from its data in the host language, and grep for the old kit's classes.
+- **Shape-based slide exports that reflow without the font.** The editable presentation file came out "all mangled". Evidence: requester's verdict. Replacement: one image per slide with notes as the default, and an editable file as an opt-in with a warning.
+
+## Density and candor
+
+- **Density growth at merges.** Words rose from 3,254 to 3,482 across the fact rounds, and the budget of 110 was never met. Evidence: measured change. Replacement: a word-budget gate at storyboard time, measured again after every round.
+- **Caveat stacking in fact rounds.** Each fact fix appended a caveat until slides led with gaps. Evidence: measured change (+228 words) and the requester's rule that a pitch never names what is not built. Replacement: write fixes as "say less" or "move to notes".
+- **A brief missing a standing rule.** The requester's earlier instruction (no unbuilt items in a pitch) was absent from one brief. Fixing it cost 21 agents and about 3.4M tokens. Evidence: measured change. Replacement: collect every rule verbatim before writing the brief ([brief](../../claude/skills/make-deck/references/brief.md#standing-rules)).
+
+## Process
+
+- **Self-scored matrices.** Builders scored their own slides between 4.0 and 4.3 on every axis, and the mean correlated negatively with three audience chairs' arc scores. Evidence: measured change. Replacement: critics who did not build, forced pairwise judges, negative controls.
+- **Review rounds that never converge.** Three rounds found high findings at 24, 20 and 18 and mediums at about 47 to 62, and the exit rule never fired. Evidence: measured change. Replacement: confirm findings at a gate, freeze structure after the merge, stop at a plateau ([judging](../../claude/skills/make-deck/references/judging.md#stop-rule)).
+- **Judges inventing paths and hashes.** Judges cited slide files that did not exist and a commit that was never made. Evidence: judge result. Replacement: an existence check on every supplied path and hash.
+- **Workflows that crash on one failed agent.** One null result raised a type error in the merge step, after a usage limit ended four reviewers. Evidence: measured change; about six hours lost. Replacement: tolerate a failed or empty result at every join, journal results, and estimate tokens before launch.
+- **Presenting copies that carry review stamps.** A hook that stamps each page written to the review folder put a session identity on a copy meant for the room. Evidence: the hook's own header. Replacement: build the presenting copy in a separate folder and run the privacy scan on it.
+- **Report files that harnesses refuse.** Agents were told not to write report files, and critics then flagged the missing report as a high finding. Evidence: judge result. Replacement: name the log `WORKLOG.md`.
+
+## Adding and retiring entries
+
+Add an entry with its date and its evidence class when a failure recurs across runs or the requester states it.
+Link the dated evidence: a review line, a judge result or a measured before and after.
+Retire an entry with a dated line naming the contradicting evidence, such as a requester's later praise of the pattern; keep the entry until then, since one deck's verdict is not a law.
