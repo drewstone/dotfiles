@@ -63,6 +63,7 @@ A model named on a slide is the vendor's current lineup, even where the code's d
 - Use the chart library's figure-or-refusal contract: a figure is drawn from rows or the call refuses, and a refusal means the slide changes.
 - Recompute every plotted number in the build from the source rows, with a seeded generator where randomness is involved.
 - Label the unit and the instrument; a bar that stops short of its label is a defect.
+- Every axis carries its quantity, its unit and real tick values; a blank or unlabelled axis fails review, because the reader cannot tell a millisecond from a score.
 - Size text for the projector: 18 px at 1600 px wide, set in the figure and not scaled afterwards.
 - Forms that earned praise were distributions, before and after, per-case dot rows, dated ledgers and stage breakdowns; inventories did not.
 
@@ -77,7 +78,9 @@ A model named on a slide is the vendor's current lineup, even where the code's d
 
 - Visible copy shows what exists and how it works.
 - Never print a deployment or build status, in either direction, on a slide, a label or in the notes ("built", "in production", "not in production", "not deployed"): it reads as a hedge whichever way it points. Status belongs to the fact check; a thing that does not exist is simply not on the slide.
-- A defect, gap or not-yet item goes to the notes as "If asked:", unless the slide is about something a measurement caught.
+- A defect, gap or not-yet item goes to the notes as "If asked:".
+- In a talk where the presenter's own work is judged (an interview, a pitch, a review of their system), a failure appears only as a challenge the work overcame, drawn as problem and solution. Never build a slide whose point is that the presenter's own result is invalid, cheated or broken.
+- An architecture may be drawn in its designed shape, the system as its owner means it to work; measured numbers and charts stay real, and a result that does not exist is produced by a real run or left out.
 - Never make a claim stronger by dropping its caveat; if a sentence needs its caveat to be true, say less.
 - Fact fixes subtract. Writing "append the caveat" adds words to the slide until it leads with gaps.
 - Describe only what exists; never name a gap a pitch would not.
