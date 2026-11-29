@@ -14,6 +14,7 @@ The rule: when working on public writing, research, marketing pages, product UI,
 - [Product design](product-design.md) - UI structure, cards, labels, visual systems, and product proof.
 - [UI evidence](ui-evidence.md) - before and after screenshots, interaction videos, and reviewable PR proof.
 - `ai-agent-work.md` - how agents should operate when doing design or writing.
+- [Decks](decks.md) - deck, slide and talk failures: titles, counts, forms, density, candor and review process.
 - `source-quality.md` - source ranking, reference extraction, and anti-reference-theater rules.
 - `review-gates.md` - accept/reject gates for copy, design, blog, research, AI products, and source use.
 - `reference-systems.md` - external systems and site-audit lessons this doctrine is based on.
