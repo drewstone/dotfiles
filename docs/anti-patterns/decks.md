@@ -14,7 +14,7 @@ All entries below were recorded 2026-11-29 from three decks built for one techni
 - **Topics named after product surfaces.** A brief that lists the SDK, the tools, the stack and so on as topics, judged topic by topic across versions, rewards coverage: judges ranked the rejected deck first on all 16 of its topics. Evidence: judge result against the requester's verdict. Replacement: the brief states the deck's idea in one sentence and names each topic by the finding it carries ([brief](../../claude/skills/make-deck/references/brief.md#topics)).
 
 - **A predictable before and after.** A measured change whose result follows from the change by construction: a persona told "never admit it" stopped admitting it once that line was replaced. Every check passed it because the number was real and cited. Evidence: requester's verdict, 2026-11-29, on a slide whose layer diagram he had praised. Replacement: ask what a staff engineer would have bet before seeing the number; if they would have bet right, show the mechanism, such as the real assembled context, instead.
-- **Model names and model selection.** A model or version named on a slide dates it within weeks. Evidence: requester's verdict, 2026-11-29. Replacement: say what the system does with any model.
+- **Old model names and model selection.** A superseded model named on a slide dates it within weeks, and a slide about choosing a model says nothing. Evidence: requester's verdict, 2026-11-29 ("please omit model selection", "please use latest openai models regardless"). Replacement: name only the vendor's current lineup.
 
 ## Labels and small text
 
