@@ -66,8 +66,8 @@ Cover at least:
 - versions that differ between registry and repository;
 - what a feature does not do, stated exactly ("the routes that exist are X and Y");
 - dates that order the story, such as which change came before which measurement;
-- who may appear and how: a real person appears only as a labelled illustration, with no price, share or consent implied;
-- what must never print: commit counts, author names, hosts, paths, credentials.
+- who may appear: a real person only with consent on record, otherwise an invented persona, never with a price, share or consent implied;
+- what must never print, on a slide or in the notes: a deployment or build status in either direction, file names, paths, line numbers, commits and versions, counts of the work (commits, pull requests, days), author names, hosts, credentials.
 
 ## Topics
 
@@ -91,7 +91,7 @@ Score each slide 1 to 5 on these axes; judges score, builders do not.
 | Invention | A visual form chosen for this idea; it would not look the same in another company's deck. |
 | Craft | Hierarchy, fit, legibility, contrast. |
 | Slop-free | No word or number that could go; no counts. |
-| Facts | Cited, status right, nothing overclaimed. |
+| Facts | Cited in the notes, nothing overclaimed, no status printed. |
 
 Deck questions (adapt to the reader):
 
@@ -115,6 +115,7 @@ Slide questions:
 - S7 Overclaimed, or a defect on the slide that belongs in the notes?
 - S8 Does it follow from the previous slide?
 - S9 Which word could go?
+- S10 Is there a kicker above the title, a line under the visual, a path, a status or a label the eye did not need? Each one goes.
 
 Each version adds at least ten questions of its own.
 
@@ -128,7 +129,7 @@ This section is what makes "beats the earlier deck" testable; a version that nev
 
 - Visible words per slide on average (default 110), code counted; prose goes in speaker notes written as what the presenter says aloud, with "If asked:" lines.
 - Label floor: no text under 18 px at 1600 px wide.
-- Code verbatim, with path and lines, at most about 14 lines, with its deploy status.
+- Code verbatim, at most about 14 lines; its path and lines go in the notes.
 - Charts plot real data only; where no data exists, show the instrument.
 - Each version logs its work in `WORKLOG.md`; a file named like a report is refused by some harnesses.
 - Where to work, which folders and branches are off limits, and the rule that nothing is installed, built or tested outside the renderer the engine names.

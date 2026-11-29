@@ -66,26 +66,35 @@ Never draw two before-and-after pairs from different instruments as one trend.
 ## Code on slides
 
 - Verbatim from the default branch, elided only with a visible "…", at most about 14 lines.
-- Cite the path and lines on the slide or in the notes, and check that they exist. Cited commits must be ancestors of the served release.
-- Tag status in small type: built, in production, specified. Tag code that the published package does not yet contain.
+- Cite the path and lines in the notes only, and check that they exist; cited commits must be ancestors of the served release. The slide shows no file name, path, line number, commit or version: the audience cannot open them, and the code may be closed.
 - Pseudocode is styled as pseudocode and never looks like real code.
 - Show code a reader could type, with the request and its response.
 
 ## Candor
 
-- Visible copy shows what is built and how it works.
-- Status is a small tag or a footer phrase.
+- Visible copy shows what exists and how it works.
+- Never print a deployment or build status, in either direction, on a slide, a label or in the notes ("built", "in production", "not in production", "not deployed"): it reads as a hedge whichever way it points. Status belongs to the fact check; a thing that does not exist is simply not on the slide.
 - A defect, gap or not-yet item goes to the notes as "If asked:", unless the slide is about something a measurement caught.
 - Never make a claim stronger by dropping its caveat; if a sentence needs its caveat to be true, say less.
 - Fact fixes subtract. Writing "append the caveat" adds words to the slide until it leads with gaps.
 - Describe only what exists; never name a gap a pitch would not.
+
+## Labels and small text
+
+Every small label is a cost; delete it unless the eye cannot get its meaning from the visual.
+
+- No kicker or eyebrow above a title: no part name, section number or tag ("THE PRODUCT"). The title stands alone.
+- Nothing under the visual: no footer sentence, source line, file citation, credit, method note ("Costs: vendor list prices, runtime readings and our estimates") or "how to read this" line. The page number is the only footer.
+- No annotation that restates the visual or adds detail nobody asked for ("one string picks one adapter"; "every model our key serves, default <model>, billed as a 75/25 blend"). If deleting a label leaves the slide saying the same thing, delete it.
+- A label names only what the eye cannot tell: an axis unit, a series name, the one number the slide is about.
+- No slide about how the work was produced (commits, pull requests, days, how many agents). Show a process only when the process is the finding and a listener could reuse it, such as an automatic improvement loop.
 
 ## Marks and people
 
 - The product's own mark is the hub wherever the product is a node; draw it one way across the deck, never as a box in one place and a pill in another.
 - The lead partner comes first in every row of logos.
 - Show every provider in a row, with its real logo.
-- A real person appears only as a labelled illustration, with the credit, and with no price, share, partnership or consent implied.
+- Show a real person only with their consent on record; otherwise use an invented persona. Never imply a price, share, partnership or consent. A photo whose licence requires a credit is credited in the notes and on the export's credits page, never on the slide.
 - Run a scan script over every export; it lists personal strings, paths, hosts, emails and keys, and prints a total that must be zero.
 
 ## Speaker notes

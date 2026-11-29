@@ -43,6 +43,7 @@ A requester's rule enters the profile only when the brand's owner adopts it.
 ## Audience presets
 
 A preset changes weight, never truth: every preset inherits the never list, the numbers policy and the claim rules.
+No preset prints a deployment or build status, a kicker above the title or a line under the visual ([craft](craft.md#labels-and-small-text)).
 Record the reason beside each preset rule, so a check that refuses a slide can explain the refusal.
 
 | | Investor | Engineer | Customer | Hiring panel |
@@ -51,7 +52,7 @@ Record the reason beside each preset rule, so a check that refuses a slide can e
 | Title | A claim with its fact | The mechanism's name | The reader's outcome | The mechanism or the decision |
 | Evidence | Measured result, price, a market fact with its source | Real code, traces, measured before and after, decisions with reasons | A scene they can picture, a command they can run, the price | Real code, real data, decisions with reasons, what was built |
 | Density | Low; one chart | High | Medium; product first | High, still plain |
-| Gaps and status | Stage and date | Speaker notes | Never listed on a slide | Speaker notes |
+| Gaps | Stage and date | Speaker notes, as "If asked:" | Never listed on a slide | Speaker notes, as "If asked:" |
 | Must not appear | Traction the sources do not show | Marketing claims | Rival picks, roadmap | Asking for money, users or a job |
 
 ## Write a profile

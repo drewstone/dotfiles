@@ -41,7 +41,7 @@ Estimate tokens before launch from earlier runs of the same shape and stop at a 
 Each version takes its direction all the way: its own story spine, its own visual language grown from the subject's material, its own best slide for every topic.
 Export one picture per slide with its notes for slide tools by default, because shape-based exports reflow wherever a font is missing; an editable file is a second export.
 Use the deck engine's slide contract and checks (its `--help` owns them): render, check, open every slide image at full size, audit against the brief's question bank, fix, and repeat at least three times.
-Craft rules for titles, density, visual forms, charts, code and candor live in [craft](references/craft.md); a chart plots only real data, and code is verbatim with its path and lines.
+Craft rules for titles, density, visual forms, charts, code and candor live in [craft](references/craft.md); a chart plots only real data, and code is verbatim, with its path and lines in the notes, never on the slide.
 
 ## Judge, storyboard and merge
 

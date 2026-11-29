@@ -10,8 +10,19 @@ All entries below were recorded 2026-11-29 from three decks built for one techni
 - **An inventory of mechanisms.** Every slide explains how a part works and none carries something found, decided or measured. The requester called such a deck the worst of three; its closing slide repeated the function names of the slides before it. Evidence: requester's verdict, against praise for two decks whose slides each carried one finding. Replacement: one finding per slide, written as the notes' first sentence before any markup; cut a slide whose finding cannot be said.
 - **A walkthrough of a request that never happened.** The spine follows a call or request that was never made, so the payoff, the real response, never appears and the close answers with a type definition. Evidence: requester's verdict. Replacement: code beside the response, receipt or trace it really produced; a dry run appears only as itself, labelled.
 - **Code on every slide, none of it the hero.** A developer audience was read as a request for snippets: eight on one slide, responses shrunk to grey. Evidence: requester's verdict ("how it is handled"). Replacement: one code window with one to three lit lines beside its effect, and other slides carried by a timeline, a measurement or the words a system actually spoke.
-- **Provenance as content.** Commit hashes, package versions, "deployed in" and references to other slides on the slides themselves. Evidence: requester's verdict. Replacement: citations in the notes; a code window's path bar and a one-phrase status on the slide.
+- **Provenance as content.** Commit hashes, package versions, "deployed in" and references to other slides on the slides themselves. Evidence: requester's verdict. Replacement: citations in the notes only; no path bar, status or footer on the slide.
 - **Topics named after product surfaces.** A brief that lists the SDK, the tools, the stack and so on as topics, judged topic by topic across versions, rewards coverage: judges ranked the rejected deck first on all 16 of its topics. Evidence: judge result against the requester's verdict. Replacement: the brief states the deck's idea in one sentence and names each topic by the finding it carries ([brief](../../claude/skills/make-deck/references/brief.md#topics)).
+
+## Labels and small text
+
+Recorded 2026-11-29 from the requester's review of every slide of all three decks; each is the requester's verdict, stated as an absolute.
+
+- **Deployment status in the copy.** "Built, not deployed", "in production" or "not in production" on a slide, a label or in the notes. Either direction makes the work sound worse. Replacement: show only what exists; status lives in the fact check and never prints.
+- **Kicker labels above titles.** A part name or eyebrow over the title ("THE PRODUCT"). The requester reads it as low-effort every time. Replacement: the title alone.
+- **Text under the visual.** Footer source lines, file and line citations, photo credits and method notes. Scored -1 out of 10. Replacement: the notes, and a credits page in the export where a licence requires one.
+- **Oversharing annotations.** Small labels that restate the visual or add detail nobody asked for. Replacement: delete them; a label names only what the eye cannot tell.
+- **File names and line numbers on slides.** The audience cannot open the file, and the code may be closed source. Replacement: the notes.
+- **Meta slides about the work.** How many commits or pull requests, how many days, which agents built it. Replacement: show a process only when it is the finding and defined well enough to reuse, such as an automatic improvement loop.
 
 ## Titles and numbers
 
