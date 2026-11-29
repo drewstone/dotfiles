@@ -33,7 +33,6 @@ The catalogs below are a floor, never a menu: at least half of a tournament's di
 | Real cases: three or four real uses traced through their transcripts and tool calls | Readers who ask "does it work for anything real" | Needs real transcripts; a use case with no real users must say "test call" |
 | The users are agents: docs, command line, protocol, agents building agents | Agent-platform readers | Overclaims what is deployed; protocol frames need real traffic |
 | The stack: layer by layer, decisions as the spine | Engineering leads, hiring panels | Reads as a vendor list; the decisions must carry it |
-| Solo at scale: how one person builds and proves a system this size | Hiring and credibility | Counts things; scale must be a picture of real history |
 | Design review: the hard questions a staff engineer asks, each answered with mechanism and code | Probing technical readers | Same frame on every slide |
 | The API end to end: one developer journey as real requests and responses | Developer adoption | Documentation in disguise |
 | One unit unfolded: a call or request zoomed through every layer | Systems with a clear path | The path hides decisions and measurements |
@@ -58,8 +57,7 @@ The catalogs below are a floor, never a menu: at least half of a tournament's di
 | Transcript as the hero object, with timelines and chips on warm paper | Real cases | Text-heavy |
 | Protocol frames as art: message sequences on a dark terminal | Agent surfaces | Needs real frames |
 | Core sample or cross-section | Stack | Decorative if the layers are not real |
-| Commit graph: lanes, merges, dated tags | Shipping | Looks like a map unless the data is real |
-| Engineering design document: numbered sections, margin notes, captions | Design review | Sameness |
+| Engineering design document: numbered sections, one decision each | Design review | Sameness |
 | API documentation: request and response panes, server traces as thin timelines | API journey | A plain two-column template |
 | Flame graph or call stack from real function names | One unit unfolded | Fine labels under the floor |
 | Release notes: version tags, dates, launch visuals | Changelog | Marketing tone |
