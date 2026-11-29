@@ -1,3 +1,8 @@
+---
+name: make-deck-brief
+description: Template and rules for the frozen brief every deck version, judge and reviewer works from; part of make-deck.
+---
+
 # Deck brief template
 
 Read this when writing the brief that every version, judge and reviewer works from.

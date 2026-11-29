@@ -1,3 +1,8 @@
+---
+name: make-deck-directions
+description: Story spines, visual languages, the originality rules and the directions ledger for deck tournaments; part of make-deck.
+---
+
 # Directions
 
 Read this when writing the versions' directions for the brief, or when a tournament needs more or fewer directions than the last one.

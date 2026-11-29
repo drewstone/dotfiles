@@ -1,3 +1,8 @@
+---
+name: make-deck-judging
+description: Calibrated forced-pair judging of deck slides and arcs, review confirmation and the stop rule; part of make-deck.
+---
+
 # Judging
 
 Read this when setting up judges, reading their results, or reviewing a merged deck.

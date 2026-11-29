@@ -1,3 +1,8 @@
+---
+name: make-deck-brand-profile
+description: What a brand profile must settle for decks, rule precedence and audience presets; part of make-deck.
+---
+
 # Brand profile
 
 A brand profile is the one file a deck reads for every brand decision, so no slide picks a colour pair, a font size or a phrase by eye.

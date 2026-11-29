@@ -1,3 +1,8 @@
+---
+name: make-deck-craft
+description: Rules for slide titles, numbers, density, visual forms, charts, code, candor, marks and speaker notes; part of make-deck.
+---
+
 # Deck craft
 
 Read this when building, merging or reviewing slides.
