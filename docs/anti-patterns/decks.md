@@ -13,6 +13,9 @@ All entries below were recorded 2026-11-29 from three decks built for one techni
 - **Provenance as content.** Commit hashes, package versions, "deployed in" and references to other slides on the slides themselves. Evidence: requester's verdict. Replacement: citations in the notes only; no path bar, status or footer on the slide.
 - **Topics named after product surfaces.** A brief that lists the SDK, the tools, the stack and so on as topics, judged topic by topic across versions, rewards coverage: judges ranked the rejected deck first on all 16 of its topics. Evidence: judge result against the requester's verdict. Replacement: the brief states the deck's idea in one sentence and names each topic by the finding it carries ([brief](../../claude/skills/make-deck/references/brief.md#topics)).
 
+- **A predictable before and after.** A measured change whose result follows from the change by construction: a persona told "never admit it" stopped admitting it once that line was replaced. Every check passed it because the number was real and cited. Evidence: requester's verdict, 2026-11-29, on a slide whose layer diagram he had praised. Replacement: ask what a staff engineer would have bet before seeing the number; if they would have bet right, show the mechanism, such as the real assembled context, instead.
+- **Model names and model selection.** A model or version named on a slide dates it within weeks. Evidence: requester's verdict, 2026-11-29. Replacement: say what the system does with any model.
+
 ## Labels and small text
 
 Recorded 2026-11-29 from the requester's review of every slide of all three decks; each is the requester's verdict, stated as an absolute.
