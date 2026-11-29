@@ -71,10 +71,12 @@ Cover at least:
 
 ## Topics
 
+State the deck's idea in one sentence first; the topics are the findings that prove it.
 A topic is the unit judges compare: one question the deck must answer, such as the opening, a developer's first call, a mechanism, a decision, a measurement, shipping, the close.
+Name each topic by the finding it carries ("a write may already have committed when the caller interrupts"), never by a product surface ("tools", "the SDK", "the stack"): topics named after surfaces are answered with an inventory of mechanisms, and judges reward it because each slide covers its topic.
 Tag each T01, T02 and so on, in the order a story could take, and aim for 12 to 18.
 Every version must produce its best slide for every topic, because a slide can win its topic even when its deck loses.
-Give each topic one line on what a winning slide shows (a real request, a measured before and after, a decision and its rejected alternative).
+Give each topic one line on what a winning slide shows (a real request beside its real response, a measured before and after, a decision and its rejected alternative).
 
 ## Matrix and question bank
 
