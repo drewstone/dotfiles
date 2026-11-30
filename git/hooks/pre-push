@@ -3,13 +3,21 @@ set -euo pipefail
 
 export AI_AGENT_HOOKS_GLOBAL_BASELINE="${AI_AGENT_HOOKS_GLOBAL_BASELINE:-1}"
 
+# The refs this push updates, read once. An optional `git-push-notify` on PATH (a private layer's) gets git's arguments
+# and these lines, detached and silenced, so it never delays or blocks the push; the checks below read the same lines.
+refs="$(cat)"
+if [ -n "$refs" ] && command -v git-push-notify >/dev/null 2>&1; then
+  printf '%s\n' "$refs" | nohup git-push-notify "$@" >/dev/null 2>&1 &
+fi
+feed() { if [ -n "$refs" ]; then printf '%s\n' "$refs"; fi; }
+
 HOOKS_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/bin/ai-agent-hooks.mjs"
 if [ -x "$HOOKS_BIN" ]; then
-  exec "$HOOKS_BIN" run pre-push "$@"
+  exec "$HOOKS_BIN" run pre-push "$@" < <(feed)
 fi
 
 if command -v ai-agent-hooks >/dev/null 2>&1; then
-  exec ai-agent-hooks run pre-push "$@"
+  exec ai-agent-hooks run pre-push "$@" < <(feed)
 fi
 
 echo "ai-agent-hooks not found. Expected $HOOKS_BIN or ai-agent-hooks in PATH." >&2
