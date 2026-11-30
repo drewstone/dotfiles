@@ -93,7 +93,7 @@ The instrument for the climb's "operator tools" and "operator" layers ([climb.md
 Each skill's `## Log the run` calls `skill-run-log`, which appends a schema-2 row to the repository's `skill-runs.jsonl` under `${XDG_STATE_HOME:-~/.local/state}/agent-work/<repo>/`.
 
 ```bash
-skill-run-log /verify --target "<scope>" --verdict PASS --pr https://github.com/o/r/pull/12 --next /ship
+skill-run-log /verify --target "<scope>" --verdict PASS --pr https://github.com/o/r/pull/12 --next /release
 skill-run-log /evolve --target "<hill>" --verdict PARTIAL --detail ITERATE --prediction "p90 below 30 s" \
   --metric "p90 cold start" --unit s --before 41 --after 33 --source .agent/runs/evolve-12/
 skill-run-log --override --theme rigor --note "<what you corrected>"   # this session's latest run

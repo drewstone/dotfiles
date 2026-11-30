@@ -60,4 +60,4 @@ skill-run-log /critical-audit --target "<scope> n=<F> files" --verdict <PASS|FAI
 | A security finding needs adversarial validation | `/harden` | the affected boundary and triggering scenario |
 | Obsolete code and documentation share a removable capability | `/simplify` | the consumer evidence and affected paths |
 | The work is sound but only matches what already existed, with no gain over the baseline or the best known result | `/be-ambitious` | the number to beat and the check that would show a gain |
-| The criteria pass and an authorized release remains | `/ship` | the verified revision, target and checks |
+| The criteria pass and an authorized release remains | `/release` | the verified revision, target and checks |

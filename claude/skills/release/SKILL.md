@@ -1,9 +1,9 @@
 ---
-name: ship
+name: release
 description: Release a verified artifact through the authorized path, including custom multi-artifact releases, and prove the served revision and live behavior.
 ---
 
-# Ship
+# Release
 
 An excellent release puts the intended revision in front of users through its release path, proves that exact artifact is served, and shows the changed user path working live with numbers, not a green deploy step.
 To prove an existing deployment without releasing, start at "Prove it is live"; that check grants no authority to deploy or change infrastructure.
@@ -40,7 +40,7 @@ Report expected and served revisions, live evidence and recovery path as `live`,
 ## Log the run
 
 ```bash
-skill-run-log /ship --target "<what this run targeted>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --pr <released PR URL> --next /<next-skill-or-stop>
+skill-run-log /release --target "<what this run targeted>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --pr <released PR URL> --next /<next-skill-or-stop>
 ```
 
 ## Then consider
