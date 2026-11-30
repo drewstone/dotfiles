@@ -42,4 +42,4 @@ skill-run-log /model-freshness --target "<target>" --verdict <PASS|FAIL|PARTIAL|
 | Condition | Next skill | What to pass |
 |---|---|---|
 | A replacement needs a representative quality comparison | `/eval-engineering` | the models, route and decision |
-| The updated configuration shipped and live adoption remains to prove | `/ship` | the served revision and route |
+| The updated configuration shipped and live adoption remains to prove | `/release` | the served revision and route |

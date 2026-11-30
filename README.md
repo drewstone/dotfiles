@@ -188,7 +188,7 @@ It cannot revive processes, pane splits, scrollback or unsaved work.
 - [The work process](docs/processes/agent-work.md): delegation, the brief every delegated task carries, checkouts, delivery through GitHub and evidence.
 - [The climb](docs/processes/climb.md): every change is a move with a predicted effect on a measured target, kept only when the number moves.
 - [Anti-patterns](docs/anti-patterns/README.md): writing, design and review patterns an agent reads before producing copy or UI.
-- [Skills](claude/skills/README.md): `diagnose`, `verify`, `ship`, `simplify`, `tdd`, `critical-audit`, `writing-for-agents` and the rest, installed for Claude Code and Codex; each `SKILL.md` description says when it applies.
+- [Skills](claude/skills/README.md): `diagnose`, `verify`, `release`, `simplify`, `tdd`, `critical-audit`, `writing-for-agents` and the rest, installed for Claude Code and Codex; each `SKILL.md` description says when it applies.
 - [Tools](claude/tools/README.md): commands linked into `~/bin`, such as `wt-new` and `wt-save` for worktrees owned by one session, and `run-jobs-watch`, which watches a deploy job by job.
 
 ## Changing this repository

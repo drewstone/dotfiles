@@ -73,4 +73,4 @@ skill-run-log /evolve --target "<outcome and experiment scope>" --verdict <PASS|
 | A result is null, surprising or suspect, or the limiting cause is unmeasured | `/diagnose` | raw observations, exact command and baseline |
 | The check that decides does not exist, or changed scoring invalidates calibration | `/eval-engineering` | the pass and fail lines, changed path and fixtures |
 | Independent tracks must be built and integrated together rather than compared | `/orchestrate` | track scopes, shared comparison and limits |
-| A proven change is ready for release | `/ship` | tested revision, decision evidence and release target |
+| A proven change is ready for release | `/release` | tested revision, decision evidence and release target |
