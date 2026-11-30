@@ -27,6 +27,7 @@ Constraints, all binding:
   [ ] never print, log or paste a secret; read keys from their vault
   [ ] the repo's gate selects the full suite for prompt or chat paths and runs before a deploy, never before a merge
   [ ] no new unit or mock tests, and a unit or mock test broken by a new API is deleted, not updated; prove with integration tests and a live proof
+  [ ] a control, red or proof commit stays off every branch: gate it from the checkout that holds it, and the gate pushes it to a non-branch ref
   [ ] <this task's limits: spend, production state, who approves what>
 Safety, required when the change can delete data, send bytes off a box, or change a release gate:
   Invariants:   <each law the change must keep, e.g. "no box deleted without a whole-workspace export">
@@ -71,6 +72,7 @@ Separate change defects, unrelated defects, and infrastructure failures; repair 
 For a blocked requirement, record its owner, next action, and completion check in the existing task record.
 Deleting a live path requires independent review and one live proof.
 Do not push a workflow, on any branch, to qualify, capture, or prove something once; run that and paste the command and output in the PR.
+Push no branch for a commit that exists only to be gated (a control, a red-at-base proof): the gate pushes it to a non-branch ref that branch listings and PR sweepers never see, so it never becomes a stray branch or a record draft.
 A backlog finishes with every PR merged, closed, or actively owned.
 Before claiming completion, check GitHub state and `git rev-list --count HEAD --not --remotes`.
 
