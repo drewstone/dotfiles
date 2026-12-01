@@ -51,21 +51,7 @@ def finished(path: Path) -> bool:
     for line in reversed(lines):
         if b'"toolEndsTurn":true' in line or b'"type":"assistant"' in line:
             return b'"toolEndsTurn":true' in line or b'"stop_reason":"end_turn"' in line
-        if interrupted(line):
-            return True
     return False
-
-
-def interrupted(line: bytes) -> bool:
-    """True for the harness line TaskStop or a stopped Workflow appends: a user line whose text starts `[Request interrupted by user`."""
-    if b'"type":"user"' not in line or b"[Request interrupted by user" not in line:
-        return False
-    try:
-        content = json.loads(line)["message"]["content"]
-    except (ValueError, KeyError, TypeError):
-        return False
-    parts = [content] if isinstance(content, str) else [c.get("text") for c in content if isinstance(c, dict)]
-    return any(isinstance(t, str) and t.startswith("[Request interrupted by user") for t in parts)
 
 
 def live_agents(subagents: Path, live_secs: float, now: float):
