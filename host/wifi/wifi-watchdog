@@ -7,6 +7,45 @@
 # Wi-Fi profiles up again, most recently used first. An explicit
 # "connection up" clears the autoconnect block.
 [ "$(nmcli -t -f RUNNING general 2>/dev/null)" = running ] || exit 0
+# A radio that is still associated can have lost its default route. On
+# 2026-12-01 at 01:09:01 the default via the LAN gateway was deleted while
+# NetworkManager stayed connected, and the exits below did nothing for 20 min.
+# One unanswered ping of that gateway is the same loss. Reapply the device
+# once, then bring its connection up once if the route is still missing.
+# Each nmcli is bounded. Each action is one journal line. The radio reset
+# further down is for a radio that is not connected.
+connected_dev() {
+  nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null |
+    awk -F: '$2 ~ /^(wifi|ethernet)$/ && $3 == "connected" { print $1; exit }'
+}
+route_fault() {
+  route=$(ip -4 route show default 2>/dev/null | head -n 1)
+  if [ -z "$route" ]; then
+    echo missing
+    return
+  fi
+  gw=$(printf '%s\n' "$route" | awk '{ print $3; exit }')
+  [ -n "$gw" ] || { echo missing; return; }
+  ping -c 1 -W 1 "$gw" >/dev/null 2>&1 || echo ping
+}
+restore_route() {
+  why=$1
+  dev=$2
+  logger -t wifi-watchdog "$why; reapplying $dev"
+  timeout 20 nmcli device reapply "$dev" >/dev/null 2>&1 || true
+  ip -4 route show default 2>/dev/null | grep -q . && return 0
+  uuid=$(nmcli -t -f DEVICE,UUID connection show --active 2>/dev/null |
+    awk -F: -v d="$dev" '$1 == d { print $2; exit }')
+  [ -n "$uuid" ] || return 0
+  logger -t wifi-watchdog "reapply left $dev without a default route; bringing up $uuid"
+  timeout 30 nmcli connection up uuid "$uuid" >/dev/null 2>&1 || true
+}
+dev=$(connected_dev)
+if [ -n "$dev" ]; then
+  why=$(route_fault)
+  [ -z "$why" ] || restore_route "$why" "$dev"
+  exit 0
+fi
 # Full connectivity through any device, Ethernet included.
 [ "$(nmcli -t -f STATE general 2>/dev/null)" = connected ] && exit 0
 # The general state alone is not enough: tailscale0, docker0 and bridges keep

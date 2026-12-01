@@ -277,6 +277,61 @@ test("wifi-watchdog leaves a working or connecting link alone", () => {
   assert.equal(watchdog("disconnected", "wifi-p2p:disconnected\\nwifi:connected"), false);
 });
 
+// 2026-12-01 01:09:01: the default route via 192.168.4.1 was deleted while
+// NetworkManager stayed connected, and the watchdog exited without a line.
+// A gateway that does not answer one ping is the same loss.
+function routeWatch(route, pingRc) {
+  const dir = mkdtempSync(join(tmpdir(), "wifi-route-"));
+  const calls = join(dir, "calls");
+  writeFileSync(join(dir, "nmcli"), `#!/bin/sh
+echo "$*" >> "${calls}"
+case "$*" in
+  "-t -f RUNNING general") echo running ;;
+  "-t -f STATE general") echo connected ;;
+  "-t -f TYPE,STATE device") echo "wifi:connected" ;;
+  "-t -f DEVICE,TYPE,STATE device") echo "wlan0:wifi:connected" ;;
+  "-t -f DEVICE,UUID connection show --active") echo "wlan0:u-home" ;;
+  *"device reapply wlan0"*) exit 0 ;;
+  *"connection up uuid u-home"*) exit 0 ;;
+esac
+`);
+  writeFileSync(join(dir, "ip"), `#!/bin/sh
+echo "ip $*" >> "${calls}"
+case "$*" in
+  "-4 route show default")
+    if [ "${route}" = missing ] && grep -q "device reapply" "${calls}"; then
+      echo "default via 192.168.0.1 dev wlan0"
+    elif [ "${route}" != missing ]; then
+      echo "default via 192.168.0.1 dev wlan0"
+    fi
+    ;;
+esac
+`);
+  writeFileSync(join(dir, "ping"), `#!/bin/sh
+echo "ping $*" >> "${calls}"
+exit ${pingRc}
+`);
+  writeFileSync(join(dir, "logger"), `#!/bin/sh
+echo "logger $*" >> "${calls}"
+`);
+  for (const name of ["nmcli", "ip", "ping", "logger"]) chmodSync(join(dir, name), 0o755);
+  const env = { ...process.env, PATH: `${dir}:${process.env.PATH}` };
+  const r = sh("sh", ["host/wifi/wifi-watchdog"], { env });
+  assert.equal(r.status, 0, r.stderr);
+  const text = existsSync(calls) ? readFileSync(calls, "utf8") : "";
+  const logs = text.split("\n").filter((line) => line.startsWith("logger ")).length;
+  return { text, logs };
+}
+
+test("wifi-watchdog restores a connected link that lost its route or its gateway", () => {
+  const gone = routeWatch("missing", 0);
+  assert.match(gone.text, /device reapply wlan0/, gone.text);
+  assert.equal(gone.logs, 1, gone.text);
+  const deaf = routeWatch("present", 1);
+  assert.match(deaf.text, /device reapply wlan0/, deaf.text);
+  assert.equal(deaf.logs, 1, deaf.text);
+});
+
 // sudo logs every command line to the journal and auth.log, so the passphrase
 // may reach nmcli only on stdin.
 test("the Wi-Fi passphrase never appears in a command line", () => {
