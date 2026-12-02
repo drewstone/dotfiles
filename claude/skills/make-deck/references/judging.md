@@ -21,6 +21,7 @@ Compare candidates in pairs on one stated question ("which would the requester k
 A sum over eight axes hides the one axis that decides a topic: totals compress, with winners near 35 of 40 and most others between 28 and 31.
 Use the matrix for diagnosis after the ranking, never to produce it.
 A judge that finds every topic beaten by the new slide is not discriminating; when all topics pass, add controls before trusting the result.
+Compare a revised slide with the best earlier version of the same slide, not only with its parent: revisions add detail the requester then removes.
 
 ## Negative controls
 
@@ -29,6 +30,7 @@ A judge that does not rank every control last gets `sensitive: false`, and its j
 Add a positive control (a slide the requester praised) and require it in the top half.
 Ask of every slide, before any other axis, whether its finding is something the reader could not have predicted from the design or the change alone; a slide whose result follows by construction scores lowest on Depth whatever its craft.
 Test the sensitivity rule on the first run by inserting a control the judge should rank last; a rule that has never failed has not been shown to work.
+Write each judge run's `sensitive` result beside the slides it judged; a judge run whose result no decision cites was not worth its tokens.
 
 ## Self-scores
 
@@ -41,6 +43,12 @@ Builders do not score; critics who did not build, and judges, do.
 Arc scores across four chairs correlated from about 0.3 to 0.8; the chair that rewards evidence differs from the three that reward presentation.
 Keep every chair, report each ranking, and never average them into one number.
 Where chairs split on the best arc, choose the host by the art director and the requester, and take the rest as graft ideas.
+
+## Stock findings
+
+A reviewer, judge or predictor that raises the same standing rule (claim title, lede, density, counting) on most slides is applying a checklist, not reading the slide.
+Raise a rule only where the slide carries that failure, and quote the string that fails it.
+Of the points that predictions of a requester's review raised this way, fewer than one in five matched one of the requester's, and the predictions missed most of what the requester did raise: additions (more real engineering, the build story, definitions), finish defects at full size, and single phrases the requester could not parse.
 
 ## Judges invent evidence
 
@@ -81,7 +89,10 @@ Build it from every review the requester writes:
 - slide pairs with the requester's scores or remarks ("4 out of 10", "good diagram, bad title");
 - density cases (a draft above the word budget);
 - defect-on-slide cases (the same slide before and after a defect moved to the notes);
-- merge-residue cases (a slide still drawn in a rejected kit).
+- merge-residue cases (a slide still drawn in a rejected kit);
+- version picks from the side-by-side review: the winning and losing versions, with the requester's reason;
+- direct edits from the engine's edit ledger: the text before and after, as a rewrite example;
+- story verdicts, kept apart from slide verdicts, for any judge that ranks stories.
 
 Keep the words unedited and date each entry; a paraphrase drifts.
 Hold some entries back, unseen by the judge, as a blind test.

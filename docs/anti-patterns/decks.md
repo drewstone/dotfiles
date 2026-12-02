@@ -3,7 +3,7 @@
 This file owns the recorded failures of decks, slides and talks.
 [make-deck](../../claude/skills/make-deck/SKILL.md) applies them as defaults when the requester has stated no rule, and the requester's own words win where they conflict.
 Each entry gives the failure, why it fails, the evidence class (the requester's verdict, a judge result, or a measured change) and the replacement.
-All entries below were recorded 2026-11-29 from three decks built for one technical reader.
+Entries without a later date were recorded 2026-11-29 from three decks built for one technical reader.
 
 ## Story
 
@@ -34,7 +34,7 @@ Recorded 2026-11-29 from the requester's review of every slide of all three deck
 - **Text under the visual.** Footer source lines, file and line citations, photo credits and method notes. Scored -1 out of 10. Replacement: the notes, and a credits page in the export where a licence requires one.
 - **Oversharing annotations.** Small labels that restate the visual or add detail nobody asked for. Replacement: delete them; a label names only what the eye cannot tell.
 - **File names and line numbers on slides.** The audience cannot open the file, and the code may be closed source. Replacement: the notes.
-- **Meta slides about the work.** How many commits or pull requests, how many days, which agents built it. Replacement: show a process only when it is the finding and defined well enough to reuse, such as an automatic improvement loop.
+- **Productivity slides about the work.** How many commits or pull requests, how many days, how many agents. Replacement: tell how the work was built as a loop with outcomes a listener could reuse: agents proposing changes, a harness scoring them, the changes kept, and the score curves of the code and of the harness ([craft](../../claude/skills/make-deck/references/craft.md#labels-and-small-text)). Revised 2026-12-02: the earlier replacement read as a ban on the build story, which the requester asked for as a hill-climbing loop (2026-11-29, 2026-12-02); predictions of their review built on that ban contradicted it four times.
 
 ## Titles and numbers
 
@@ -63,6 +63,16 @@ Recorded 2026-11-29 from the requester's review of every slide of all three deck
 - **Workflows that crash on one failed agent.** One null result raised a type error in the merge step, after a usage limit ended four reviewers. Evidence: measured change; about six hours lost. Replacement: tolerate a failed or empty result at every join, journal results, and estimate tokens before launch.
 - **Presenting copies that carry review stamps.** A hook that stamps each page written to the review folder put a session identity on a copy meant for the room. Evidence: the hook's own header. Replacement: build the presenting copy in a separate folder and run the privacy scan on it.
 - **Report files that harnesses refuse.** Agents were told not to write report files, and critics then flagged the missing report as a high finding. Evidence: judge result. Replacement: name the log `WORKLOG.md`.
+
+Recorded 2026-12-02 from the full record of one deck program, 2026-11-23 to 2026-12-02.
+
+- **No intake before research.** The event's rubric arrived after five decks and about three quarters of the program's agent-hours; about 17 of the 31 elements of the requester's vision could have been asked for on the first day, and each late one restarted the loop. Evidence: measured change. Replacement: the [intake and vision ledger](../../claude/skills/make-deck/references/owner-loop.md#intake).
+- **A stored rule silently overriding the requester.** A consent note kept invented people on the slides through six requests for a named public figure over seven days, and the conflict never reached the requester. Evidence: requester's verdict, repeated. Replacement: put the conflict and the rule's reason to the requester that day and record the answer; the hard limits in [craft](../../claude/skills/make-deck/references/craft.md#marks-and-people) still hold.
+- **More tournaments on an unchanged story.** Two further tournaments of 229 agents varied the design of one story; their judges ranked each above its predecessor on every topic, the requester called the second the worst deck, and the final deck kept one CSS rule from them. Evidence: requester's verdict against judge results. Replacement: competing stories ranked by the requester, then one tournament per chosen story.
+- **Assuming the latest version is best.** In a side-by-side pass over every version, an older version won six of seven picks, most often for being simpler. Evidence: requester's verdict, 2026-12-01. Replacement: keep every version renderable and ask for a pick ([review channels](../../claude/skills/make-deck/references/owner-loop.md#review-channels)).
+- **Rebuilding a praised component.** A slide approved with a small ask was rebuilt around a new component; the rebuild lost to the version before it after about 16 hours and three versions. Evidence: requester's verdict, 2026-12-01. Replacement: extend the praised component in place.
+- **Stock findings on every slide.** Reviewers and predictors raised claim titles, ledes, density and counting on most slides; fewer than one in five of the points they predicted matched the requester's review. Evidence: measured change, a prediction test on held-out review points. Replacement: raise a rule only where the slide fails it, quoting the string ([judging](../../claude/skills/make-deck/references/judging.md#stock-findings)).
+- **Judge runs nobody reads.** Twenty-six blind judge panels ran, and no message or file cites a result from them. Evidence: measured change. Replacement: write each run's sensitivity result beside the slides it judged.
 
 ## Adding and retiring entries
 
