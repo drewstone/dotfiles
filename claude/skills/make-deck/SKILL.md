@@ -68,7 +68,7 @@ Before any owner review, run the [credibility pass](references/craft.md#credibil
 
 ## Owner review
 
-Give the requester the three [review channels](references/owner-loop.md#review-channels) (a gallery to star, every version of a slide side by side to pick from, the editable export to edit and send back), and log every entry, verbatim and dated, to the [calibration set](references/judging.md#calibration-set).
+Give the requester the three [review channels](references/owner-loop.md#review-channels) (a gallery to star, every version of a slide side by side to pick from, the editable export to edit, send back and import with `deck import`), and log every entry, verbatim and dated, to the [calibration set](references/judging.md#calibration-set).
 Rebuild from what they starred, picked, edited or said, one slide per brief, and extend a praised component in place rather than rebuild it.
 Once the requester is satisfied, seat an [audience panel](references/owner-loop.md#audience-panel) and answer each finding with a real run, a product change or a cut.
 

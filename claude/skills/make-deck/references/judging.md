@@ -91,7 +91,7 @@ Build it from every review the requester writes:
 - defect-on-slide cases (the same slide before and after a defect moved to the notes);
 - merge-residue cases (a slide still drawn in a rejected kit);
 - version picks from the side-by-side review: the winning and losing versions, with the requester's reason;
-- direct edits from the engine's edit ledger: the text before and after, as a rewrite example;
+- direct edits from the engine's edit ledger (`deck import`): text before and after as rewrite examples, and deletions by role; they outrank any judge's verdict on the same slide;
 - story verdicts, kept apart from slide verdicts, for any judge that ranks stories.
 
 Keep the words unedited and date each entry; a paraphrase drifts.
