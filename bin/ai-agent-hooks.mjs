@@ -252,19 +252,20 @@ function checkMergeConflictMarkers(repoRoot, files, contentRev = "") {
 }
 
 /**
- * Both hooks hand the scan to git/hooks/secret-scan, the one scanner repositories with their own
- * hooks also call: gitleaks over each pushed commit plus the shapes in claude/hooks/secret_scan.py.
+ * The files one source (a sent commit, or the index at pre-commit) changes, read at that commit by
+ * git/hooks/secret-scan, the scanner repositories with their own hooks also call: the credential
+ * shapes in claude/hooks/secret_scan.py and private-key headers.
  */
-function checkSuspiciousSecrets(context) {
+function checkSuspiciousSecrets(repoRoot, files, contentRev = "") {
+  if (files.length === 0) {
+    return { ok: true, status: 0, output: "No changed files to inspect." };
+  }
   const scanner = join(PACKAGE_ROOT, "git", "hooks", "secret-scan");
-  const push = context.hookName === "pre-push";
-  const input = push
-    ? context.pushRefUpdates.map((u) => `${u.localRef} ${u.localSha} ${u.remoteRef} ${u.remoteSha}`).join("\n") + "\n"
-    : "";
-  const r = spawnSync(scanner, [push ? "push" : "staged"], { cwd: context.repoRoot, input, encoding: "utf8" });
-  const output = `${r.stdout || ""}${r.stderr || ""}`.trim();
+  const r = spawnSync(scanner, ["files", contentRev], { cwd: repoRoot, input: files.join("\0"), encoding: "utf8" });
   if (r.error) return { ok: false, status: 1, output: `secret-scan did not run: ${r.error.message}` };
-  return { ok: r.status === 0, status: r.status ?? 1, output: output || "No credentials in the changes." };
+  if (r.status === 0) return { ok: true, status: 0, output: "No suspicious secrets found." };
+  const found = (r.stdout || "").trim();
+  return { ok: false, status: r.status ?? 1, output: found ? `Suspicious secrets found:\n${found}` : (r.stderr || "secret-scan failed").trim() };
 }
 
 function resolveDefaultBaseRef(repoRoot, remote) {
@@ -487,7 +488,7 @@ function runBuiltin(builtin, context) {
 
   if (builtin === "suspicious-secrets") {
     if (isLocalFilesystemRemote(context.pushRemoteUrl)) return onDisk(context.pushRemoteUrl);
-    return checkSuspiciousSecrets(context);
+    return bySource(context, (files, rev) => checkSuspiciousSecrets(context.repoRoot, files, rev));
   }
 
   if (builtin === "mergeable-with-base") {
