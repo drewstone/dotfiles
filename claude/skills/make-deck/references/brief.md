@@ -127,7 +127,7 @@ This section is what makes "beats the earlier deck" testable; a version that nev
 
 ## Deliverables and hard rules
 
-- Visible words per slide on average (default 110), code counted; prose goes in speaker notes written as what the presenter says aloud, with "If asked:" lines.
+- Visible words per slide on average (default 110), code counted; prose goes in speaker notes written as what the presenter says aloud.
 - Label floor: no text under 18 px at 1600 px wide.
 - Code verbatim, at most about 14 lines; its path and lines go in the notes.
 - Charts plot real data only; where no data exists, show the instrument.

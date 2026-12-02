@@ -54,8 +54,10 @@ The storyboard picks one host visual language, one winning slide per topic, a co
 
 Deterministic checks run before any reviewer: legible text at projector size, no clipping or overflow, the word budget, title length, cited paths and commits that exist, the privacy scan, layout variety, and residue of rejected devices.
 Reviewers raise findings; one gate confirms or rejects each before anyone fixes it, and roughly a third of raised findings are usually wrong.
-Fixes subtract: a defect, gap or not-yet item moves to the speaker notes as an "If asked:" line unless the slide is about what a measurement caught, a sentence that needs its caveat says less, and nothing becomes stronger by losing its caveat.
+Fixes subtract: a defect, gap or not-yet item leaves the deck and moves to the requester's private study notes unless the slide is about what a measurement caught, a sentence that needs its caveat says less, and nothing becomes stronger by losing its caveat.
 Stop when no confirmed high finding remains, at a plateau (the confirmed count did not fall after a round), or at the round cap; park when the sources cannot support the deck.
+
+Before any owner review, run the [credibility pass](references/craft.md#credibility-pass) over every word and component, and run the deck engine's status gate, which reads all visible text, code and diagram text.
 
 ## Deliver and record
 

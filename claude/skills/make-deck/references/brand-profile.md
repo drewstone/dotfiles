@@ -52,7 +52,7 @@ Record the reason beside each preset rule, so a check that refuses a slide can e
 | Title | A claim with its fact | The mechanism's name | The reader's outcome | The mechanism or the decision |
 | Evidence | Measured result, price, a market fact with its source | Real code, traces, measured before and after, decisions with reasons | A scene they can picture, a command they can run, the price | Real code, real data, decisions with reasons, what was built |
 | Density | Low; one chart | High | Medium; product first | High, still plain |
-| Gaps | Stage and date | Speaker notes, as "If asked:" | Never listed on a slide | Speaker notes, as "If asked:" |
+| Gaps | Stage and date | Private study notes, never the deck | Never listed on a slide | Private study notes, never the deck |
 | Must not appear | Traction the sources do not show | Marketing claims | Rival picks, roadmap | Asking for money, users or a job |
 
 ## Write a profile
