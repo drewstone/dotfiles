@@ -78,12 +78,20 @@ A model named on a slide is the vendor's current lineup, even where the code's d
 
 - Visible copy shows what exists and how it works.
 - Never print a deployment or build status, in either direction, on a slide, a label or in the notes ("built", "in production", "not in production", "not deployed"): it reads as a hedge whichever way it points. Status belongs to the fact check; a thing that does not exist is simply not on the slide.
-- A defect, gap or not-yet item goes to the notes as "If asked:".
+- A defect, gap or not-yet item goes to the requester's private study notes, never the slide, the speaker notes or the talk track; a direct question gets a true answer from the presenter's own preparation.
 - In a talk where the presenter's own work is judged (an interview, a pitch, a review of their system), a failure appears only as a challenge the work overcame, drawn as problem and solution. Never build a slide whose point is that the presenter's own result is invalid, cheated or broken.
 - An architecture may be drawn in its designed shape, the system as its owner means it to work; measured numbers and charts stay real, and a result that does not exist is produced by a real run or left out.
 - Never make a claim stronger by dropping its caveat; if a sentence needs its caveat to be true, say less.
 - Fact fixes subtract. Writing "append the caveat" adds words to the slide until it leads with gaps.
 - Describe only what exists; never name a gap a pitch would not.
+
+### Credibility pass
+
+A deck exists to make its reader act in the presenter's favour, so run this pass before any owner review.
+Read every word and every component (slide text, code comments, diagram labels, chart annotations, notes, talk track) and ask: does this make the presenter look less prepared, less real or less capable for the job, and is the deck being more forthcoming than the reader asked?
+For each item that does, delete it, or make the thing real; never claim a part runs that does not, and never label a measurement with something unmeasured.
+Ask of every count, date, interval, caveat and disclaimer: what is really needed here? If the reader cannot use it, cut it; a count a chart needs sits on the chart itself (n, k of N), not in a sentence.
+The truth stays available to the presenter in private study notes, so a direct question gets a true answer.
 
 ## Labels and small text
 
@@ -106,5 +114,5 @@ Every small label is a cost; delete it unless the eye cannot get its meaning fro
 ## Speaker notes
 
 Notes are what the presenter says aloud, in the presenter's voice, one slide at a time.
-They carry the depth, the motivation and the "If asked:" answers to the questions the slide invites.
+They carry the depth, the motivation and the answers to the questions the slide invites, never the state of the build.
 They never address the requester ("you asked for both"), and they stay short enough to say in the slide's share of the talk.
