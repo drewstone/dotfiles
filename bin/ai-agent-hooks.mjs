@@ -251,65 +251,20 @@ function checkMergeConflictMarkers(repoRoot, files, contentRev = "") {
   };
 }
 
-function checkSuspiciousSecrets(repoRoot, files, contentRev = "") {
-  if (files.length === 0) {
-    return { ok: true, status: 0, output: "No changed files to inspect." };
-  }
-
-  const patterns = [
-    { id: "openai", regex: /\bsk-[A-Za-z0-9]{20,}\b/g },
-    { id: "aws-access-key", regex: /\bAKIA[0-9A-Z]{16}\b/g },
-    { id: "github-token", regex: /\bghp_[A-Za-z0-9]{36}\b/g },
-    { id: "private-key", regex: /-----BEGIN (RSA|EC|OPENSSH|DSA) PRIVATE KEY-----(?!\.\.\.|…)/g },
-    { id: "slack-token", regex: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g },
-  ];
-  const allowHints = ["example", "dummy", "placeholder", "redacted", "sample"];
-  const findings = [];
-
-  for (const relativePath of files) {
-    let file;
-    if (contentRev) {
-      const shown = runGit(repoRoot, ["show", `${contentRev}:${relativePath}`], true);
-      if (!shown.ok) continue;
-      file = shown.stdout;
-    } else {
-      const absPath = join(repoRoot, relativePath);
-      if (!existsSync(absPath)) {
-        continue;
-      }
-      try {
-        file = readFileSync(absPath, "utf8");
-      } catch {
-        continue;
-      }
-    }
-
-    const lines = file.split("\n");
-    for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
-      const line = lines[lineIndex];
-      const lowered = line.toLowerCase();
-      if (allowHints.some((hint) => lowered.includes(hint))) {
-        continue;
-      }
-
-      for (const pattern of patterns) {
-        if (pattern.regex.test(line)) {
-          findings.push(`${relativePath}:${lineIndex + 1} (${pattern.id})`);
-        }
-        pattern.regex.lastIndex = 0;
-      }
-    }
-  }
-
-  if (findings.length > 0) {
-    return {
-      ok: false,
-      status: 1,
-      output: `Suspicious secrets found:\n${findings.join("\n")}`,
-    };
-  }
-
-  return { ok: true, status: 0, output: "No suspicious secrets found." };
+/**
+ * Both hooks hand the scan to git/hooks/secret-scan, the one scanner repositories with their own
+ * hooks also call: gitleaks over each pushed commit plus the shapes in claude/hooks/secret_scan.py.
+ */
+function checkSuspiciousSecrets(context) {
+  const scanner = join(PACKAGE_ROOT, "git", "hooks", "secret-scan");
+  const push = context.hookName === "pre-push";
+  const input = push
+    ? context.pushRefUpdates.map((u) => `${u.localRef} ${u.localSha} ${u.remoteRef} ${u.remoteSha}`).join("\n") + "\n"
+    : "";
+  const r = spawnSync(scanner, [push ? "push" : "staged"], { cwd: context.repoRoot, input, encoding: "utf8" });
+  const output = `${r.stdout || ""}${r.stderr || ""}`.trim();
+  if (r.error) return { ok: false, status: 1, output: `secret-scan did not run: ${r.error.message}` };
+  return { ok: r.status === 0, status: r.status ?? 1, output: output || "No credentials in the changes." };
 }
 
 function resolveDefaultBaseRef(repoRoot, remote) {
@@ -532,7 +487,7 @@ function runBuiltin(builtin, context) {
 
   if (builtin === "suspicious-secrets") {
     if (isLocalFilesystemRemote(context.pushRemoteUrl)) return onDisk(context.pushRemoteUrl);
-    return bySource(context, (files, rev) => checkSuspiciousSecrets(context.repoRoot, files, rev));
+    return checkSuspiciousSecrets(context);
   }
 
   if (builtin === "mergeable-with-base") {

@@ -68,6 +68,20 @@ SHAPES = operator_shapes() + [
      "Revoke it at https://platform.openai.com/api-keys, create a replacement, and update its vault slot. " + STORE),
     ("Anthropic key", "sk-ant-", r"[a-z]+[0-9]*-[A-Za-z0-9_-]{40,}",
      "Revoke it at https://console.anthropic.com/settings/keys, create a replacement, and update its vault slot. " + STORE),
+    ("Google API key", "AIza", r"[0-9A-Za-z_-]{35}",
+     "Delete it in Google Cloud Console (APIs & Services, Credentials) or `gcloud services api-keys delete <key id>` in its "
+     "project, create a restricted replacement, and update its vault slot. " + STORE),
+    ("GitLab token", "glpat-", r"[A-Za-z0-9_-]{20,}",
+     "Revoke it at https://gitlab.com/-/user_settings/personal_access_tokens, create a replacement, and update its vault slot. " + STORE),
+    ("AWS access key", "AKIA", r"[0-9A-Z]{16}",
+     "Deactivate and delete it with `aws iam update-access-key --status Inactive` then `aws iam delete-access-key`, create a "
+     "replacement, and update its vault slot. " + STORE),
+    ("Slack token", "xox[abprs]-", r"[A-Za-z0-9-]{20,}",
+     "Revoke it with Slack's auth.revoke or in the app's OAuth settings, reinstall for a new token, and update its vault slot. " + STORE),
+    ("Slack webhook", r"https://hooks\.slack\.com/services/", r"T[A-Z0-9]{8,}/B[A-Z0-9]{8,}/[A-Za-z0-9]{24}",
+     "Remove the webhook in the Slack app's Incoming Webhooks settings, add a new one, and update its vault slot. " + STORE),
+    ("Telegram bot token", "[0-9]{8,10}:", r"AA[A-Za-z0-9_-]{33}",
+     "Send /revoke to @BotFather for that bot, then store the new token in its vault slot. " + STORE),
 ]
 
 COMPILED = [
