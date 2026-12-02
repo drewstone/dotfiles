@@ -18,6 +18,9 @@ Point to the dossiers and earlier decks; do not copy them in.
 ## Request (verbatim)
 > <the requester's words, unedited, with date>
 
+## Vision ledger
+<path to the ledger; the rulings that bind this brief, by entry id>
+
 ## Reader and outcome
 Reader who decides: <role, what they already know, what they fear>
 After the last slide they believe or can: <one sentence>
@@ -52,7 +55,7 @@ Write the outcome as a belief or an ability: what the reader repeats afterwards,
 
 ## Standing rules
 
-Collect every rule the requester has stated in reviews, messages and rejected slides, and paste each in their words with its date.
+Collect every ruling in the [vision ledger](owner-loop.md#vision-ledger) and every rule the requester has stated in reviews, messages and rejected slides, and paste each in their words with its date.
 A rule missing here costs a full repair pass after the merge, so search all earlier reviews before writing.
 Add the rules the anti-patterns file records as defaults when the requester has stated none, and mark them as defaults.
 Rules that bind the brand (logo order, accent meaning, the mark as the hub) come from the brand profile and keep their source.
@@ -66,7 +69,7 @@ Cover at least:
 - versions that differ between registry and repository;
 - what a feature does not do, stated exactly ("the routes that exist are X and Y");
 - dates that order the story, such as which change came before which measurement;
-- who may appear: a real person only with consent on record, otherwise an invented persona, never with a price, share or consent implied;
+- who may appear: the real public figures the requester ruled at intake, within the hard limits in [marks and people](craft.md#marks-and-people);
 - what must never print, on a slide or in the notes: a deployment or build status in either direction, file names, paths, line numbers, commits and versions, counts of the work (commits, pull requests, days), author names, hosts, credentials.
 
 ## Topics

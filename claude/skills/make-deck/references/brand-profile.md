@@ -64,3 +64,4 @@ A product profile extends its parent and changes only what the parent's co-brand
 A brand guide that exists only as a PDF or a site goes through an extractor once, a person reviews its output, and the reviewed profile is committed; the extractor's guesses are never read at build time.
 A field the sources do not settle is marked unsettled with the question for the brand's owner, the engine's default fills it until the owner answers, and the brief records which fields were defaulted.
 Prove the profile before the first deck: render one slide of every layout with it, run the checks, and open each picture at full size.
+When the brand is created for this deck, render two or three candidate profiles that way and let the requester pick before any version starts; a look chosen by judges alone was one the requester rejected.

@@ -6,7 +6,7 @@ description: Rules for slide titles, numbers, density, visual forms, charts, cod
 # Deck craft
 
 Read this when building, merging or reviewing slides.
-The requester's own rules win where they conflict with anything here.
+The requester's own rules win where they conflict with anything here, except the hard limits in [marks and people](#marks-and-people).
 
 ## Titles
 
@@ -18,6 +18,7 @@ No metaphor, idiom, wordplay, slogan, claim or count.
 - Bad: "Honesty always gets the last word". "The champion has to win". "Three ways in". "Knowing when to stop talking is the hard part".
 
 Read the titles in order: they must tell the argument.
+Offer first a title the requester dictated in a review or walkthrough; record their phrasings in the vision ledger, since a dictated title has not been rejected later.
 No one-word label titles, no hedges, no "deep dive" on a slide, no orphaned last word.
 A requester who asked for claim titles once scored them near zero within an hour; test any named style on three sample slides with the requester's judges before applying it to a deck.
 
@@ -36,7 +37,9 @@ A headline number that cannot be verified is worse than none.
 Each result has one home slide; other slides point to it.
 Never draw two before-and-after pairs from different instruments as one trend.
 A result that follows from the change by construction is not a finding: a prompt told "never admit you are an AI" stops admitting it once that line is removed. Ask what a staff engineer would have bet before seeing the number; if they would have bet right, cut the number and show the mechanism instead.
+A defect fixed, a test now passing or a coverage gap closed is no finding either: working is the bar, so show the capability, or a climb whose gain came from the loop.
 A model named on a slide is the vendor's current lineup, even where the code's default is older; an older name dates the slide within weeks. No slide is about choosing a model.
+A price is the vendor's current price for that surface (per token, per minute), from its price page; where a product has no price on that surface, the cell stays empty.
 
 ## Density
 
@@ -46,10 +49,14 @@ A model named on a slide is the vendor's current lineup, even where the code's d
 - The leanest versions scored best on story, slop-free and facts in the measured tournament.
 - Text smaller than 18 px at 1600 px wide fails; check it by script, not by eye.
 - A slide must be presentable: the presenter can say in what order to walk it. A diagram with more than three parts carries numbered markers (1, 2, 3 ...) in that order, and the notes follow the same numbers; a slide with no walk order is redrawn, not annotated.
+- Cut words, never engineering. When a reader asks for depth, trade words for the real call beside the picture, the implementation behind a schema or a real run, and move definitions and schemas to the presenter's study guide.
+- Check the finish at full size: cramped code, squeezed columns, open borders, overlapping labels and wasted space. Fix them by widening or reflowing; trimming content to fit thins the slide without making it clearer.
 
 ## Visual forms
 
 - Choose one focal visual for the idea the slide carries, and put the copy on the visual.
+- Draw a diagram in a standard view the room already reads (sequence, trace waterfall, state machine, C4 context or container, entity relationship, control loop), starting from the person who triggers the flow. Flair goes in colour, type, marks and walk markers, never in the notation; keep the view and replace its operator words (`alt`, guard brackets, `entry /`) with plain labels.
+- Merge slides that carry one idea into one slide built around a reusable component, and draw anything set by N or k as 1, 2, ..., N with what each one is.
 - Fewer cards, boxes and flowcharts. Cut tile rows, rails, stat strips and chips; a diagram of text is text.
 - Layout variety is a merge gate: cap the share of slides on one layout, allow no two identical devices in a row, and let rhythm come from a few extreme slides (a full-bleed colour page, one very large number, a dark spread).
 - A code slab with callouts is a device for about a third of the slides; elsewhere set code as plain mono, a diff strip or one line.
@@ -101,14 +108,21 @@ Every small label is a cost; delete it unless the eye cannot get its meaning fro
 - Nothing under the visual: no footer sentence, source line, file citation, credit, method note ("Costs: vendor list prices, runtime readings and our estimates") or "how to read this" line. The page number is the only footer.
 - No annotation that restates the visual or adds detail nobody asked for ("one string picks one adapter"; "every model our key serves, default <model>, billed as a 75/25 blend"). If deleting a label leaves the slide saying the same thing, delete it.
 - A label names only what the eye cannot tell: an axis unit, a series name, the one number the slide is about.
-- No slide about how the work was produced (commits, pull requests, days, how many agents). Show a process only when the process is the finding and a listener could reuse it, such as an automatic improvement loop.
+- Read every label as a listener hearing it cold. A phrase that prompts "what is that?" or "why tell me this?" is defined in the study guide or cut.
+- Tell how the work was built only as a loop with outcomes a listener could reuse: agents proposing changes, a harness scoring them, the changes kept, and the score curves of the code and of the harness. Told that way it is a strength of the deck. Productivity is not the story: no counts of commits, pull requests, days or agents, and, as on every slide, no status, draft pull request or re-run history ([credibility pass](#credibility-pass)).
 
 ## Marks and people
 
 - The product's own mark is the hub wherever the product is a node; draw it one way across the deck, never as a box in one place and a pill in another.
 - The lead partner comes first in every row of logos.
 - Show every provider in a row, with its real logo.
-- Show a real person only with their consent on record; otherwise use an invented persona. Never imply a price, share, partnership or consent. A photo whose licence requires a credit is credited in the notes and on the export's credits page, never on the slide.
+- Naming or picturing a real public figure as an illustration is the requester's decision, asked at intake and recorded in the vision ledger; a figure the audience already knows builds common understanding faster than an invented persona.
+- Hard limits, whatever the request:
+  - never synthesize a real person's voice or likeness (no clone, generated portrait or words put in their mouth); a picture is a licensed photo;
+  - never state or imply an endorsement, partnership, revenue share, signed agreement or other relationship that does not exist; a price, a product handle or a listing beside their name implies one;
+  - never put a private individual on a slide.
+- A photo whose licence requires a credit is credited in the notes and on the export's credits page, never on the slide.
+- Carry one example through the deck, chosen from what the audience already knows.
 - Run a scan script over every export; it lists personal strings, paths, hosts, emails and keys, and prints a total that must be zero.
 
 ## Speaker notes
