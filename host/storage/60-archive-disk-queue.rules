@@ -1,0 +1,13 @@
+# The trace archive disk: a shingled 5400 rpm disk behind the ASMedia bridge that
+# usb-storage-quirks.conf keeps off UAS. Without UAS the disk takes one command at a time
+# (queue_depth 1), and the kernel sizes the scheduler's request pool from that: nr_requests 2.
+# Every reader and writer then waits in arrival order for one of those 2 slots before a scheduler
+# sees its request. On 2026-12-02 about 20 tasks waited there, and a live research run's 4 KiB
+# fsync took 2.4 s at the median and 13.9 s at worst, until its durable writer gave up.
+#
+# A pool of 128 lets BFQ choose which request the disk takes next: it serves each cgroup by its
+# io weight, so a slice with a high IOWeight is not queued behind archive jobs and containers.
+# A larger pool under mq-deadline alone made that fsync slower (more queued reads ahead of it).
+# The disk still receives one command at a time. The scheduler is set first, because changing it
+# resets nr_requests.
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd*", ATTRS{idVendor}=="174c", ATTRS{idProduct}=="55aa", ATTR{queue/scheduler}="bfq", ATTR{queue/nr_requests}="128"

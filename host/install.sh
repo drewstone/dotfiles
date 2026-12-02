@@ -18,6 +18,8 @@
 #   /etc/sysctl.d/62-host-guard-inotify.conf
 #                                          inotify watch limit sized for one file index per session
 #   /etc/modprobe.d/host-usb-storage-quirks.conf
+#   /etc/udev/rules.d/60-archive-disk-queue.rules
+#                                          archive disk: BFQ over a 128-request pool (host/storage)
 #   /usr/local/lib/kill-broadcast-guard.bt, kill-broadcast-guard.service
 #                                          refuse a non-root kill(-1) and log its caller (host/kill-guard)
 #                                          archive USB bridge off UAS (host/storage)
@@ -341,6 +343,29 @@ fi
 echo "== USB storage quirks"
 # Read when usb-storage next loads; the running disk keeps its driver until then.
 want_file 0644 "$SCRIPT_DIR/storage/usb-storage-quirks.conf" /etc/modprobe.d/host-usb-storage-quirks.conf
+
+echo "== Archive disk queue"
+# The rule applies at the next add or change event; a change event applies it to the live disk without
+# rebinding it. Only disks behind the archive bridge (ID 174c:55aa) are touched.
+queue_before=$CHANGED
+CHANGED=0
+want_file 0644 "$SCRIPT_DIR/storage/60-archive-disk-queue.rules" /etc/udev/rules.d/60-archive-disk-queue.rules
+for queue in /sys/block/sd*/queue; do
+  [ -d "$queue" ] || continue
+  disk=$(basename "$(dirname "$queue")")
+  props=$(udevadm info -q property -n "/dev/$disk" 2>/dev/null || true)
+  grep -qx 'ID_VENDOR_ID=174c' <<<"$props" && grep -qx 'ID_MODEL_ID=55aa' <<<"$props" || continue
+  if [ "$CHECK" = 0 ] && [ "$CHANGED" = 1 ]; then
+    $SUDO udevadm control --reload
+    $SUDO udevadm trigger --action=change --settle "/sys/block/$disk"
+  fi
+  if ! grep -q '\[bfq\]' "$queue/scheduler" || [ "$(cat "$queue/nr_requests")" -lt 128 ]; then
+    state="/dev/$disk queue is $(cat "$queue/scheduler") with nr_requests $(cat "$queue/nr_requests"), not bfq with 128"
+    [ "$CHECK" = 1 ] || { echo "  FAIL: $state after the change event"; exit 1; }
+    drift "$state"
+  fi
+done
+[ "$CHANGED" = 1 ] || CHANGED=$queue_before
 
 echo "== kill(-1) guard"
 # A non-root kill(-1) reaches every process of that uid, including systemd --user, which starts exit.target
