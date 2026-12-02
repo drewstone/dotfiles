@@ -116,10 +116,10 @@ Every small label is a cost; delete it unless the eye cannot get its meaning fro
 - The product's own mark is the hub wherever the product is a node; draw it one way across the deck, never as a box in one place and a pill in another.
 - The lead partner comes first in every row of logos.
 - Show every provider in a row, with its real logo.
-- Naming or picturing a real public figure as an illustration is the requester's decision, asked at intake and recorded in the vision ledger; a figure the audience already knows builds common understanding faster than an invented persona.
+- Naming or picturing a real public figure as an illustration is the requester's decision, asked at intake and recorded in the vision ledger; a figure the audience already knows builds common understanding faster than an invented persona. Showing one as the product's concept (a handle, a face, a price row that illustrates how the product would work) is the same intake decision.
 - Hard limits, whatever the request:
   - never synthesize a real person's voice or likeness (no clone, generated portrait or words put in their mouth); a picture is a licensed photo;
-  - never state or imply an endorsement, partnership, revenue share, signed agreement or other relationship that does not exist; a price, a product handle or a listing beside their name implies one;
+  - never claim in words an endorsement, partnership, revenue share, signed agreement or other relationship that does not exist ("our customer", "partners with");
   - never put a private individual on a slide.
 - A photo whose licence requires a credit is credited in the notes and on the export's credits page, never on the slide.
 - Carry one example through the deck, chosen from what the audience already knows.
