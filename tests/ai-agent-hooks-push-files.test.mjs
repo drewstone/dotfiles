@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -263,9 +263,15 @@ test("a blobless clone checks a push without fetching each destination tip it la
   ok(git(partial, ["config", "protocol.ext.allow", "always"]));
   ok(git(partial, ["config", "remote.origin.pushurl", net(origin)]));
   commit(partial, { "clean.txt": "clean\n" }, "clean");
+  // Every git the push runs, the hook's own included, is traced: none may read every object of the clone. That
+  // inventory ran over 26 min on a partial disco clone on a USB disk (2026-12-03), so its time scales with the clone.
+  const trace = join(partial, ".git", "trace2.json");
   const started = Date.now();
-  ok(git(partial, ["push", "origin", "feat/x"]));
+  ok(spawnSync("git", ["push", "origin", "feat/x"], { cwd: partial, encoding: "utf8", env: { ...env, GIT_TRACE2_EVENT: trace } }));
   assert.ok(Date.now() - started < 20_000, `push took ${Date.now() - started} ms`);
+  const argvs = readFileSync(trace, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((e) => e.event === "start").map((e) => e.argv.join(" "));
+  assert.ok(argvs.some((argv) => / rev-list /.test(` ${argv} `)), `the hook's git calls were not traced: ${argvs.join("\n")}`);
+  assert.deepEqual(argvs.filter((argv) => argv.includes("--batch-all-objects")), [], "the push inventoried every object");
   commit(partial, { "partial.pem": `${KEY}\n` }, "key");
   const refused = git(partial, ["push", "origin", "feat/x"]);
   assert.notEqual(refused.status, 0);
