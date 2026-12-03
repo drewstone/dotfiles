@@ -51,10 +51,13 @@ function isPartialClone(repoRoot) {
 function held(repoRoot, shas) {
   if (shas.length === 0) return [];
   if (isPartialClone(repoRoot)) {
-    const local = git(repoRoot, ["cat-file", "--batch-all-objects", "--unordered", "--batch-check=%(objecttype) %(objectname)"]);
-    if (!local.ok) throw new Error(`pre-push: cannot list this repository's commits: ${local.stderr.trim()}`);
-    const commits = new Set(lines(local.stdout).filter((line) => line.startsWith("commit ")).map((line) => line.slice("commit ".length)));
-    return shas.filter((sha) => commits.has(sha));
+    // rev-list given --missing never lazy-fetches, and --ignore-missing skips an absent tip; --no-walk reads each tip only.
+    // It prints a held tag's commit, not the tag, so only the commits asked for count. The earlier inventory of every
+    // object took over 26 min on a partial disco clone on /mnt/traces (a USB SMR disk), 2026-12-03 00:13-00:39Z.
+    const listed = git(repoRoot, ["rev-list", "--no-walk", "--ignore-missing", "--missing=print", "--stdin"], `${shas.join("\n")}\n`);
+    if (!listed.ok) throw new Error(`pre-push: cannot look up the destination's tips: ${listed.stderr.trim()}`);
+    const present = new Set(lines(listed.stdout));
+    return shas.filter((sha) => present.has(sha));
   }
   const checked = git(repoRoot, ["cat-file", "--batch-check=%(objectname) %(objecttype)"], `${shas.join("\n")}\n`);
   if (!checked.ok) throw new Error(`pre-push: cannot look up the destination's tips: ${checked.stderr.trim()}`);
