@@ -171,7 +171,7 @@ Each run's prompt, diff, schema, result and log stay under `.git/ai-agent-hooks/
 `./host/install.sh` installs the guards and asks for sudo; `./host/install.sh --check` reports drift and changes nothing.
 
 - Root wrappers in `/usr/local/sbin` refuse `fsfreeze`, `dmsetup`, LVM, `mkfs`, `mount` and `unshare` forms that touch the root disk or a kernel filesystem; loop-backed work passes. `/etc/sudoers.d/zz-agent-blast-guard` closes the absolute-path route to the real binaries.
-- The watchdog daemon writes to the root filesystem; a frozen root blocks it, and a kernel softdog resets the box in about four minutes (247 s measured in a VM).
+- The watchdog daemon writes to the root filesystem; a frozen root blocks it and completes no writes, and a kernel softdog resets the box in about four minutes (247 s measured in a VM). A slow root that still completes writes is logged, not reset.
 - Agent processes share one cgroup cap, and Docker containers join it.
 
 `host/provision.sh` turns a fresh Ubuntu 24.04 machine into an agent box: guards, base tools, Wi-Fi, no-sleep, shell, Git hooks, tmux and the agents themselves.

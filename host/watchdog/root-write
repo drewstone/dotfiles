@@ -1,19 +1,54 @@
 #!/bin/sh
 # watchdog(8) v1 test script.
-# test:   write and fsync a probe file on the root filesystem. A frozen root
-#         (fsfreeze) blocks the write past the daemon's
-#         test-timeout; the daemon then stops the keepalive and the kernel
-#         watchdog resets the box instead of leaving it unreachable for days.
+# test:   write and fsync a probe file on the root filesystem, and fail only
+#         when the root is frozen. A frozen root (fsfreeze by a dead process)
+#         blocks the probe and completes no writes at all; the daemon then
+#         stops the keepalive and the kernel watchdog resets the box instead
+#         of leaving it unreachable for days. A slow root blocks the probe too
+#         but keeps completing writes: a 94%-full QLC root under heavy load
+#         took over 60 s for this one fsync twice in a row, and the earlier
+#         test (fail whenever the probe passed the daemon's test-timeout)
+#         reset a healthy host and every session on it.
 # repair: nothing can thaw a root frozen by a dead process. Exit non-zero so
 #         the daemon proceeds to the reset.
+WAIT=45 # seconds; stays under the daemon's test-timeout (60)
+run=/run/watchdog-root-write
 case "${1:-}" in
   test)
     d=/var/lib/watchdog-probe
     mkdir -p "$d" || exit 1
-    # sync -f uses syncfs: unrelated filesystem writes can delay the probe.
-    # dd fsyncs only this file while a frozen filesystem still blocks the write.
-    printf '%s\n' "$(date +%s)" | dd of="$d/root-write" conv=fsync status=none || exit 1
-    exit 0
+    # Writes completed on the root's block device (field 5 of its sysfs stat).
+    stat=/sys/class/block/$(basename "$(readlink -f "$(findmnt -no SOURCE /)")")/stat
+    before=$(awk '{print $5}' "$stat" 2>/dev/null)
+    # One probe at a time: a probe still blocked from the last run is waited on, not joined by another.
+    if ! { [ -f "$run.pid" ] && kill -0 "$(cat "$run.pid")" 2>/dev/null; }; then
+      rm -f "$run.rc"
+      # dd fsyncs only this file (sync -f would also wait on unrelated writes) and blocks on a frozen root.
+      (
+        printf '%s\n' "$(date +%s)" | dd of="$d/root-write" conv=fsync status=none
+        echo $? >"$run.rc"
+        rm -f "$run.pid"
+      ) </dev/null >/dev/null 2>&1 &
+      echo $! >"$run.pid"
+    fi
+    i=0
+    while [ ! -f "$run.rc" ] && [ "$i" -lt "$WAIT" ]; do
+      sleep 1
+      i=$((i + 1))
+    done
+    if [ -f "$run.rc" ]; then
+      rc=$(cat "$run.rc")
+      exit "${rc:-1}"
+    fi
+    after=$(awk '{print $5}' "$stat" 2>/dev/null)
+    case "$before:$after" in
+      :* | *: | *[!0-9:]*) exit 1 ;; # no write counter to tell slow from frozen: the probe's block decides
+    esac
+    if [ "$after" -gt "$before" ]; then
+      logger -t watchdog-root-write "probe blocked ${WAIT}s while the root device completed $((after - before)) writes: slow, not frozen"
+      exit 0
+    fi
+    exit 1
     ;;
   repair)
     exit 1
