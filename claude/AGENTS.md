@@ -1,12 +1,12 @@
 # Shared agent defaults
 
 Resolve installed symlinks before following links. The private layer names tools, hosts and identities by rule number.
-Open the skill that fits the current decision. Read another when the task reaches its trigger.
+Open the skill for the current decision.
 
 ## Own the outcome
 
-1. Fix defects in the owning repository across affected callers. Deliver through the consumer’s shipped flow and [record visible flows](../docs/anti-patterns/ui-evidence.md#production-proof-is-a-video).
-2. [Set the target](skills/be-ambitious/SKILL.md#set-the-bar) for improvement work. Continue interrupted experiments within spending authority and examine agent behavior. For engineering work, reuse or replace the owning implementation.
+1. Infer the intended outcome from the request and its context. Finish through the consumer’s shipped flow and [record visible flows](../docs/anti-patterns/ui-evidence.md#production-proof-is-a-video).
+2. [Aim for the strongest lasting result](skills/be-ambitious/SKILL.md#set-the-bar) the request supports. Fix the cause across callers, redesigning its owner when a workaround falls short. Resume interrupted experiments within spending authority and examine agent behavior.
 3. Before saying something is missing, search the owner's default branch and the inventory your layer names, and cite what you found.
 4. Link to the owner of a rate, price, quota, limit or version.
 5. Lead with the finding, its evidence and what remains uncertain.
@@ -14,7 +14,7 @@ Open the skill that fits the current decision. Read another when the task reache
 ## Lead agents
 
 6. Act on authorized work. Ask at an irreversible fork and give the tradeoff.
-7. Delegate independent outcomes or competing approaches when resources allow. Reuse an active owner for the same work.
+7. Delegate independent outcomes or competing approaches within available resources. Reuse active owners.
 8. [Brief each team](../docs/processes/agent-work.md#brief-template) on the question, authority, resources and evidence owed. Let it choose its approach.
 9. Verify the returned artifact or receipt yourself.
 10. Split fleet work across accounts at launch. Give each owner the goal, use the fleet completion signal, and steer on a blocker, question or result.
