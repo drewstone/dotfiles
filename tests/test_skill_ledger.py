@@ -294,12 +294,14 @@ class CodexScanTest(Sandbox):
 
 
 class ScoreboardTest(Sandbox):
-    def test_tokens_sum_historical_codex_and_claude_windows_without_rewriting_them(self):
+    def test_median_skill_window_size_preserves_overlapping_windows_and_raw_usage(self):
         runs = self.state / "agent-work" / "proj" / L.RUNS
         base = {"schema": 2, "skill": "/ship", "ts": ts(5)}
         usage = {"input": 100, "output": 20, "cacheRead": 60, "cacheWrite": 5}
         self.write(runs, [
-            {**base, "id": "codex", "session": {"harness": "codex"}, "cost": {"tokens": usage}},
+            {**base, "id": "outer", "startedAt": ts(1), "session": {"harness": "codex", "id": "one"}, "cost": {"tokens": usage}},
+            {**base, "id": "inner", "ts": ts(4), "startedAt": ts(3), "session": {"harness": "codex", "id": "one"},
+             "cost": {"tokens": {"input": 30, "output": 10, "cacheRead": 20}}},
             {**base, "id": "claude", "session": {"harness": "claude-code"}, "cost": {"tokens": usage}},
             {**base, "id": "unknown-source", "cost": {"tokens": usage}},
             {**base, "id": "usd-only", "cost": {"usd": 1}},
@@ -310,8 +312,8 @@ class ScoreboardTest(Sandbox):
         view = self.run_tool("skill-scoreboard", *args, "--json", now_minutes=9)
         report = json.loads(view.stdout)
         for summary in (report["totals"], report["skills"][0]["summary"], report["daily"][-1]["summary"]):
-            self.assertEqual(summary["tokenUsage"], {"tokens": 305, "measuredRuns": 2})
-        self.assertIn("305 tokens across 2 of 5 skill runs", self.run_tool("skill-scoreboard", *args, now_minutes=9).stdout)
+            self.assertEqual(summary["tokenUsage"], {"windowP50": 120, "measuredRuns": 3})
+        self.assertIn("Median of 120 tokens per skill window (3 of 6 runs measured)", self.run_tool("skill-scoreboard", *args, now_minutes=9).stdout)
         self.assertEqual(runs.read_bytes(), original)
 
     def seed(self):

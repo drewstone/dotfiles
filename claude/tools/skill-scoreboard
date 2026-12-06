@@ -187,7 +187,7 @@ def summarize(rows, days):
     signals = collections.Counter(failed_prs.values())  # unique PRs, though several runs may share one
     return {
         "runs": len(rows),
-        "tokenUsage": {"tokens": sum(token_counts) if token_counts else None, "measuredRuns": len(token_counts)},
+        "tokenUsage": {"windowP50": L.percentile(token_counts, 0.5), "measuredRuns": len(token_counts)},
         "verdicts": {v: verdicts.get(v, 0) for v in L.VERDICTS},
         "claimedPassPct": pct(verdicts.get("PASS", 0), mapped),
         "judgeScoreP50": L.percentile(scores, 0.5),
@@ -353,7 +353,8 @@ def render(report, opts):
     t = report["totals"]
     usage = t["tokenUsage"]
     if usage["measuredRuns"]:
-        lines.append(f"{usage['tokens']:,} tokens across {usage['measuredRuns']} of {t['runs']} skill runs")
+        median = f"{usage['windowP50']:,.1f}".removesuffix(".0")
+        lines.append(f"Median of {median} tokens per skill window ({usage['measuredRuns']} of {t['runs']} runs measured)")
     signals = ", ".join(f"{k} {v}" for k, v in t["failSignals"].items()) or "none"
     lines.append(f"outcome FAIL signals (PRs): {signals}; pass % needs a closed 7-day window ({t['outcomeClosed']} runs so far)")
     lines.append("")
