@@ -269,11 +269,11 @@ class CodexScanTest(Sandbox):
             return {"timestamp": ts(minutes), "type": kind, "payload": payload}
         self.write(rollout, [
             line(0, "session_meta", {"id": "tid"}),
-            line(0.5, "event_msg", {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 100, "output_tokens": 10}}}),
+            line(0.5, "event_msg", {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 100, "cached_input_tokens": 80, "output_tokens": 10}}}),
             line(1, "response_item", {"type": "function_call", "call_id": "c1", "arguments": json.dumps({"cmd": "cat ~/.codex/skills/ship/SKILL.md"})}),
             line(6, "event_msg", {"type": "item_completed", "item": {"type": "CommandExecution", "command": ["zsh", "-lc", "skill-run-log /ship --verdict PASS"],
                                                                       "aggregated_output": f"logged: sr-20261009T120600Z-abcd1234 /ship -> stop (PASS) [/x/agent-work/proj/{L.RUNS}]\n"}}),
-            line(5.5, "event_msg", {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 400, "output_tokens": 70}}}),
+            line(5.5, "event_msg", {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 4_132_195, "cached_input_tokens": 4_076_240, "output_tokens": 23_296}}}),
             line(6.5, "event_msg", {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 900, "output_tokens": 90}}}),
             line(7, "event_msg", {"type": "item_completed", "item": {"type": "UserMessage", "id": "u1", "content": [{"type": "text", "text": "redo it"}]}}),
             line(8, "event_msg", {"type": "item_completed", "item": {"type": "UserMessage", "id": "u2", "content": [{"type": "text", "text": "[fleet-message-id:x] read /inbox/1.json"}]}}),
@@ -287,11 +287,33 @@ class CodexScanTest(Sandbox):
         log = next(e for e in events if e.kind == "log")
         measured = L.measure(events, "/ship", log.ts)
         self.assertEqual(measured["durationMin"], 5.0)
-        self.assertEqual(measured["cost"]["tokens"]["input"], 300)
+        self.assertEqual(measured["cost"]["tokens"], {"input": 4_132_095, "cacheRead": 4_076_160, "cacheWrite": 0, "output": 23_286})
+        receipt = self.run_tool("skill-run-log", "/ship", "--transcript", str(rollout), now_minutes=6, session=False)
+        self.assertIn("4,155,381 tokens", receipt.stdout)
         self.assertEqual(L.transcript_session(rollout)["harness"], "codex")
 
 
 class ScoreboardTest(Sandbox):
+    def test_tokens_sum_historical_codex_and_claude_windows_without_rewriting_them(self):
+        runs = self.state / "agent-work" / "proj" / L.RUNS
+        base = {"schema": 2, "skill": "/ship", "ts": ts(5)}
+        usage = {"input": 100, "output": 20, "cacheRead": 60, "cacheWrite": 5}
+        self.write(runs, [
+            {**base, "id": "codex", "session": {"harness": "codex"}, "cost": {"tokens": usage}},
+            {**base, "id": "claude", "session": {"harness": "claude-code"}, "cost": {"tokens": usage}},
+            {**base, "id": "unknown-source", "cost": {"tokens": usage}},
+            {**base, "id": "usd-only", "cost": {"usd": 1}},
+            {**base, "id": "legacy-unmeasured", "cost": "unknown"},
+        ])
+        original = runs.read_bytes()
+        args = ("--local", "--since", "1d")
+        view = self.run_tool("skill-scoreboard", *args, "--json", now_minutes=9)
+        report = json.loads(view.stdout)
+        for summary in (report["totals"], report["skills"][0]["summary"], report["daily"][-1]["summary"]):
+            self.assertEqual(summary["tokenUsage"], {"tokens": 305, "measuredRuns": 2})
+        self.assertIn("305 tokens across 2 of 5 skill runs", self.run_tool("skill-scoreboard", *args, now_minutes=9).stdout)
+        self.assertEqual(runs.read_bytes(), original)
+
     def seed(self):
         runs = self.state / "agent-work" / "proj" / L.RUNS
         runs.parent.mkdir(parents=True)

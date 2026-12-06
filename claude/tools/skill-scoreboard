@@ -172,6 +172,7 @@ def summarize(rows, days):
     corrected = sum(1 for r in judged if r.get("operatorOverride") is True)
     durations = [r.get("durationMin") for r in rows if isinstance(r.get("durationMin"), (int, float))]
     scores = [r["score"] for r in rows if isinstance(r.get("score"), (int, float))]
+    token_counts = [count for row in rows if (count := L.token_count(row)) is not None]
     per_day = collections.Counter(local_day(r["_ts"]) for r in rows)
     metrics = collections.defaultdict(list)
     for row in sorted(rows, key=lambda r: r["_ts"]):
@@ -186,6 +187,7 @@ def summarize(rows, days):
     signals = collections.Counter(failed_prs.values())  # unique PRs, though several runs may share one
     return {
         "runs": len(rows),
+        "tokenUsage": {"tokens": sum(token_counts) if token_counts else None, "measuredRuns": len(token_counts)},
         "verdicts": {v: verdicts.get(v, 0) for v in L.VERDICTS},
         "claimedPassPct": pct(verdicts.get("PASS", 0), mapped),
         "judgeScoreP50": L.percentile(scores, 0.5),
@@ -349,6 +351,9 @@ def render(report, opts):
         join = report["join"]
         lines.append(f"outcomes: {join['checked']} PR checks this run" + (f"; {len(join['errors'])} errors: {join['errors'][0]}" if join["errors"] else ""))
     t = report["totals"]
+    usage = t["tokenUsage"]
+    if usage["measuredRuns"]:
+        lines.append(f"{usage['tokens']:,} tokens across {usage['measuredRuns']} of {t['runs']} skill runs")
     signals = ", ".join(f"{k} {v}" for k, v in t["failSignals"].items()) or "none"
     lines.append(f"outcome FAIL signals (PRs): {signals}; pass % needs a closed 7-day window ({t['outcomeClosed']} runs so far)")
     lines.append("")
