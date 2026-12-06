@@ -1,44 +1,24 @@
 ---
 name: converge
-description: Drive a PR to mergeable: repair failing enforced checks and the defect classes behind them, resolve review findings and merge or rebase conflicts; full CI recovery on request.
+description: Repair an open PR’s failed checks, review findings or merge conflicts.
 ---
 
 # Converge
 
-Excellent convergence leaves the PR mergeable with every enforced check green on its head revision, each review finding answered with a fix or evidence, and each repaired defect fixed across its class so the next PR never meets it.
-Follow the [shared delivery process](../../../docs/processes/agent-work.md#deliver-through-github), infer the PR from the branch when none is named, and repair real defects without waiting on optional CI.
-Full CI recovery happens only on request; a red unrelated to this PR goes to its author with the failing tests ([AGENTS.md](../../AGENTS.md) rule 12).
+Identify the PR from the request or branch. Read its current head, base, required checks, failing logs and unresolved reviews. Follow the [repository’s delivery process](../../../docs/processes/agent-work.md#deliver-through-github). Full CI recovery requires a request.
 
-## Read the current state
+## Repair the PR
 
-Read the branch, base, PR revision, required checks, current run revisions, failing job logs, reviews and threads with the repository's required API identity.
-A newer blocking review outranks an earlier approval, and a green historical run proves nothing about the current revision.
+- Trace each distinct failure to its first cause. Compare the base, reproduce through the affected path and fix the owning implementation across callers. For a dependency, verify the advisory and compatible release. Preserve hooks, thresholds and coverage.
+- Read the commits behind each merge conflict and preserve both changes where compatible. Keep new behavior separate from conflict resolution. Run the affected formatter, typecheck and tests.
+- Answer current findings with a fix or evidence. Prove a confirmed defect fails before the fix and passes at the affected boundary. Send unrelated reds to their owner with the failing check.
 
-## Repair failing checks
+## Deliver
 
-1. Find each job's first causal failure, group failures that share a cause, and compare with the base to separate a regression from an existing failure.
-2. Reproduce through the affected path, then fix the cause in the code that owns it across every caller it reaches ([AGENTS.md](../../AGENTS.md) rule 1); for a dependency finding, verify the advisory, the affected path and a compatible fixed release.
-3. Keep each check's coverage: never bypass hooks, suppress failures or weaken thresholds, and quarantine a flaky test only when policy permits and replacement coverage keeps the requirement.
+Push through the repository’s checks. Reuse qualifying results for unchanged inputs and join an existing check for the same revision. Recheck affected behavior when the base changes. A newer blocking review or changed head needs fresh evidence.
+Complete authorized delivery. Record the head, run IDs, remaining blockers and next action in the existing PR or progress record.
 
-## Resolve merge conflicts
-
-Derived from mattpocock/skills resolving-merge-conflicts (MIT).
-
-For each conflict, read the commits, PRs and issues that explain why each side changed; keep both intents where compatible, else the one matching the merge's goal with the tradeoff recorded.
-Add no new behavior while resolving, finish rather than abort, then run typecheck, tests and formatter, fix what the merge broke, and commit or continue the rebase.
-
-## Resolve review findings
-
-1. Check each finding against current code, contract and evidence: confirmed defect, already fixed, unsupported, or open question.
-2. Fix confirmed defects across their class and prove each at the affected boundary; a regression test must catch the original defect on the pre-fix revision or an isolated mutation.
-3. Answer incorrect or resolved findings with evidence, using the communication authority the PR already grants.
-
-## Push and recheck
-
-Run the affected checks and the required preflight before pushing.
-Resolve the blockers the pushed revision's newest findings and checks show, and rerun the affected checks when the base moves; never repeat an unchanged push or review request.
-Stop when the confirmed defects are fixed, enforced checks pass and current review evidence supports approval, then continue authorized delivery; report the passing revision, run URLs, fixes and unverified coverage.
-Across turns, keep the last pushed revision, run IDs, fixes, remaining causes and next check in `.agent/converge-progress.md` or the existing record, and compare it with git and live CI on resume.
+Merge-conflict guidance derives from mattpocock/skills (MIT).
 
 ## Log the run
 
@@ -48,7 +28,4 @@ skill-run-log /converge --target "<what this run targeted>" --verdict <PASS|FAIL
 
 ## Then consider
 
-| Condition | Next skill | What to pass |
-|---|---|---|
-| The PR is green but its change only matches what already existed, with no gain over the baseline or the best known result | `/be-ambitious` | the number to beat and the check that would show a gain |
-| A failure's cause is unclear after the first reproduction | `/diagnose` | the failing job, logs and reproduction |
+When the first reproduction leaves the cause unclear, pass its revision and failing output to `/diagnose`. If the user asked for an improvement, compare against the target in `/be-ambitious`.
