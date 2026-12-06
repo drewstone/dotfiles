@@ -924,6 +924,14 @@ test("broad-scan: refuses unbounded walks of sprawling trees, as Claude and Code
       "find .claude/projects -name '*.jsonl' -mtime -7 -print0 | du -ch --files0-from=- | tail -1"], "allow", { uname });
   }
   assert.equal(decide("grep -rl key ''", { cwd: "/" }), "deny");
+  // 2026-12-06: a gate ran this file with its temporary directory under /home/<user>. The guard took its own home for
+  // another user's and rewrote it, so `find ~` passed there and the two broad-scan tests failed. A home under
+  // /home/<user> is this home; another user's home is still judged as this one. The directory need not exist.
+  for (const uname of ["Darwin", "Linux"]) {
+    const nested = { uname, env: { HOME: "/home/agent/scratch/home" } };
+    check(["find ~ -xdev -name x", "cd ~ && find . -name x", "grep -rl key ~/.local/state", "find /home/user/.local/share -name x"], "deny", nested);
+    check(["find . -name x", "find ~ -maxdepth 3 -name x"], "allow", nested);
+  }
 });
 
 test("broad-scan: Linux and remote commands pass bounded walks; the Mac refuses its own config trees (10-19..26 refusals)", () => {

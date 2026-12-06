@@ -19,7 +19,9 @@ SCAN_VALUE = {"-e", "-f", "--regexp", "--file", "-m", "--max-count", "-A", "-B",
 def scan_path(word, base):
     path = word.replace("${HOME}", HOME).replace("$HOME", HOME)
     path = HOME + path[1:] if path == "~" or path.startswith("~/") else path
-    path = re.sub(r"^/home/[^/]+(?=/|$)", HOME, os.path.normpath(os.path.join(base, path)))  # a remote home is judged as this one
+    path = os.path.normpath(os.path.join(base, path))
+    if path != HOME and not path.startswith(HOME + "/"):  # this home can itself sit under /home/<user>: a gate's scratch home
+        path = re.sub(r"^/home/[^/]+(?=/|$)", HOME, path)  # a remote home is judged as this one
     return path.rstrip("/") or "/"
 
 
