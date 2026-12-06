@@ -243,8 +243,9 @@ def log_run(skill: str, values: dict, metrics: list, explicit_prs: list):
         captured.append(f"{row['durationMin']} min ({row['durationSource']})")
     if session.get("id"):
         captured.append(f"session {session['id'][:8]}" + (f" agent {session['agentId'][:8]}" if session.get("agentId") else ""))
-    if cost and cost.get("tokens"):
-        captured.append(f"{sum(cost['tokens'].values()):,} tokens")
+    tokens = L.token_count(row)
+    if tokens is not None:
+        captured.append(f"{tokens:,} tokens")
     if prs:
         outcome = row["outcome"] or {}
         captured.append(f"{len(prs)} PR(s), outcome {outcome.get('status', 'unchecked')}")

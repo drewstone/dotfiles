@@ -763,6 +763,33 @@ def is_codex(path) -> bool:
     return Path(path).name.startswith("rollout-") and "/sessions/" in str(path)
 
 
+def token_count(row: dict) -> int | None:
+    """Count the native input and output once, including cached input."""
+    cost = row.get("cost")
+    tokens = cost.get("tokens") if isinstance(cost, dict) else None
+    if not isinstance(tokens, dict) or "input" not in tokens or "output" not in tokens:
+        return None
+    fields = [tokens.get(key, 0) for key in ("input", "output", "cacheRead", "cacheWrite")]
+    if not all(type(value) is int and value >= 0 for value in fields):
+        return None
+    inputs, outputs, reads, writes = fields
+    if not (reads or writes):
+        return inputs + outputs
+    # An explicit transcript can differ from the caller's harness. Use the same
+    # source as scan() when available, including for rows gathered from another host.
+    path = row.get("transcriptPath")
+    if isinstance(path, str) and path:
+        harness = "codex" if is_codex(path) else "claude-code"
+    else:
+        session = row.get("session")
+        harness = session.get("harness") if isinstance(session, dict) else None
+    if harness == "codex":
+        return inputs + outputs
+    if harness == "claude-code":
+        return inputs + outputs + reads + writes
+    return None
+
+
 def scan(path, cache: dict | None = None) -> list[Event]:
     if not path:
         return []
