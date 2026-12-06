@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -S
-"""The one PreToolUse Bash guard (also on Monitor, Write/Edit and browser calls) for the rules agent briefs kept failing to hold.
+"""The one PreToolUse Bash guard (also on Monitor, Write/Edit, Read/Grep and browser calls) for the rules agent briefs kept failing to hold.
 
 Each rule below replays a command agents actually ran while their briefs said not to:
 
@@ -42,6 +42,12 @@ Each rule below replays a command agents actually ran while their briefs said no
                 counts (`wc`), exact non-secret names (`grep '^(PORT|TMPDIR)='`, `printenv PORT`), a non-command `env` and
                 `env VAR=x cmd` pass, but not `cut -d= -f1`, sed or awk: a multi-line value's later lines hold no NAME=.
                 Override CC_ALLOW_ENV_DUMP=1, set by the owner for the session.
+  credential-read  printing a credential file into the transcript (process_guard_secrets.py): a dotenv file, a tool or cloud
+                credential store, a private key, a vault export, or a guard-config `credential_files` path, through a reader
+                (`cat`, `head`, `jq .`, `grep` printing lines), an inline program that opens it and prints (`python3 -c`,
+                `node -e`), the Read tool, or the Grep tool printing content. The tool that uses the file, a script given its
+                path, `KEY=$(cat f) cmd`, hashes, sizes and names (`jq keys`, `grep -o '^NAME='`) pass. The Read and Grep
+                hook runs `process_guard.py --read`, which loads the rest of the guard only for a hit. Override: env-dump's.
   ledger-write  a shell write (`>>`, `tee -a`, `>`) into a file matching `ledgers`, a regex, around the checked append
                 `ledger_hint` names. Override: CC_ALLOW_LEDGER_WRITE=1 in the command, for a repair the owner approved.
   tail-sleep    `tail -f /dev/null` as a command, usually `read -t N < <(tail -f /dev/null)` as a sleep. Under
@@ -89,10 +95,18 @@ import time
 
 sys.pycache_prefix = os.path.join(os.path.expanduser("~"), ".cache", "claude-hooks")  # compiled modules, outside the checkout
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from process_guard_secrets import flush_secret_read, rule_credential_read, rule_credential_tool, rule_env_dump, track_secret_read  # noqa: E402
+READ = None
+if __name__ == "__main__" and sys.argv[1:] == ["--read"]:  # a Read or Grep call: one rule, and almost every call ends here
+    try:
+        READ = json.loads(sys.stdin.read())
+    except ValueError:
+        sys.exit(0)
+    if not rule_credential_tool(READ):
+        sys.exit(0)
 from secret_scan import guard_config, redact  # noqa: E402
 from process_guard_waits import foreground, rule_ci_wait, rule_detached_gate, rule_subagent_monitor, rule_tail_sleep, wait_notes  # noqa: E402
 from process_guard_host import host_blast_command, rule_broad_scan, rule_host_blast  # noqa: E402
-from process_guard_secrets import flush_secret_read, rule_env_dump, track_secret_read  # noqa: E402
 from process_guard_git import git_out, rule_shared_stash  # noqa: E402
 from process_guard_builds import rule_no_build_host  # noqa: E402
 from process_guard_github import rule_raw_gh  # noqa: E402
@@ -1414,6 +1428,9 @@ def evaluate_full(payload):
     """(findings, notes, updated): (rule, summary, reason, override, bypassed) refusals; (text, context_only) notes that let
     the command run; and the tool input to run instead (a subagent's background call, in the foreground), or None."""
     tool, inp = payload.get("tool_name"), payload.get("tool_input") or {}
+    if tool in ("Read", "Grep"):
+        hit = rule_credential_tool(payload)
+        return [(*hit, os.environ.get(hit[3]) == "1")] if hit else [], [], None
     if tool not in (None, "Bash"):
         hits = (rule_refused_page(payload), rule_grant_file(payload), rule_subagent_monitor(payload), rule_memory_budget(payload))
         return [(*h, False) for h in hits if h], [], None
@@ -1445,8 +1462,7 @@ def evaluate_full(payload):
     for hit in (eraser, rule_ci_wait(cmds, root.events, GH, gh_positionals, MERGE_GH), rule_xtrace_secrets(root.events),
                 *private_rules(command, payload)):
         findings += [(*hit, False)] if hit else []
-    hit = rule_env_dump(root.events)
-    if hit:
+    for hit in filter(None, (rule_env_dump(root.events), rule_credential_read(root.events))):
         findings.append((*hit, os.environ.get(hit[3]) == "1"))
     notes = [(w, True) for w in wait_notes(command, inp)]
     if not findings and re.search(r"\bpr\s+merge\b", command):
@@ -1499,7 +1515,7 @@ def log(kind, rule, payload):
 
 def main():
     try:
-        payload = json.loads(sys.stdin.read())
+        payload = READ if READ is not None else json.loads(sys.stdin.read())
         findings, notes, updated = evaluate_full(payload)
     except Exception as exc:  # refuse what no rule can read: failing open let one `$( )` nested 400 deep turn every rule off
         findings, notes, updated = [("unreadable", "", f"No rule can read this command ({type(exc).__name__}); run its parts as "

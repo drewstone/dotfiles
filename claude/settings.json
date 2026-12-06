@@ -92,6 +92,15 @@
         ]
       },
       {
+        "matcher": "Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/process_guard.py --read"
+          }
+        ]
+      },
+      {
         "matcher": "Artifact|mcp__claude-artifacts__.*",
         "hooks": [
           {

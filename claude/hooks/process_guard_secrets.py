@@ -1,6 +1,12 @@
-"""Process-guard rule for secret files: each file under a guard-config `process_guard.secret_dirs` directory (a path
-under home) holds one raw value and no NAME=, so `cut -d= -f1`, which keeps the text before `=`, prints the secret.
-`secret_dir_public` is a regex of the file names there that hold no secret.
+"""Process-guard rules for files that hold secrets.
+
+Secret directories: each file under a guard-config `process_guard.secret_dirs` directory (a path under home) holds one
+raw value and no NAME=, so `cut -d= -f1`, which keeps the text before `=`, prints the secret. `secret_dir_public` is a
+regex of the file names there that hold no secret.
+
+Credential files: a file that holds credentials whole. CREDENTIAL_NAMES lists the common ones (dotenv files, tool and
+cloud credential stores, private keys, vault exports); guard-config `credential_files` adds the operator's, as globs
+under home (`.config/acme/**`), and `credential_hint` names the tool that uses them.
 
 A read is refused only when its bytes reach the transcript: every stage they flow through is a filter that keeps
 them. A program that consumes them passes (`KEY=$(cat f) cmd`, `curl -H "$(cat f)"`, `cat f | sha256sum`, `... | ssh`).
@@ -20,6 +26,30 @@ SILENT = re.compile(r"^-[a-zA-Z]*[clLq]")  # a grep reporting a count, file name
 READERS = GREPS | {"cat", "cut", "sed", "awk", "gawk", "head", "tail", "less", "more", "strings", "xxd", "od", "hexdump",
                    "base64", "nl", "paste", "sort", "uniq", "tr", "column", "tee", "diff", "dd", "jq"}
 FILTERS = READERS | {"echo", "printf", "print"}
+
+CREDENTIAL_NAMES = (
+    r"\.env(?:\.(?!example|sample|template|dist|defaults|schema)[\w-]+)*|[\w-]+\.env|\.envrc|\.netrc|\.git-credentials|\.pgpass"
+    r"|\.aws/credentials|\.docker/config\.json|\.kube/config|\.config/gh/hosts\.yml|\.codex/auth\.json"
+    r"|\.claude/\.credentials\.json|\.config/(?:[\w.@-]+/)*[\w.-]*credentials[\w.-]*|\.ssh/id_[\w-]+(?![\w.-]*\.pub)"
+    r"|[\w.-]*vault[\w-]*[._-]export[\w-]*\.(?:json|ya?ml|env|txt|csv)")
+CREDENTIAL_KIND = "credential-read"
+OVERRIDE = "CC_ALLOW_ENV_DUMP"  # the owner's session switch for values in the transcript, shared with env-dump
+CREDENTIAL_READERS = (READERS | {"bat", "batcat", "tac", "yq", "gron"}) - {"tee"}  # tee's file words are what it writes
+PROGRAM_FIRST = GREPS | {"sed", "awk", "gawk", "jq", "yq", "tr"}  # their first word is a pattern or a program, not a file
+INLINE = re.compile(r"^(?:python[\d.]*|node|nodejs|deno|bun|ruby|perl|php)$")
+PRINTS = re.compile(r"\bprint|\bpp\(|sys\.std(?:out|err)|console\.\w+\(|process\.std(?:out|err)|\bputs\b|\bsay\b|\becho\b|\bwarn\b|var_dump")
+OPENS = re.compile(r"\bopen\s*\(|\bread(?:File|FileSync|TextFile|_text|_bytes|lines)?\b|file_get_contents|\bslurp\b|Bun\.file|\bcat\b")
+QUOTED = re.compile(r"""["']([^"'\n]{2,300})["']""")
+NAMES = re.compile(r"^(?:\.\s*\|\s*)?(?:keys(?:_unsorted)?(?:\s*\[\])?|length|type)$")
+EXAMPLE = re.compile(r"example|sample|template", re.I)
+
+
+def glob_regex(glob):
+    """An operator glob under home as a regex: `**` crosses directories, `*` stays in one."""
+    return "".join(".*" if part == "**" else "[^/]*" if part == "*" else re.escape(part) for part in re.split(r"(\*\*|\*)", glob.strip("/")))
+
+
+CREDENTIAL = re.compile(r"(?:^|(?<=/))(?:" + "|".join([CREDENTIAL_NAMES, *map(glob_regex, CONFIG.get("credential_files", []))]) + r")(?![\w.-])")
 
 
 def values(word, ctx):
@@ -50,24 +80,77 @@ def stage_read(seg, argv, ctx):
     return f"{prog} in {ctx.cwd}" if relative and ctx.cwd and STORE.search(ctx.cwd + "/") else None
 
 
+def credential(word, cwd=None, walk=False):
+    """Whether the word names a credential file: as written, or as a relative path under cwd. A walking reader
+    (`grep -r`, the Grep tool) is also asked about the directory itself."""
+    if not word or word[0] == "-":
+        return False
+    plain = word.replace("${HOME}", "~").replace("$HOME", "~").rstrip("/")
+    forms = [plain] + ([os.path.normpath(os.path.join(cwd, plain))] if cwd and plain[:1] not in ("/", "~", "$") else [])
+    return any(CREDENTIAL.search(form + "/" if walk else form) and not EXAMPLE.search(os.path.basename(form)) for form in forms)
+
+
+def names_only(prog, args):
+    """A stage that prints names and no values: `grep -o '<names>='`, `jq keys`."""
+    program = next((a for a in args if a[:1] != "-"), "")
+    if prog in GREPS:
+        return any(re.match(r"^-[a-zA-Z]*o", a) for a in args) and program.endswith("=")
+    return prog in ("jq", "yq") and bool(NAMES.match(program.strip()))
+
+
+def credential_read(seg, argv, ctx):
+    """The credential file this pipeline stage prints, or None. A reader given the file prints it; so does an inline
+    program (`python3 -c`, `node -e`, a heredoc fed to one) that names the file in a string, opens or reads a file and
+    prints anything. A script file, a tool given the path, and an inline program that only loads the file
+    (`load_dotenv('.env')`) read it in their own process and pass."""
+    if seg.writes or not argv:
+        return None
+    prog, args = os.path.basename(argv[0]), argv[1:]
+    if INLINE.match(prog):
+        flag = r"^-[a-zA-Z]*c$" if prog.startswith("python") else r"^-[a-zA-Z]*[epE]$|^--(?:eval|print)$"
+        at = next((k for k, a in enumerate(args) if re.match(flag, a)), None)
+        code = args[at + 1] if at is not None and at + 1 < len(args) else "\n".join(seg.heredocs) if all(a[:1] == "-" for a in args) else ""
+        if OPENS.search(code) and (PRINTS.search(code) or (at is not None and "p" in args[at])):
+            return next((f"{prog} read of {text}" for text in QUOTED.findall(code) if credential(text, ctx.cwd)), None)
+        return None
+    if prog not in CREDENTIAL_READERS or (prog in GREPS and any(SILENT.match(a) for a in args)):
+        return None
+    if prog == "sed" and any(re.match(r"^-[a-zA-Z]*i|^--in-place", a) for a in args):  # edits in place and prints nothing
+        return None
+    words = [a[3:] for a in args if a.startswith("if=")] if prog == "dd" else [a for a in args if a[:1] != "-"]
+    if prog in PROGRAM_FIRST and not any(re.match(r"^-[a-zA-Z]*[ef]$|^--(?:regexp|file|expression)\b", a) for a in args):
+        if names_only(prog, args):
+            return None
+        words = words[1:]
+    walks = prog == "rg" or (prog in GREPS and any(re.match(r"^-[a-zA-Z]*[rR]", a) for a in args))
+    for word in words + seg.inputs:
+        for v in values(word, ctx):
+            if credential(v, ctx.cwd) or (walks and credential(v, ctx.cwd, True)):
+                return f"{prog} of {v}"
+    return None
+
+
 def track_secret_read(ctx, seg, argv):
     """Follow a secret read through the flat segment list; a $( )'s segments come just before the command holding it."""
     if ctx.secret_pending:
-        label, from_substitution = ctx.secret_pending
-        keeps = bool(argv) and not seg.writes and os.path.basename(argv[0]) in FILTERS and not (
-            os.path.basename(argv[0]) in GREPS and any(SILENT.match(a) for a in argv[1:]))
+        label, from_substitution, kind = ctx.secret_pending
+        prog = os.path.basename(argv[0]) if argv else ""
+        keeps = bool(argv) and not seg.writes and prog in FILTERS and not (
+            prog in GREPS and any(SILENT.match(a) for a in argv[1:])) and not (kind == CREDENTIAL_KIND and names_only(prog, argv[1:]))
         if seg.pipe_in or (from_substitution and not seg.substituted):  # the bytes flow into this stage
-            ctx.secret_pending = (label, seg.substituted) if keeps else None
+            ctx.secret_pending = (label, seg.substituted, kind) if keeps else None
         elif not from_substitution:
             flush_secret_read(ctx)
-    read = stage_read(seg, argv, ctx)
+    read, kind = stage_read(seg, argv, ctx), "env-dump"
+    if not read:
+        read, kind = credential_read(seg, argv, ctx), CREDENTIAL_KIND
     if read and not ctx.secret_pending:
-        ctx.secret_pending = (read, seg.substituted)
+        ctx.secret_pending = (read, seg.substituted, kind)
 
 
 def flush_secret_read(ctx):
     if ctx.secret_pending:
-        ctx.events.append(("env-dump", ctx.secret_pending[0]))
+        ctx.events.append((ctx.secret_pending[2], ctx.secret_pending[0]))
         ctx.secret_pending = None
 
 
@@ -83,3 +166,31 @@ def rule_env_dump(events):
             "one non-secret variable: `printenv NAME`; a key by its length: `${#VAR}`. "
             + "".join(f"A ~/{d} file holds one raw value, which a filter prints: use `ls`, `wc -c` or `sha256sum`. " for d in SECRET_DIRS)
             + "Print the names instead (also after `dotenvx run -f <file> --`): `bash -c 'compgen -e'`.", "CC_ALLOW_ENV_DUMP")
+
+
+def credential_refusal(read):
+    hint = CONFIG.get("credential_hint") or ""
+    return (CREDENTIAL_KIND, "print of a credential file",
+            f"`{read}` prints a credential file, and the transcript keeps what a tool call prints. Run the tool that uses "
+            f"the file instead: it reads the file in its own process. {hint + ' ' if hint else ''}To give the value to one "
+            "command: `KEY=\"$(cat <file>)\" <command>`. To check the file without its values: `ls -l`, `wc -c`, `sha256sum`, "
+            "`jq keys <file>`, or `grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' <file>` for a dotenv file's names. The owner can allow "
+            f"it for a session with the same switch as an environment print, {OVERRIDE} (logged).", OVERRIDE)
+
+
+def rule_credential_read(events):
+    """A command that prints a credential file: a reader or an inline program whose output reaches the transcript."""
+    found = [e[1] for e in events if e[0] == CREDENTIAL_KIND]
+    return credential_refusal(found[0]) if found else None
+
+
+def rule_credential_tool(payload):
+    """The Read tool on a credential file, and the Grep tool printing matching lines from one or from a directory of them."""
+    tool, inp = payload.get("tool_name"), payload.get("tool_input") or {}
+    path = inp.get("file_path") if tool == "Read" else inp.get("path") if tool == "Grep" and inp.get("output_mode") == "content" else None
+    if not isinstance(path, str) or not path:
+        return None
+    for form in dict.fromkeys((path, os.path.realpath(os.path.expanduser(path)))):  # as written, then with its links followed
+        if credential(form, payload.get("cwd")) or (tool == "Grep" and credential(form, payload.get("cwd"), True)):
+            return credential_refusal(f"{tool} of {path}")
+    return None
