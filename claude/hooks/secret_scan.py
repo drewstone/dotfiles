@@ -184,7 +184,7 @@ def record(payload, findings):
                 "ts": now, "session_id": payload.get("session_id"), "tool": payload.get("tool_name"),
                 "tool_use_id": payload.get("tool_use_id"), "cwd": payload.get("cwd"), "kind": f["kind"],
                 "sha256": f["sha256"], "length": f["length"], "source": f["source"],
-                "command": redact(str(command))[:300],
+                "command": redact(str(command))[:2000],  # the read that printed the key can sit late in a long command
             }) + "\n")
 
 
@@ -201,11 +201,12 @@ def main():
         record(payload, findings)
     except OSError:
         pass
-    kinds = ", ".join(f"{f['kind']} sha256:{f['sha256'][:12]}" for f in findings)
+    kinds = ", ".join(f"{f['kind']} sha256 {f['sha256'][:12]}" for f in findings)
     print(json.dumps({
         "decision": "block",
         "reason": message(findings, tool),
-        "systemMessage": f"secret-scan: {tool} output exposed {kinds}. The agent was told to rotate it; logged to {ledger_path()}.",
+        # What the owner reads. It states what is known when the hook runs: nothing has been rotated yet.
+        "systemMessage": f"secret-scan: {tool} output exposed: {kinds}; not rotated; rotation needs the owner. Logged to {ledger_path()}.",
     }))
     return 0
 

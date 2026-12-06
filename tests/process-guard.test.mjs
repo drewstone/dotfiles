@@ -20,6 +20,7 @@ const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) =>
 mkdirSync(join(HOME, ".claude"), { recursive: true });
 writeFileSync(join(HOME, ".claude/guard-config.json"), JSON.stringify({ process_guard: { gates: ["gate"], remote_runners: ["gate"],
   mac_build: "Run it on host-b.", secret_dirs: [".config/acme/env"], secret_dir_public: "/(?:ACME_BOX_BUDGET|\\w*_BASE_URL)$",
+  credential_files: [".config/zenith/**"], credential_hint: "Platform reads go through `acme-ops`.",
   ledgers: "(?:^|/)(?:\\.agent/climb\\.jsonl|reports/climb/ledger\\.jsonl)$", ledger_hint: "Rows go through climb-log append.",
   raw_gh: ["ACME_GH_SHIM", "ACME_REAL_GH"], github_tokens: ["ACME_GH_TOKEN"],
   raw_gh_instead: ["API calls: `gh-acme api <path>`.", "Package files: `gh-acme fetch <url>`."],
@@ -34,8 +35,8 @@ writeFileSync(join(HOME, "rules/drill.py"), "def process_guard_rule(command, pay
   + "    return ('drill-stop', 'a drill stop', 'Drain first: `drain-host`.') if 'drill-stop' in command else None\n");
 writeFileSync(join(HOME, "rules/broken.py"), "def process_guard_rule(command, payload):\n    if 'boom' in command:\n        raise RuntimeError\n");
 
-function hook(payload, { uname = "Linux", env = {} } = {}) {
-  const r = spawnSync(HOOK, [], {
+function hook(payload, { uname = "Linux", env = {}, args = [] } = {}) {
+  const r = spawnSync(HOOK, args, {
     input: JSON.stringify({ cwd: process.cwd(), session_id: SESSION, ...payload }),
     env: { ...CLEAN_ENV, HOME, PATH: `${HOME}/bin:${process.env.PATH}`, CC_GUARD_UNAME: uname, CC_GUARD_HOST: "test-host", ...env },
     encoding: "utf8",
@@ -661,6 +662,41 @@ test("env-dump refuses every command that prints environment values", () => {
     assert.equal(decide(command), "deny", command);
     assert.match(reason(command), /env-dump/, command);
   }
+});
+
+// A credential file printed into a transcript, three times, and the scanner could only log each afterwards. 2026-12-06: a
+// command ended `; sed -n 1,60p <probe file> | grep -v -i -E 'key|token'`, and the filter kept the Authorization lines.
+// 2026-10-23 and 2026-11-02: `python3 -c "json.load(open(<probe file>)) ... print(...)"`. The fixture replays all three,
+// the other readers and the Read and Grep tools, and what must keep working: the tool that uses the file, a key loaded
+// into one command (the first half of the 2026-12-06 command), names, sizes, hashes.
+test("credential-read refuses a tool call that prints a credential file and names the path, the tool and what passes", () => {
+  const cases = JSON.parse(readFileSync(resolve("tests/fixtures/process-guard/credential-read-2026-12-06.json"), "utf8"));
+  for (const command of cases.refused) {
+    assert.equal(decide(command), "deny", command);
+    assert.match(reason(command), /process-guard \(credential-read\): `.+` prints a credential file/, command);
+  }
+  for (const command of cases.allowed) assert.equal(decide(command), "allow", command);
+  const why = reason(cases.refused[0]);
+  assert.match(why, /`sed of ~\/\.config\/zenith\/customer-api-probe\.json`/);
+  assert.match(why, /Platform reads go through `acme-ops`\..*KEY="\$\(cat <file>\)" <command>.*`jq keys <file>`/);
+  // The Read and Grep hook as settings.json registers it (`--read`), and the same payload through the whole guard.
+  for (const args of [["--read"], []]) {
+    for (const call of cases.refused_tools) {
+      const out = hook(call, { args }).hookSpecificOutput;
+      assert.equal(out?.permissionDecision, "deny", JSON.stringify(call));
+      assert.ok(out.permissionDecisionReason.includes(`\`${call.tool_name} of ${call.tool_input.file_path ?? call.tool_input.path}\``), out.permissionDecisionReason);
+    }
+    for (const call of cases.allowed_tools) assert.deepEqual(hook(call, { args }), {}, JSON.stringify(call));
+  }
+  const registered = JSON.parse(readFileSync(resolve("claude/settings.json"), "utf8")).hooks.PreToolUse.find((group) => group.matcher === "Read|Grep");
+  assert.deepEqual(registered?.hooks.map((entry) => entry.command), ["$HOME/.claude/hooks/process_guard.py --read"]);
+  // The owner's session switch for values in the transcript lifts it, and both outcomes are logged.
+  const lifted = run(cases.refused[0], { env: { CC_ALLOW_ENV_DUMP: "1" } });
+  assert.equal(lifted.hookSpecificOutput?.permissionDecision, undefined);
+  assert.match(lifted.systemMessage, /allowed print of a credential file/);
+  const log = readFileSync(join(HOME, ".claude/logs/process-guard.log"), "utf8");
+  assert.match(log, /DENY rule=credential-read session=/);
+  assert.match(log, /BYPASS rule=credential-read session=/);
 });
 
 // 2026-11-04: the commands one lane ran over a secret_dirs directory, whose files hold a raw value and no NAME=.
