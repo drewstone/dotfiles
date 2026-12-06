@@ -412,15 +412,27 @@ def ledger_path(project):
     return (lab / "ledger.jsonl") if lab.is_dir() else (root / ".agent" / "climb.jsonl"), root
 
 
-def last_score(ledger):
-    if not ledger.is_file():
-        return None
-    best = None
-    for line in ledger.read_text().splitlines():
+def ledger_rows(ledger):
+    """The ledger's rows as climb-log reads them (tangle-tools climb-log/climb_ledger.py): the JSON-lines file, then
+    the per-row files climb-log append writes beside it in a git checkout (.agent/climb/, reports/climb/ledger/),
+    in the order their names sort, which is the order they were written."""
+    texts = ledger.read_text().splitlines() if ledger.is_file() else []
+    folder = ledger.with_suffix("")
+    texts += [path.read_text() for path in sorted(folder.glob("*.json"))] if folder.is_dir() else []
+    rows = []
+    for text in texts:
         try:
-            row = json.loads(line)
+            row = json.loads(text)
         except ValueError:
             continue
+        if isinstance(row, dict):
+            rows.append(row)
+    return rows
+
+
+def last_score(ledger):
+    best = None
+    for row in ledger_rows(ledger):
         if row.get("layer") == "operator" and row.get("hill") == "deliverable score":
             total = (row.get("result") or row.get("baseline") or {}).get("total")
             if isinstance(total, int):
@@ -433,11 +445,7 @@ def judge_confidence(ledger):
     rule of succession, (hits + 1) / (decided + 2). With no decided prediction the rule gives the uniform prior 1/2,
     and no estimate reaches 0 or 1, which climb-log refuses."""
     hits = decided = 0
-    for line in ledger.read_text().splitlines() if ledger.is_file() else []:
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
+    for row in ledger_rows(ledger):
         if (row.get("layer"), row.get("hill"), row.get("lever")) != ("operator", "deliverable score", "deliverable"):
             continue
         outcome = row.get("outcome")

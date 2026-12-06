@@ -21,7 +21,7 @@ mkdirSync(join(HOME, ".claude"), { recursive: true });
 writeFileSync(join(HOME, ".claude/guard-config.json"), JSON.stringify({ process_guard: { gates: ["gate"], remote_runners: ["gate"],
   mac_build: "Run it on host-b.", secret_dirs: [".config/acme/env"], secret_dir_public: "/(?:ACME_BOX_BUDGET|\\w*_BASE_URL)$",
   credential_files: [".config/zenith/**"], credential_hint: "Platform reads go through `acme-ops`.",
-  ledgers: "(?:^|/)(?:\\.agent/climb\\.jsonl|reports/climb/ledger\\.jsonl)$", ledger_hint: "Rows go through climb-log append.",
+  ledgers: "(?:^|/)(?:\\.agent/climb\\.jsonl|reports/climb/ledger\\.jsonl|\\.agent/climb/[^/]+|reports/climb/ledger/[^/]+)$", ledger_hint: "Rows go through climb-log append.",
   raw_gh: ["ACME_GH_SHIM", "ACME_REAL_GH"], github_tokens: ["ACME_GH_TOKEN"],
   raw_gh_instead: ["API calls: `gh-acme api <path>`.", "Package files: `gh-acme fetch <url>`."],
   refused_call_texts: { write: "(?:^|\\s)-X\\s*POST\\b|Request\\([^)]*\\bdata\\s*=" },
@@ -591,6 +591,9 @@ test("ledger-write: refuses shell writes into a climb ledger, as agents ran them
     "jq -c . row.json >> /Users/me/app/.agent/climb.jsonl",
     "jq -c 'select(.id != \"x\")' .agent/climb.jsonl > .agent/climb.jsonl",
     "ssh host-a 'cd ~/code/lab && echo {} >> reports/climb/ledger.jsonl'",
+    // climb-log writes one file per row in a git checkout; a hand-written row file skips its check the same way.
+    "echo '{\"id\":\"x\"}' > .agent/climb/20261206T200000000000Z-000-x.json",
+    "jq -c . row.json > reports/climb/ledger/20261206T200000000000Z-000-x.json",
   ], "deny");
   assert.match(reason("echo '{}' >> .agent/climb.jsonl"), /climb-log append/);
 });
@@ -602,6 +605,7 @@ test("ledger-write: reads, the checked append and an approved repair pass", () =
     "climb-log check --since 2026-10-11 > /tmp/climb-check.txt",
     "jq -c . .agent/climb.jsonl > /tmp/climb-copy.jsonl",
     "echo x >> .agent/experiments.jsonl",
+    "cat .agent/climb/*.json | jq -c . > /tmp/climb-rows.jsonl",
   ], "allow");
   assert.equal(decide("CC_ALLOW_LEDGER_WRITE=1 sed -n 1,10p .agent/climb.jsonl > .agent/climb.jsonl"), "allow");
 });

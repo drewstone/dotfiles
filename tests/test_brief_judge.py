@@ -42,3 +42,26 @@ class BriefJudge(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LedgerRows(unittest.TestCase):
+    """brief-judge reads the ledger as climb-log writes it: history lines, then one file per row in a git checkout."""
+
+    def test_last_score_and_confidence_read_lines_and_row_files(self):
+        bj = load()
+
+        def score(rid, total, verdict):
+            return {'id': rid, 'layer': 'operator', 'hill': 'deliverable score', 'lever': 'deliverable',
+                    'result': {'total': total}, 'outcome': {'verdict': verdict}}
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / '.agent' / 'climb.jsonl'
+            ledger.parent.mkdir()
+            ledger.write_text(__import__('json').dumps(score('old', 18, 'miss')) + '\n')
+            self.assertEqual((bj.last_score(ledger), bj.judge_confidence(ledger)), (18, round(1 / 3, 3)))
+            rows = ledger.with_suffix('')
+            rows.mkdir()
+            (rows / '20261206T200000000000Z-000-a.json').write_text(__import__('json').dumps(score('a', 22, 'hit')))
+            (rows / '20261206T200001000000Z-000-b.json').write_text(__import__('json').dumps(score('b', 25, 'hit')))
+            self.assertEqual((bj.last_score(ledger), bj.judge_confidence(ledger)), (25, round(3 / 5, 3)))
+            ledger.unlink()  # a checkout that only has row files
+            self.assertEqual(bj.last_score(ledger), 25)
