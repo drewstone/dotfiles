@@ -664,11 +664,11 @@ test("env-dump refuses every command that prints environment values", () => {
   }
 });
 
-// A credential file printed whole: two sessions ran `python3 -c "json.load(open(<probe file>)) ... print(...)"` (2026-10-23,
-// 2026-11-02) and the scanner could only log it afterwards. The fixture replays both, the other readers and the Read and
-// Grep tools, and what must keep working: the tool that uses the file, a key loaded into one command, names, sizes, hashes.
-// Its first allowed command is the 2026-12-06 shape, where the key came back in a CLI's answer: this rule does not judge
-// what a program prints, only a read of the file.
+// A credential file printed into a transcript, three times, and the scanner could only log each afterwards. 2026-12-06: a
+// command ended `; sed -n 1,60p <probe file> | grep -v -i -E 'key|token'`, and the filter kept the Authorization lines.
+// 2026-10-23 and 2026-11-02: `python3 -c "json.load(open(<probe file>)) ... print(...)"`. The fixture replays all three,
+// the other readers and the Read and Grep tools, and what must keep working: the tool that uses the file, a key loaded
+// into one command (the first half of the 2026-12-06 command), names, sizes, hashes.
 test("credential-read refuses a tool call that prints a credential file and names the path, the tool and what passes", () => {
   const cases = JSON.parse(readFileSync(resolve("tests/fixtures/process-guard/credential-read-2026-12-06.json"), "utf8"));
   for (const command of cases.refused) {
@@ -676,8 +676,8 @@ test("credential-read refuses a tool call that prints a credential file and name
     assert.match(reason(command), /process-guard \(credential-read\): `.+` prints a credential file/, command);
   }
   for (const command of cases.allowed) assert.equal(decide(command), "allow", command);
-  const why = reason(cases.refused[2]);
-  assert.match(why, /`cat of ~\/\.config\/zenith\/customer-api-probe\.json`/);
+  const why = reason(cases.refused[0]);
+  assert.match(why, /`sed of ~\/\.config\/zenith\/customer-api-probe\.json`/);
   assert.match(why, /Platform reads go through `acme-ops`\..*KEY="\$\(cat <file>\)" <command>.*`jq keys <file>`/);
   // The Read and Grep hook as settings.json registers it (`--read`), and the same payload through the whole guard.
   for (const args of [["--read"], []]) {
@@ -691,7 +691,7 @@ test("credential-read refuses a tool call that prints a credential file and name
   const registered = JSON.parse(readFileSync(resolve("claude/settings.json"), "utf8")).hooks.PreToolUse.find((group) => group.matcher === "Read|Grep");
   assert.deepEqual(registered?.hooks.map((entry) => entry.command), ["$HOME/.claude/hooks/process_guard.py --read"]);
   // The owner's session switch for values in the transcript lifts it, and both outcomes are logged.
-  const lifted = run(cases.refused[2], { env: { CC_ALLOW_ENV_DUMP: "1" } });
+  const lifted = run(cases.refused[0], { env: { CC_ALLOW_ENV_DUMP: "1" } });
   assert.equal(lifted.hookSpecificOutput?.permissionDecision, undefined);
   assert.match(lifted.systemMessage, /allowed print of a credential file/);
   const log = readFileSync(join(HOME, ".claude/logs/process-guard.log"), "utf8");
