@@ -83,6 +83,25 @@ test("the real exposure shapes warn: account files, clone errors, env dumps, com
   assert.equal(r.stdout.trim(), "", "an operator shape without its guard-config entry");
 });
 
+// 2026-12-06: a long command ended `; sed -n 1,60p <probe file> | grep -v -i -E 'key|token'`, and the filter kept
+// the probe's Authorization lines. The owner's line said the agent "was told to rotate it"; the agent, whose brief leaves
+// rotation to the owner, did not, and the key stayed live. The ledger kept 300 characters of the command, so its row
+// showed only the harmless first half.
+test("the owner's line says an exposed key is not rotated, and the ledger keeps the read that printed it", () => {
+  const key = KEYS["Acme operator key"]();
+  const sha = createHash("sha256").update(key).digest("hex");
+  const command = `export ACME_API_KEY="$(cat ~/.config/zenith/ci-runs.key)"; acme sandbox get box-1 --json 2>&1 | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps(d)[:1500])' | sed -E 's/"[A-Za-z]*([Kk]ey|[Tt]oken|[Ss]ecret)[A-Za-z]*": *"[^"]*"/"<redacted>"/g'; sed -n 1,60p ~/.config/zenith/customer-api-probe.json | grep -v -i -E 'key|token'`;
+  assert.ok(command.length > 300);
+  const stdout = `{"ok": false, "error": "not found"}\n{\n  "regions": [\n    {\n      "targets": [\n        {\n          "url": "https://api.example.com/v1/sandboxes",\n`
+    + `          "headers": {\n            "Authorization": "Bearer ${key}"\n          }\n        }\n      ]\n    }\n  ]\n}\n`;
+  const { raw, out } = scan({ stdout, stderr: "" }, { command });
+  assert.equal(out.systemMessage,
+    `secret-scan: Bash output exposed: Acme operator key (acme_) sha256 ${sha.slice(0, 12)}; not rotated; rotation needs the owner. Logged to ${LEDGER}.`);
+  assert.ok(!raw.includes(key), "the hook output repeats the key");
+  const row = readFileSync(LEDGER, "utf8").trim().split("\n").map((line) => JSON.parse(line)).find((entry) => entry.sha256 === sha);
+  assert.equal(row.command, command);
+});
+
 test("placeholders, fixtures, display prefixes and ordinary output pass", () => {
   for (const text of [
     "acme_test",
