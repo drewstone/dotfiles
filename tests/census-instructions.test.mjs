@@ -32,7 +32,7 @@ test("census instructions holds the installed load budget and refuses a measured
   mkdirSync(join(claude, "skills"), { recursive: true });
   for (const name of ["CLAUDE.md", "AGENTS.md", "RTK.md", "directives", "hooks"]) symlinkSync(resolve("claude", name), join(claude, name));
   for (const skill of readdirSync(resolve("claude/skills")).filter((s) => !s.startsWith("_"))) symlinkSync(resolve("claude/skills", skill), join(claude, "skills", skill));
-  const held = instructions(home, "--json", "--budget-tokens", "3147", "--max-dup-share", "0");
+  const held = instructions(home, "--json", "--budget-tokens", "2050", "--max-dup-share", "0");
   assert.equal(held.status, 0, held.stderr);
   const tokens = JSON.parse(held.stdout).totals.loaded.tokens;
   const tighter = instructions(home, "--budget-tokens", String(tokens - 1), "--max-dup-share", "0");
