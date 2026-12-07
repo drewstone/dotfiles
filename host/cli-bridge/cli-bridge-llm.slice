@@ -17,9 +17,12 @@ Documentation=man:systemd.slice(5)
 [Slice]
 TasksAccounting=yes
 # A single runaway scope is capped by its own per-scope TasksMax.
-TasksMax=16384
+TasksMax=12288
 MemoryAccounting=yes
-MemoryMax=32G
+# Reclaim starts at 64G; the hard ceiling is 80G, under user.slice's 108G,
+# so LLM scopes can never take the memory interactive sessions need.
+MemoryHigh=64G
+MemoryMax=80G
 CPUAccounting=yes
 CPUWeight=100
 IOAccounting=yes

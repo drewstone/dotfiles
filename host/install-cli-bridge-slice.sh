@@ -5,7 +5,8 @@
 #   ~/.config/systemd/user/cli-bridge-llm.slice
 #   ~/.config/systemd/user/cli-bridge-llm.slice.d/10-cpu-cap.conf
 #
-# The cap (CPUQuota=2400%, CPUWeight=50) keeps every cli-bridge LLM scope to 24 cores.
+# The cap (CPUQuota=2400%, CPUWeight=50) keeps every cli-bridge LLM scope to 24 cores;
+# the slice also caps memory (MemoryHigh=64G, MemoryMax=80G) and TasksMax=12288.
 #
 # Usage: host/install-cli-bridge-slice.sh [--check]
 #   --check   report drift and change nothing; exit 1 when anything differs.
@@ -45,9 +46,13 @@ if [ "$changed" = 1 ]; then systemctl --user daemon-reload; fi
 # them; report that instead of fighting it.
 quota="$(systemctl --user show cli-bridge-llm.slice -p CPUQuotaPerSecUSec --value)"
 weight="$(systemctl --user show cli-bridge-llm.slice -p CPUWeight --value)"
-echo "cli-bridge-llm.slice: CPUQuotaPerSecUSec=$quota CPUWeight=$weight"
-if [ "$quota" != 24s ] || [ "$weight" != 50 ]; then
-  echo "  FAIL: expected CPUQuotaPerSecUSec=24s CPUWeight=50"
+high="$(systemctl --user show cli-bridge-llm.slice -p MemoryHigh --value)"
+max="$(systemctl --user show cli-bridge-llm.slice -p MemoryMax --value)"
+tasks="$(systemctl --user show cli-bridge-llm.slice -p TasksMax --value)"
+echo "cli-bridge-llm.slice: CPUQuotaPerSecUSec=$quota CPUWeight=$weight MemoryHigh=$high MemoryMax=$max TasksMax=$tasks"
+if [ "$quota" != 24s ] || [ "$weight" != 50 ] || [ "$high" != 68719476736 ] \
+  || [ "$max" != 85899345920 ] || [ "$tasks" != 12288 ]; then
+  echo "  FAIL: expected CPUQuotaPerSecUSec=24s CPUWeight=50 MemoryHigh=64G MemoryMax=80G TasksMax=12288"
   systemctl --user show cli-bridge-llm.slice -p DropInPaths --value | tr ' ' '\n' | sed 's/^/  drop-in: /'
   exit 1
 fi
