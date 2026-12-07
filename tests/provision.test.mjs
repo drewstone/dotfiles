@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -449,8 +449,24 @@ test("ssh counts as keys only when sshd's effective settings say so, not when th
   assert.equal(readFileSync(join(dir, "calls"), "utf8"), "AS ROOT\n".repeat(10));
 });
 // Trust fixtures need a durable parent even when the checkout and HOME are temporary.
+// A fake home for the trust tests. claude-trust.py drops any folder under /tmp or /var/tmp,
+// so the fake home cannot live there, and a gate jail mounts the real home read-only.
+// The first writable folder outside those roots holds it: the home, else the checkout.
+const TEMPORARY_ROOTS = ["/tmp", "/private/tmp", "/var/tmp", "/private/var/tmp"];
+const trustFixtureHome = (prefix) => {
+  for (const dir of [userInfo().homedir, process.cwd()]) {
+    try {
+      accessSync(dir, constants.W_OK);
+      const real = realpathSync(dir);
+      if (TEMPORARY_ROOTS.some((root) => real === root || real.startsWith(`${root}/`))) continue;
+      return mkdtempSync(join(dir, prefix));
+    } catch {}
+  }
+  throw new Error("no writable folder outside /tmp for a trust test's fake home");
+};
+
 test("Claude install and provisioning remove temporary trust without losing other settings", () => {
-  const home = mkdtempSync(join(userInfo().homedir, ".claude-trust-test-"));
+  const home = trustFixtureHome(".claude-trust-test-");
   const claudeDir = join(home, ".claude");
   mkdirSync(claudeDir);
   mkdirSync(join(home, "code"));
@@ -497,7 +513,7 @@ test("Claude install and provisioning remove temporary trust without losing othe
 });
 
 test("Claude provisioning recreates deleted local trust settings", () => {
-  const home = mkdtempSync(join(userInfo().homedir, ".claude-trust-missing-"));
+  const home = trustFixtureHome(".claude-trust-missing-");
   try {
     mkdirSync(join(home, ".claude"));
     mkdirSync(join(home, "code"));
