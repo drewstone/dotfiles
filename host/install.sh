@@ -324,7 +324,7 @@ if [ "$CHECK" = 1 ]; then
   [ "$(systemctl show user.slice -p MemoryMax --value)" = 115964116992 ] || drift "user.slice MemoryMax is not 108G"
   [ "$(sysctl -n vm.dirty_bytes)" = 1073741824 ] || drift "vm.dirty_bytes is not 1 GiB"
   [ "$(sysctl -n vm.vfs_cache_pressure)" = 50 ] || drift "vm.vfs_cache_pressure is not 50"
-  [ "$(sysctl -n fs.inotify.max_user_watches)" = 524288 ] || drift "fs.inotify.max_user_watches is not 524288"
+  [ "$(sysctl -n fs.inotify.max_user_watches)" = 2097152 ] || drift "fs.inotify.max_user_watches is not 2097152"
   [ "$(sysctl -n fs.pipe-user-pages-soft)" = 262144 ] || drift "fs.pipe-user-pages-soft is not 262144"
   if command -v docker >/dev/null 2>&1 && [ "$(docker info --format "{{.LiveRestoreEnabled}}" 2>/dev/null)" != true ]; then
     drift "dockerd runs without live-restore"
