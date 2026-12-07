@@ -4,6 +4,10 @@ Use the kit only in the page cases [AGENTS.md](../../../AGENTS.md) names: the ow
 Write a JSON spec, check it, look once, and write the page to `~/reviews/<YYYY-MM-DD>-<slug>.html`; give its absolute path and `open` it. Never publish it as a claude.ai artifact.
 A one-fact answer stays a sentence.
 
+A page is at most half prose, and a page with numbers gives charts at least a quarter of its height.
+Draw every comparison, series, breakdown, distribution and timeline as a chart block; keep `table` for values a reader looks up, and cut the prose a chart already says.
+The page hook ([page_split.py](../../../hooks/page_split.py)) measures each page Write, refuses one past either line with its measured split, and stamps the split on every page.
+
 Start from [the example spec](../assets/brief-example.json), which uses every block.
 The renderer is [brief-kit.html](../assets/brief-kit.html); extend it there instead of hand-writing charts in a page.
 It draws each chart at its panel's real width, so labels stay legible on a phone, and takes every color from a theme token, so both themes read.
