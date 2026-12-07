@@ -16,6 +16,8 @@ import shlex
 import socket
 from pathlib import Path
 
+import page_split
+
 STATE = Path.home() / ".local/state/page-author"
 PORT = int(os.environ.get("PAGE_FEEDBACK_PORT") or 47219)
 
@@ -55,8 +57,12 @@ def stamp(text, page):
         private.mkdir(mode=0o700, parents=True, exist_ok=True)
     with os.fdopen(os.open(STATE / "tokens" / f"{token}.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as fh:
         json.dump({"sid": sid, "name": name, "cwd": session.get("cwd", ""), "page": str(Path(page).resolve())}, fh)
+    try:
+        shape = f" · {e(page_split.line(page_split.split(text)))}"
+    except Exception:  # the split is a label; the stamp never depends on it
+        shape = ""
     line = (f'<style>{STYLE}</style><div id="page-author">Written by <b>{e(name)}</b>{tab} · Message: <code>{e(message)}'
-            f'</code> · {sid[:8]} · {e(socket.gethostname().split(".")[0])} · {when} <textarea id="pa-text" rows="1" placeholder='
+            f'</code> · {sid[:8]} · {e(socket.gethostname().split(".")[0])} · {when}{shape} <textarea id="pa-text" rows="1" placeholder='
             f'"Feedback to {e(name)}"></textarea> <button id="pa-send" type="button">Send</button> <span id="pa-status"></span>'
             f'<script>{SEND.replace("PORT", str(PORT)).replace("TOKEN", token)}</script></div>')
     text = BLOCK.sub("", text)
@@ -92,6 +98,9 @@ def pre_tool_use(payload):
     tool, inp = payload.get("tool_name"), payload.get("tool_input") or {}
     try:
         if tool == "Write" and isinstance(inp.get("content"), str) and is_page(inp.get("file_path") or ""):
+            refused = page_split.verdict(inp["content"])  # a page mostly of prose goes back to its author (page_split.py)
+            if refused:
+                return {"permissionDecision": "deny", "permissionDecisionReason": f"page-split: {refused}"}
             content = stamp(inp["content"], inp["file_path"])
             return {"updatedInput": {**inp, "content": content}} if content else {}
         command = inp.get("command") if tool == "Bash" else None
