@@ -74,8 +74,25 @@ test("Codex fallback preserves a private config file", () => {
   }
 });
 
-test("Codex fallback removes an inherited named ACL", { skip: !have("setfacl") || !have("getfacl") }, () => {
-  const home = mkdtempSync(join(tmpdir(), "codex-fallback-acl-"));
+// A gate jail's /tmp is a tmpfs that refuses POSIX ACLs (setfacl: Invalid argument, dotfiles deploy check
+// f603cec2a..7cdae67f6, 12-07). The fake home goes on the first folder whose filesystem takes one: the temp folder,
+// the home, else the checkout. With none, the case has nothing to test and says so.
+const aclCapableHome = (prefix) => {
+  for (const dir of [tmpdir(), userInfo().homedir, process.cwd()]) {
+    let home;
+    try {
+      accessSync(dir, constants.W_OK);
+      home = mkdtempSync(join(dir, prefix));
+      if (sh("setfacl", ["-m", "u:65534:r--", home]).status === 0) return home;
+    } catch {}
+    if (home) rmSync(home, { recursive: true, force: true });
+  }
+  return null;
+};
+
+test("Codex fallback removes an inherited named ACL", { skip: !have("setfacl") || !have("getfacl") }, (t) => {
+  const home = aclCapableHome(".codex-fallback-acl-");
+  if (!home) return t.skip("no writable folder here takes a POSIX ACL");
   try {
     const dir = join(home, ".codex");
     const cfg = join(dir, "config.toml");
