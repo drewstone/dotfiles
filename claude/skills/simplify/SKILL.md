@@ -18,6 +18,7 @@ Preserve required user behavior and public contracts unless their retirement is 
 
 With no live consumers or persisted records, delete the obsolete path and its redundant checks; with some, prove their cutover through the existing migration path, then delete the compatibility.
 Historical records never require two implementations.
+Retiring a switch keeps the arm production serves, read from the deployed settings rather than the code's default; keeping the other arm changes served behavior, so its pull request carries a test through the changed path and a predicted production effect.
 Prefer maintained libraries and direct calls over wrappers that add no policy, unify callers with the same semantics rather than similar syntax, and measure removed concepts and execution cost apart from line counts.
 
 ## Retire low-value tests
