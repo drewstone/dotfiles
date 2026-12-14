@@ -1,7 +1,7 @@
 # Brief kit
 
 Use the kit only in the page cases [AGENTS.md](../../../AGENTS.md) names: the owner asked for a page, someone else will read the work, or the evidence cannot fit a terminal answer. A status or analysis the owner reads alone stays in the terminal.
-Write a JSON spec, check it, look once, and write the page to `~/reviews/<YYYY-MM-DD>-<slug>.html`; give its absolute path and `open` it. Never publish it as a claude.ai artifact.
+Write a JSON spec, check it with `viz brief <spec.json> --check`, look once, and build the page with `viz brief <spec.json> -o ~/reviews/<YYYY-MM-DD>-<slug>.html`; give its absolute path and `open` it. Never publish it as a claude.ai artifact.
 A one-fact answer stays a sentence.
 
 A page is at most half prose, and a page with numbers gives charts at least a quarter of its height.
@@ -10,6 +10,7 @@ The page hook ([page_split.py](../../../hooks/page_split.py)) measures each page
 
 Start from [the example spec](../assets/brief-example.json), which uses every block.
 The renderer is [brief-kit.html](../assets/brief-kit.html); extend it there instead of hand-writing charts in a page.
+`viz brief` attaches each chart's computed model and fills the renderer, so a spec pasted into the renderer by hand draws empty charts; a top-level `description` becomes the page's description.
 It draws each chart at its panel's real width, so labels stay legible on a phone, and takes every color from a theme token, so both themes read.
 
 ## Spec
