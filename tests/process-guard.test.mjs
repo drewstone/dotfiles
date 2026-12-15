@@ -1006,6 +1006,27 @@ test("broad-scan: whole-tree reads of the archive drive are refused, naming the 
   }
 });
 
+test("visible-ui: refuses osascript that can drive the owner's browser or keyboard and any screencapture on the Mac, naming headless Playwright", () => {
+  const mac = { uname: "Darwin" };
+  const refused = ["osascript -l JavaScript addressed.js", "osascript addressed.scpt", "screencapture -l 12345 out.png", "screencapture -x out.png",
+    "screencapture -R0,0,800,600 out.png", `osascript -e 'tell application "Google Chrome" to activate'`,
+    `osascript -e 'tell application "Safari" to get URL of front document'`, `osascript -l JavaScript -e 'Application("System Events").keystroke("v")'`,
+    `osascript -e 'tell application "System Events" to click at {10, 10}'`, "osascript <<'X'\ntell application \"Google Chrome\" to activate\nX",
+    "cd /tmp && osascript -l JavaScript addressed.js", "python3 record.py && screencapture -l 9 o.png",
+    "sudo -u agent osascript addressed.js", "echo 'tell app \"Safari\" to quit' | osascript"];
+  check(refused, "deny", mac);
+  for (const command of ["osascript -l JavaScript addressed.js", "screencapture -l 12345 out.png"]) {
+    assert.match(reason(command, mac), /headless Playwright with recordVideo and a storage state/, command);
+  }
+  // Only the owner's session switch lifts it, never a flag on the command; Linux hosts have neither tool.
+  check(["CC_ALLOW_VISIBLE_UI=1 screencapture -l 12345 out.png", "CC_ALLOW_VISIBLE_UI=1 osascript addressed.js"], "deny", mac);
+  check(["screencapture -l 12345 out.png", "osascript addressed.js"], "allow", { ...mac, env: { CC_ALLOW_VISIBLE_UI: "1" } });
+  check(["screencapture -l 12345 out.png", "osascript addressed.js"], "allow", { uname: "Linux" });
+  check(["osascript -e 'display notification \"done\" with title \"Build\"'", "osascript -e 'set volume output volume 20'",
+    "osascript -e 'tell application \"Finder\" to get name of startup disk'", "echo osascript addressed.js", "ls screencapture-notes",
+    "grep -n screencapture README.md", "ssh host-a 'screencapture -l 1 o.png'"], "allow", mac);
+});
+
 const ERASER = ["format", "traces", "drive"].join("-");  // spelled out, the name trips the guard on the editor's own Bash calls
 
 test("host-blast: refuses host-level verbs in command position and every command naming the eraser, naming the VM tool", () => {
