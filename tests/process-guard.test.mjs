@@ -29,6 +29,7 @@ writeFileSync(join(HOME, ".claude/guard-config.json"), JSON.stringify({ process_
   refused_calls: [{ rule: "box-order", match: ["api\\.boxes\\.example/v1/orders\\b"], write: "write", reason: "Order through acme-order." }],
   message_commands: ["acme-msg send\\b"], agent_launchers: ["acme-lane"], memory_budget_tokens: 40,
   rule_modules: ["~/rules/drill.py", "~/rules/broken.py"] },
+  "scan-guard": { archive_roots: ["/mnt/traces"], archive_hint: "Use `acme-traces facts <ref>` or `acme-store run`, which read under their own IO budget." },
   "host-blast-guard": { vm_command: "vm\\s+(run|shell|ssh)", vm_hint: "Use `vm run -- '<command>'`.", eraser_hint: "Test it in `vm run`." },
   merge_check: { gh: "gh-acme" } }));
 mkdirSync(join(HOME, "rules"));
@@ -979,6 +980,27 @@ test("broad-scan: Linux and remote commands pass bounded walks; the Mac refuses 
     "ssh host-a 'cd /srv/r && true; cd code; grep -rn x .'"], "allow", mac);
   // A wrapper is the command (the old shell guard missed these); du -x on Linux keeps off the archive drive, not on it.
   check(["ssh host-a 'timeout 60 rg -l x ~/code'", "ssh host-a 'sudo du -x -sh /mnt/traces'", "sudo du -x -sh ~"], "deny", mac);
+});
+
+test("broad-scan: whole-tree reads of the archive drive are refused, naming the tools that read under an IO budget (12-15 saturation)", () => {
+  for (const uname of ["Linux", "Darwin"]) {
+    const refused = ["find /mnt/traces -name x", "find /mnt/traces/archive -name x", "find /mnt/traces/archive -maxdepth 3 -name x",
+      "du -sh /mnt/traces/archive", "du -sh /mnt/traces", "du -x -d1 /mnt/traces/archive",
+      "grep -r foo /mnt/traces/growth-program", "grep -rn foo /mnt/traces/growth-program | head", "rg -l foo /mnt/traces/growth-program",
+      "sha256sum /mnt/traces/archive/*", "md5sum /mnt/traces/archive/x/*.json", "b2sum /mnt/traces/archive/", "sha256sum /mnt/traces/*/*",
+      "tar cf /tmp/x.tar /mnt/traces/archive", "tar -czf /tmp/x.tgz -C /tmp /mnt/traces/growth-program", "rsync -a /mnt/traces/archive/ /tmp/x/",
+      "cp -r /mnt/traces/archive /tmp/x", "ls -R /mnt/traces/archive", "ls -lR /mnt/traces", "tree /mnt/traces/archive",
+      "ssh host-a 'du -sh /mnt/traces/archive'", "ssh host-a 'sudo find /mnt/traces -name x'", "cd /mnt/traces/archive && du -sh .",
+      "cd /mnt/traces && grep -r foo growth-program"];
+    check(refused, "deny", { uname, cwd: "/mnt/traces/archive" });
+    check(refused.slice(0, 1), "deny", { uname });
+    for (const command of refused.slice(0, 3)) assert.match(reason(command, { uname }), /`acme-traces facts <ref>` or `acme-store run`, which read under their own IO budget/, command);
+    check(["sha256sum /mnt/traces/archive/one.tar", "ls /mnt/traces", "ls -l /mnt/traces/archive", "cat /mnt/traces/archive/one.json",
+      "head -5 /mnt/traces/archive/one.jsonl", "grep foo /mnt/traces/archive/one.jsonl", "tar tf /mnt/traces/archive/one.tar",
+      "tar xf /mnt/traces/archive/one.tar -C /tmp/x", "cp /mnt/traces/archive/one.tar /tmp/x.tar", "find /mnt/traces -maxdepth 1 -name x",
+      "du -sh /home/user/code", "grep -r foo /srv/other", "ssh host-a 'sha256sum /mnt/traces/archive/one.tar'",
+      "echo /mnt/traces/archive | sha256sum", "stat /mnt/traces/archive"], "allow", { uname, cwd: "/home/user/code" });
+  }
 });
 
 const ERASER = ["format", "traces", "drive"].join("-");  // spelled out, the name trips the guard on the editor's own Bash calls
