@@ -27,7 +27,7 @@ INERT = {"grep", "egrep", "fgrep", "rg", "ag", "git", "cat", "head", "tail", "le
          "sort", "uniq", "cut", "tr", "file", "stat", "nl", "column", "tee"}
 MESSAGE = re.compile("|".join([r"(?:\S*/)?gh(?:-[\w.-]+)? (?:pr|issue|release) (?:comment|create|edit|review|close|merge)\b",
                                *CONFIG.get("message_commands", [])]))
-SESSION_ONLY = {"CC_ALLOW_BROADCAST_KILL", "CC_ALLOW_D1_SCAN", "CC_ALLOW_ENV_DUMP", "CC_ALLOW_REFUSED_CALL"}  # the owner's alone
+SESSION_ONLY = {"CC_ALLOW_BROADCAST_KILL", "CC_ALLOW_D1_SCAN", "CC_ALLOW_ENV_DUMP", "CC_ALLOW_REFUSED_CALL", "CC_ALLOW_VISIBLE_UI"}  # the owner's alone
 LAUNCHERS = {"claude", "codex", "opencode", "tmux", "screen", "systemd-run", *CONFIG.get("agent_launchers", [])}
 GRANT = re.compile(r"(?<![$\w{])CC_ALLOW_\w+(?:['\"]\]?)?\s*[:=](?!=)|\b(?:set-?env(?:ironment)?|setdefault|putenv)\b.*\bCC_ALLOW_")
 TARGET = re.compile(r"(?:^|/)(?:settings[\w.-]*\.json|\.\w*(?:rc|env|profile))\b")

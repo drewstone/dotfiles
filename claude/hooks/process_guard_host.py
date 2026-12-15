@@ -149,6 +149,44 @@ def rule_broad_scan(cmd, mac):
             "in the owning repo.", None)
 
 
+UI_TARGET = re.compile(r"google\s*chrome|chromium|safari|system\s*events|keystroke|key\s*code|click\s+at|\.click\(|CGEvent", re.I)
+UI_FIX = ("Drive a headless Playwright browser instead: launch it headless and open a context with recordVideo and a storage state "
+          "(headless Playwright with recordVideo and a storage state), so the owner's browser, windows and screen are never touched.")
+
+
+def rule_visible_ui(cmd, mac):
+    """osascript that can address the owner's browser or keyboard, and any screencapture, on the Mac. An osascript script that
+    cannot be read cannot be vetted, so it is refused too. Override CC_ALLOW_VISIBLE_UI, the owner's for the session."""
+    if not mac or cmd.remote or cmd.prog not in ("osascript", "screencapture") or {"-h", "--help"} & set(cmd.argv[1:]):
+        return None
+    if cmd.prog == "screencapture":
+        return ("visible-ui", "screencapture on the Mac", "`screencapture` captures a window or the screen the owner is using. " + UI_FIX, "CC_ALLOW_VISIBLE_UI")
+    args, texts, files, k = cmd.argv[1:], list(cmd.heredocs), [], 0
+    while k < len(args):
+        if args[k] == "-e" and k + 1 < len(args):
+            texts.append(args[k + 1])
+            k += 2
+        elif args[k] in ("-l", "-s"):
+            k += 2
+        elif args[k].startswith("-") and args[k] != "-":
+            k += 1
+        else:
+            files.append(args[k])
+            k += 1
+    unknown = bool(cmd.upstream or cmd.inputs) or not (texts or files)  # a piped or redirected script, or stdin read to the end
+    for f in files:
+        try:
+            with open(os.path.join(cmd.cwd or "", os.path.expanduser(f)), errors="replace") as fh:
+                texts.append(fh.read(400000))
+        except OSError:
+            unknown = True
+    if not unknown and not UI_TARGET.search("\n".join(texts)):
+        return None
+    return ("visible-ui", "osascript that can drive the owner's browser or keyboard",
+            "`osascript` here can address Google Chrome, Safari or System Events, or its script cannot be read to show that it does not. "
+            + UI_FIX, "CC_ALLOW_VISIBLE_UI")
+
+
 HB = guard_config("host-blast-guard", {})  # vm_command (a regex), vm_hint, eraser_hint
 VM_HINT = HB.get("vm_hint") or "Run it in a throwaway VM."
 VM = re.compile(r"(^|[\s;&|(])(?:" + HB["vm_command"] + r")\b") if HB.get("vm_command") else None
