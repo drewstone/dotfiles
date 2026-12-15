@@ -1,14 +1,12 @@
 """Process-guard rule no-build-host: a host named in guard-config `process_guard.no_build_hosts` runs no builds or
 dependency installs.
 
-
 That entry maps each host name to its refusal's hint. Refused there: dependency installs (pnpm, npm, yarn and bun
 install/i/add/ci and the rest of process_guard's INSTALL), cargo build/check/test/clippy/run, go build/test/install/run/vet,
 pnpm/npm build scripts, docker build, nix build/develop, cmake and make. An install into a scratch directory, a lockfile-only
 or global install, and read-only calls (`pnpm --version`, `npm view`, `pnpm why`, `cargo metadata`, `go env`) pass.
-A fleet's PATH refusals for agents without this hook ask this same rule, so every harness gets one answer.
-A remote runner's `-- <command>` and
-`ssh <host> '<command>'` run elsewhere and pass, as do commands that only name a build (grep, echo, commit messages).
+A fleet's PATH refusals for agents without this hook ask this same rule, so every harness gets one answer. A remote
+runner's `-- <command>` and `ssh <host> '<command>'` run elsewhere and pass, as do commands that only name a build (grep, echo, commit messages).
 No override.
 """
 import os
