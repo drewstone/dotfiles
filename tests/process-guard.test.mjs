@@ -340,6 +340,7 @@ test("no-build-host: refuses installs and builds on a host guard-config names, w
     "yarn add react", "bun install", "cargo build --release", "cargo test", "go build ./...", "go test ./...",
     "cd ~/code/app && pnpm install --frozen-lockfile 2>&1 | tail -3", "pnpm run build",
     "go run . --help", "go run ./cmd/app -h", "go test ./... -args -h", "cargo run -- --help",
+    "corepack pnpm install", "corepack yarn install", "npx -y pnpm install",
   ], "deny", host);
   assert.match(reason("pnpm add left-pad", host), /no-build-host.*is an install, and build-host runs no builds or installs.*gate auto <url> <sha> -- pnpm add left-pad/s);
 });
