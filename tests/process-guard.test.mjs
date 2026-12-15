@@ -339,6 +339,7 @@ test("no-build-host: refuses installs and builds on a host guard-config names, w
     "pnpm install", "pnpm i --frozen-lockfile", "pnpm add left-pad", "npm ci --no-audit", "npm install", "yarn install",
     "yarn add react", "bun install", "cargo build --release", "cargo test", "go build ./...", "go test ./...",
     "cd ~/code/app && pnpm install --frozen-lockfile 2>&1 | tail -3", "pnpm run build",
+    "go run . --help", "go run ./cmd/app -h", "go test ./... -args -h", "cargo run -- --help",
   ], "deny", host);
   assert.match(reason("pnpm add left-pad", host), /no-build-host.*is an install, and build-host runs no builds or installs.*gate auto <url> <sha> -- pnpm add left-pad/s);
 });
@@ -348,6 +349,8 @@ test("no-build-host: read-only calls, remote runs and other hosts pass", () => {
   check([
     "pnpm --version", "pnpm install --help", "npm view left-pad version", "pnpm why react", "pnpm install --lockfile-only",
     "cargo metadata --format-version 1", "cargo --version", "go version", "go env GOPATH", "go help build",
+    "go build -h", "go run -h", "cargo build --help", "go build -o /tmp/app -h", "go test -run TestExample -h",
+    "go test ./... -h", "go run -tags dev -h",
     "gate auto https://github.com/example/app.git c1c1055fc12165bd9fdf0eb0cc64e16f3dd2b7a2 -- pnpm install",
     "ssh host-a 'cd ~/code/app && pnpm install && cargo build'",
   ], "allow", host);
