@@ -1,5 +1,6 @@
 """Process-guard rules for the host itself: broad-scan (a recursive search over a sprawling tree) and host-blast (a verb that
 can freeze, wedge or unboot the host). process_guard.py's docstring states both; each judges one parsed command."""
+import fnmatch
 import os
 import re
 
@@ -34,6 +35,13 @@ def under_archive(path):
     return any(path == r or path.startswith(r + "/") for r in ARCHIVE_ROOTS)
 
 
+def archive_path(path):
+    """Under an archive root, a glob that can match one, and not an existing plain file (one file is a single read)."""
+    if GLOB.search(path):
+        return any(fnmatch.fnmatch(r, path) for r in ARCHIVE_ROOTS) or under_archive(re.split(r"[*?\[]", path)[0].rstrip("/"))
+    return under_archive(path) and not os.path.isfile(path)
+
+
 def rule_archive_sweep(cmd):
     """A whole-tree read rooted at or under an archive root (guard-config scan-guard `archive_roots`, default /mnt/traces,
     a slow USB drive): a recursive find, du, grep or rg, ls -R, tree, a checksum of a glob or a directory, tar, cp or rsync of a tree.
@@ -48,7 +56,7 @@ def rule_archive_sweep(cmd):
     base = scan_path(cmd.cwd or "~", HOME)
     if prog == "find":
         depth = next((words[k + 1] for k, w in enumerate(words[:-1]) if w == "-maxdepth"), "")
-        if depth.isdigit() and int(depth) <= 1:
+        if depth.isdigit() and int(depth) <= 1 and not {"-exec", "-execdir", "-ok", "-okdir"} & set(words):
             return None
         operands = []
         for w in words[1:]:
@@ -57,12 +65,14 @@ def rule_archive_sweep(cmd):
             if w.startswith("-") or w in ("(", "!"):
                 break
             operands.append(w)
-    elif prog in ("grep", "rg", "fd", "du", "ls", "tree", "ncdu"):
-        if prog == "grep" and "--recursive" not in long and "--dereference-recursive" not in long and not re.search(r"[rR]", short):
+    elif prog in ("grep", "egrep", "fgrep", "zgrep", "ack", "ag", "rg", "fd", "du", "ls", "tree", "ncdu"):
+        recursive = "--recursive" in long or "--dereference-recursive" in long or "--directories=recurse" in words or \
+            any(a == "-d" and b == "recurse" for a, b in zip(words, words[1:])) or re.search(r"[rR]", short)
+        if prog in ("grep", "egrep", "fgrep", "zgrep") and not recursive:
             return None
         if prog == "ls" and "R" not in short and "--recursive" not in long:
             return None
-        if prog in ("grep", "rg", "fd") and not {"-e", "-f", "--regexp", "--file", "--files"} & set(words):
+        if prog in ("grep", "egrep", "fgrep", "zgrep", "ack", "ag", "rg", "fd") and not {"-e", "-f", "--regexp", "--file", "--files"} & set(words):
             operands = operands[1:]  # the first operand is the pattern
         if prog == "ls":
             operands = [w for w in operands if w != "--"]
@@ -82,8 +92,8 @@ def rule_archive_sweep(cmd):
         return None
     if not operands and prog in ("find", "du", "tree", "ncdu", "ls", "fd"):
         operands = ["."]  # no path: the current directory
-    hits = sorted({scan_path(o, base) for o in operands if o != "--" and "`" not in o and "$" not in o
-                   and under_archive(scan_path(o, base))})
+    hits = sorted({p for p in (scan_path(o, base) for o in operands if o != "--" and "`" not in o and "$" not in o)
+                   if archive_path(p)})
     if not hits:
         return None
     hint = SCAN.get("archive_hint") or "Read it through the tool that owns it, which reads under its own IO budget."

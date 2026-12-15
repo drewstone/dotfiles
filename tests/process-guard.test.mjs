@@ -991,7 +991,9 @@ test("broad-scan: whole-tree reads of the archive drive are refused, naming the 
       "tar cf /tmp/x.tar /mnt/traces/archive", "tar -czf /tmp/x.tgz -C /tmp /mnt/traces/growth-program", "rsync -a /mnt/traces/archive/ /tmp/x/",
       "cp -r /mnt/traces/archive /tmp/x", "ls -R /mnt/traces/archive", "ls -lR /mnt/traces", "tree /mnt/traces/archive",
       "ssh host-a 'du -sh /mnt/traces/archive'", "ssh host-a 'sudo find /mnt/traces -name x'", "cd /mnt/traces/archive && du -sh .",
-      "cd /mnt/traces && grep -r foo growth-program"];
+      "cd /mnt/traces && grep -r foo growth-program", "egrep -r foo /mnt/traces", "zgrep -r foo /mnt/traces/archive",
+      "grep -d recurse foo /mnt/traces", "find /mnt/* -name x", "find /mnt/tr?ces -name x", "grep -r foo /mnt/traces/*",
+      "find /mnt/traces -maxdepth 1 -exec du -s {} +"];
     check(refused, "deny", { uname, cwd: "/mnt/traces/archive" });
     check(refused.slice(0, 1), "deny", { uname });
     for (const command of refused.slice(0, 3)) assert.match(reason(command, { uname }), /`acme-traces facts <ref>` or `acme-store run`, which read under their own IO budget/, command);
