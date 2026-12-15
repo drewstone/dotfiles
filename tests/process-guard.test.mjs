@@ -1001,8 +1001,8 @@ test("broad-scan: whole-tree reads of the archive drive are refused, naming the 
     check(["sha256sum /mnt/traces/archive/one.tar", "ls /mnt/traces", "ls -l /mnt/traces/archive", "cat /mnt/traces/archive/one.json",
       "head -5 /mnt/traces/archive/one.jsonl", "grep foo /mnt/traces/archive/one.jsonl", "tar tf /mnt/traces/archive/one.tar",
       "tar xf /mnt/traces/archive/one.tar -C /tmp/x", "cp /mnt/traces/archive/one.tar /tmp/x.tar", "find /mnt/traces -maxdepth 1 -name x",
-      "du -sh /home/user/code", "grep -r foo /srv/other", "ssh host-a 'sha256sum /mnt/traces/archive/one.tar'",
-      "echo /mnt/traces/archive | sha256sum", "stat /mnt/traces/archive"], "allow", { uname, cwd: "/home/user/code" });
+      "du -sh /srv/data", "grep -r foo /srv/other", "ssh host-a 'sha256sum /mnt/traces/archive/one.tar'",
+      "echo /mnt/traces/archive | sha256sum", "stat /mnt/traces/archive"], "allow", { uname, cwd: "/srv/data" });
   }
 });
 
