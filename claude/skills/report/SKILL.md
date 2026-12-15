@@ -20,6 +20,7 @@ Answer from primary sources (official documentation, source code, specifications
 For a product bet's ship, narrow, rebuild or kill decision, read [product bet review](references/product-bet.md).
 For open research problems, separate what the source states from gaps you infer, and record for each candidate the decision its solution would change and the check that could reject it, after checking prior art.
 Search preprint and data repositories such as Zenodo as well as arXiv and journals: AI-produced results often appear there first, unrefereed.
+Rank candidates by what the field's leading researchers treat as central in recent work, sourced without the asker's own history; existing tooling and past wins may break ties but never select, and after a win the next pick comes from a different subfield.
 
 ## Questions about active research and fleets
 
