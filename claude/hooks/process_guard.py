@@ -64,6 +64,9 @@ Each rule below replays a command agents actually ran while their briefs said no
                 Under a guard-config "scan-guard" `archive_roots` path (default /mnt/traces, a slow drive) any whole-tree read is
                 refused, with `archive_hint` naming the tool that reads under an IO budget: find (past -maxdepth 1), du, grep -r,
                 rg, ls -R, tree, a checksum of a glob or directory, tar c, cp -r, rsync. A single file and `ls <dir>` pass.
+  visible-ui    on the Mac, `osascript` that addresses Google Chrome, Safari or System Events keystrokes and clicks (or whose script
+                cannot be read), and any `screencapture`: the owner's browser, windows and screen are not an agent's. Drive headless
+                Playwright with recordVideo and a storage state. Override CC_ALLOW_VISIBLE_UI=1, the owner's for the session.
   host-blast    a local verb that can freeze, wedge or unboot the host (fsfreeze -f, unshare -m, mount over a kernel
                 filesystem, dmsetup, LVM or mkfs on a real disk, dd onto one, sysrq, reboot), and any command naming
                 format-traces-drive. A command matching guard-config "host-blast-guard" `vm_command` passes. Root wrappers in
@@ -109,7 +112,7 @@ if __name__ == "__main__" and sys.argv[1:] == ["--read"]:  # a Read or Grep call
         sys.exit(0)
 from secret_scan import guard_config, redact  # noqa: E402
 from process_guard_waits import foreground, rule_ci_wait, rule_detached_gate, rule_subagent_monitor, rule_tail_sleep, wait_notes  # noqa: E402
-from process_guard_host import host_blast_command, rule_broad_scan, rule_host_blast  # noqa: E402
+from process_guard_host import host_blast_command, rule_broad_scan, rule_host_blast, rule_visible_ui  # noqa: E402
 from process_guard_git import git_out, rule_shared_stash  # noqa: E402
 from process_guard_builds import rule_no_build_host  # noqa: E402
 from process_guard_github import rule_raw_gh  # noqa: E402
@@ -1454,7 +1457,7 @@ def evaluate_full(payload):
                     rule_shared_stash(cmd, payload, git_split, git_dir), rule_mac_build(cmd), rule_no_build_host(cmd, classify_tool), rule_kill(cmd),
                     rule_ledger_write(cmd), rule_tail_sleep(cmd), rule_detached_gate(cmd, payload), rule_raw_gh(cmd), rule_override_grant(cmd),
                     rule_prod_d1_read(cmd, read_local, script_text), rule_refused_call(cmd, script_text),
-                    rule_broad_scan(cmd, is_mac() and not cmd.remote), None if vm else rule_host_blast(cmd)):
+                    rule_broad_scan(cmd, is_mac() and not cmd.remote), rule_visible_ui(cmd, is_mac()), None if vm else rule_host_blast(cmd)):
             if not hit or hit[:2] in seen:
                 continue
             seen.add(hit[:2])
