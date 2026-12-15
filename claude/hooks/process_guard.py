@@ -76,7 +76,7 @@ Each rule below replays a command agents actually ran while their briefs said no
 Warnings, which never block: a sleep loop that prints nothing before it can be killed at its timeout, or that polls `npm
 view` (scored in claude/analysis/wait-loss), and merge_check's red-head check before `gh pr merge`.
 
-A wrapper's command (`sudo`, `timeout`, `npx`, `uv run`, `dotenvx run --`, `docker exec <container>`: WRAPPERS) is the command.
+A wrapper's command (`sudo`, `timeout`, `npx`, `corepack`, `uv run`, `dotenvx run --`, `docker exec <container>`: WRAPPERS) is the command.
 Commands inside `ssh host '...'`, `bash -c`, `eval`, heredocs fed to a shell and `<runner> ... -- <command>` (a command named
 in `remote_runners`) are parsed too (an admin merge on another host has the same effect); the build rules skip remote
 commands. So are ad-hoc scripts the command runs (`bash x.sh`, `./x.sh`, `source x.sh`, `bash -s < x.sh`, `ssh host bash -s
@@ -370,6 +370,7 @@ class Context:
 WRAPPERS = {"env": (0, "-u -C -S"), "command": (0, ""), "exec": (0, "-a"), "setsid": (0, ""), "stdbuf": (0, "-i -o -e"),
             "watch": (0, "-n"), "sudo": (0, "-u -g -C -D -h -p -R -T -U"), "nice": (0, "-n"), "timeout": (1, "-s -k"),
             "rtk proxy": (0, ""), "rtk": (0, ""), "xargs": (0, "-I -n -P -L -s -E -d"), "npx": (0, "-p --package"),
+            "corepack": (0, ""),
             "uv run": (0, "--with -p --python --project --directory --package --env-file"), "poetry run": (0, "-C -P --directory"),
             "dotenvx run": (0, "-f -fk --env-file --env-keys-file -e --env"), "op run": (0, "--env-file"), "doppler run": (0, "-p -c"),
             "infisical run": (0, "--env --path"), "aws-vault exec": (1, "-d --duration --region"),
