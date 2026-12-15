@@ -61,6 +61,9 @@ Each rule below replays a command agents actually ran while their briefs said no
                 "scan-guard" `broad`). A find with -maxdepth up to 3 passes, -xdev bounds /mnt; on Linux and after ssh up to 6
                 passes unless it can enter /mnt/traces, and so does du -x. A root set by a variable and a piped rg with no path
                 pass. CC_GUARD_UNAME stands in for uname.
+                Under a guard-config "scan-guard" `archive_roots` path (default /mnt/traces, a slow drive) any whole-tree read is
+                refused, with `archive_hint` naming the tool that reads under an IO budget: find (past -maxdepth 1), du, grep -r,
+                rg, ls -R, tree, a checksum of a glob or directory, tar c, cp -r, rsync. A single file and `ls <dir>` pass.
   host-blast    a local verb that can freeze, wedge or unboot the host (fsfreeze -f, unshare -m, mount over a kernel
                 filesystem, dmsetup, LVM or mkfs on a real disk, dd onto one, sysrq, reboot), and any command naming
                 format-traces-drive. A command matching guard-config "host-blast-guard" `vm_command` passes. Root wrappers in
