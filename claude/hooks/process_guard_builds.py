@@ -29,15 +29,22 @@ def host_name():
 
 
 def classify_compile(prog, args):
-    """cargo, go, nix, cmake and make invocations that compile; version, help and dry runs pass."""
-    if any(a in LIGHT or a in LIGHT_BY_PROG.get(prog, ()) for a in args):
-        return None
-    if prog in ("cmake", "make", "nix-build"):
-        return "build"
+    """cargo, go, nix, cmake and make invocations that compile; version, help and dry runs pass. Only a flag the tool
+    itself reads makes a call light: not one after `--`, nor, for go, one after the package (`go run . --help` compiles
+    and passes --help to the program)."""
     i = 0
     while i < len(args) and args[i].startswith(("-", "+")):
         i += 2 if args[i] in VALUE_OPTS else 1
     sub = args[i] if i < len(args) else None
+    own = args[:args.index("--")] if "--" in args else args
+    if prog == "go" and sub is not None:
+        rest = own[i + 1:]
+        end = next((k for k, a in enumerate(rest) if not a.startswith("-") or a == "-args"), len(rest))
+        own = own[:i + 1 + end]
+    if any(a in LIGHT or a in LIGHT_BY_PROG.get(prog, ()) for a in own):
+        return None
+    if prog in ("cmake", "make", "nix-build"):
+        return "build"
     if ((prog == "cargo" and sub in CARGO_BUILD) or (prog == "go" and sub in GO_BUILD)
             or (prog == "nix" and sub in ("build", "develop"))):
         return "build"
