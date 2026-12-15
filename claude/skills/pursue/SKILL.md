@@ -1,6 +1,6 @@
 ---
 name: pursue
-description: Choose what the team works on next and what it stops, from the outcome funnel, where effort goes and the decisions waiting on the owner; every call gets a metric, baseline, target, kill date and owner. Use for /pursue, "what next", "what do we stop", "are we on the right things" or "when do we stop building and start selling".
+description: Choose what to work on next and what to stop, from the outcome funnel, with kill dates. Use for /pursue, "what next" or "when do we start selling".
 ---
 
 # Pursue

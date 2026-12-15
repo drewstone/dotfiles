@@ -1,6 +1,6 @@
 ---
 name: be-ambitious
-description: Set the bar for a build, research or improvement target: the best known result, our number, a target past it, a change of kind that could reach it and the outside check. Use for /be-ambitious, "raise the bar", "10x this", "move 37" or "what would an expert do".
+description: Set the bar for a research question or engineering target: best known result, our number, target, mechanism and outside check. Use for /be-ambitious, "raise the bar", "10x this" or "move 37".
 ---
 
 # Be ambitious

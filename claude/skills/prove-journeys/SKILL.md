@@ -1,6 +1,6 @@
 ---
 name: prove-journeys
-description: Prove an agent app's product flows by real usage - record browser journeys as test identities, score every chat turn, run a skeptical critic, and hand over one INDEX.md with a ranked fix list; use to prove the flows that matter work or to show a fix the way a customer sees it.
+description: Prove an agent app's product flows by real usage, with recorded journeys and a ranked fix list; use to prove the flows that matter work or to show a fix the way a customer sees it.
 ---
 
 # Prove journeys
