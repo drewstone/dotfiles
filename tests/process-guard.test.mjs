@@ -19,7 +19,8 @@ const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) =>
 // The operator's hosts, commands and secret stores come from ~/.claude/guard-config.json; these are fictional.
 mkdirSync(join(HOME, ".claude"), { recursive: true });
 writeFileSync(join(HOME, ".claude/guard-config.json"), JSON.stringify({ process_guard: { gates: ["gate"], remote_runners: ["gate"],
-  mac_build: "Run it on host-b.", secret_dirs: [".config/acme/env"], secret_dir_public: "/(?:ACME_BOX_BUDGET|\\w*_BASE_URL)$",
+  mac_build: "Run it on host-b.", no_build_hosts: { "build-host": "Push, then run it on a gate: `gate auto <url> <sha> -- {command}`." },
+  secret_dirs: [".config/acme/env"], secret_dir_public: "/(?:ACME_BOX_BUDGET|\\w*_BASE_URL)$",
   credential_files: [".config/zenith/**"], credential_hint: "Platform reads go through `acme-ops`.",
   ledgers: "(?:^|/)(?:\\.agent/climb\\.jsonl|reports/climb/ledger\\.jsonl|\\.agent/climb/[^/]+|reports/climb/ledger/[^/]+)$", ledger_hint: "Rows go through climb-log append.",
   raw_gh: ["ACME_GH_SHIM", "ACME_REAL_GH"], github_tokens: ["ACME_GH_TOKEN"],
@@ -328,6 +329,29 @@ test("shared-stash: listing, pushing and showing stashes pass", () => {
     "git stash -q -u",
     "ssh host-a 'cd ~/code/_wt/x && git stash pop -q stash@{0}'",
   ], "allow");
+});
+
+// ------------------------------------------------------------------------- no-build-host
+
+test("no-build-host: refuses installs and builds on a host guard-config names, whatever the harness", () => {
+  const host = { env: { CC_GUARD_HOST: "build-host" } };
+  check([
+    "pnpm install", "pnpm i --frozen-lockfile", "pnpm add left-pad", "npm ci --no-audit", "npm install", "yarn install",
+    "yarn add react", "bun install", "cargo build --release", "cargo test", "go build ./...", "go test ./...",
+    "cd ~/code/app && pnpm install --frozen-lockfile 2>&1 | tail -3", "pnpm run build",
+  ], "deny", host);
+  assert.match(reason("pnpm add left-pad", host), /no-build-host.*is an install, and build-host runs no builds or installs.*gate auto <url> <sha> -- pnpm add left-pad/s);
+});
+
+test("no-build-host: read-only calls, remote runs and other hosts pass", () => {
+  const host = { env: { CC_GUARD_HOST: "build-host" } };
+  check([
+    "pnpm --version", "pnpm install --help", "npm view left-pad version", "pnpm why react", "pnpm install --lockfile-only",
+    "cargo metadata --format-version 1", "cargo --version", "go version", "go env GOPATH", "go help build",
+    "gate auto https://github.com/example/app.git c1c1055fc12165bd9fdf0eb0cc64e16f3dd2b7a2 -- pnpm install",
+    "ssh host-a 'cd ~/code/app && pnpm install && cargo build'",
+  ], "allow", host);
+  check(["pnpm install", "cargo build", "go test ./..."], "allow");
 });
 
 // ------------------------------------------------------------------------------ mac-build
