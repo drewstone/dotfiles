@@ -34,6 +34,7 @@ For a paper, post, repository or technique that may change the decision, read [o
 
 For each candidate record the mechanism, evidence, expected effect in real units, cost, risk and the observation that would refute it ([candidate comparison](references/candidate-comparison.md) when order is unclear).
 Deleting work and reusing an existing solution are candidates beside new mechanisms, not a gate in front of them; never invent alternatives, probabilities or multipliers to fill a table.
+When every candidate is an answer any practitioner would give, read [orthogonal moves](../be-ambitious/references/orthogonal-moves.md).
 When choosing between expensive candidates, consider the strongest contrary evidence and which assumption limits the result.
 Write `.agent/hypotheses/<date>-<slug>.md` with each candidate's number to beat, deciding test, resource limits, acceptance criteria, permitted regressions and stopping condition.
 
