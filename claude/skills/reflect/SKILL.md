@@ -47,4 +47,5 @@ skill-run-log /reflect --target "<scope and period>" --verdict <PASS|FAIL|PARTIA
 | Condition | Next skill | What to pass |
 |---|---|---|
 | The period's work met its checks but never set a target above its baseline | `/be-ambitious` | the hill, its baseline and the best known result |
+| The period's outcome numbers did not move, or the work never chose what to do next or what to stop | `/pursue` | the outcome numbers, where effort went and the findings |
 | A correction is a skill, AGENTS.md or doc change | `/writing-for-agents` | the finding, its evidence and the owning file |
