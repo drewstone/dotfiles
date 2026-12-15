@@ -24,9 +24,79 @@ def scan_path(word, base):
         path = re.sub(r"^/home/[^/]+(?=/|$)", HOME, path)  # a remote home is judged as this one
     return path.rstrip("/") or "/"
 
+SCAN = guard_config("scan-guard", {})  # broad, archive_roots, archive_hint
+ARCHIVE_ROOTS = [r.rstrip("/") for r in SCAN.get("archive_roots", ["/mnt/traces"]) if r.strip("/")]
+CHECKSUMS = {"sha1sum", "sha224sum", "sha256sum", "sha384sum", "sha512sum", "md5sum", "b2sum", "cksum", "shasum"}
+GLOB = re.compile(r"[*?\[]")
+
+
+def under_archive(path):
+    return any(path == r or path.startswith(r + "/") for r in ARCHIVE_ROOTS)
+
+
+def rule_archive_sweep(cmd):
+    """A whole-tree read rooted at or under an archive root (guard-config scan-guard `archive_roots`, default /mnt/traces,
+    a slow USB drive): a recursive find, du, grep or rg, ls -R, tree, a checksum of a glob or a directory, tar, cp or rsync of a tree.
+    A single file (cat, head, sha256sum, tar tf, cp of one file) and `ls` of one directory pass."""
+    prog, words = cmd.prog, cmd.argv
+    if not ARCHIVE_ROOTS or cmd.via_xargs or words[1:2] and words[1].startswith("=") or {"--help", "--version"} & set(words):
+        return None
+    flags = [w for w in words[1:] if w.startswith("-") and w != "--"]
+    short = "".join(w[1:] for w in flags if not w.startswith("--"))
+    long = {w for w in flags if w.startswith("--")}
+    operands = [w for w in words[1:] if not w.startswith("-") or w == "--"]
+    base = scan_path(cmd.cwd or "~", HOME)
+    if prog == "find":
+        depth = next((words[k + 1] for k, w in enumerate(words[:-1]) if w == "-maxdepth"), "")
+        if depth.isdigit() and int(depth) <= 1:
+            return None
+        operands = []
+        for w in words[1:]:
+            if w in ("-H", "-L", "-P"):
+                continue
+            if w.startswith("-") or w in ("(", "!"):
+                break
+            operands.append(w)
+    elif prog in ("grep", "rg", "fd", "du", "ls", "tree", "ncdu"):
+        if prog == "grep" and "--recursive" not in long and "--dereference-recursive" not in long and not re.search(r"[rR]", short):
+            return None
+        if prog == "ls" and "R" not in short and "--recursive" not in long:
+            return None
+        if prog in ("grep", "rg", "fd") and not {"-e", "-f", "--regexp", "--file", "--files"} & set(words):
+            operands = operands[1:]  # the first operand is the pattern
+        if prog == "ls":
+            operands = [w for w in operands if w != "--"]
+    elif prog in CHECKSUMS:
+        operands = [w for w in operands if GLOB.search(w) or w.endswith("/") or scan_path(w, base) in ARCHIVE_ROOTS]
+    elif prog == "tar":
+        if not (re.search(r"c", words[1] if len(words) > 1 and not words[1].startswith("-") else "") or "c" in short and not ({"x", "t"} & set(short))
+                or "--create" in long):
+            return None
+    elif prog in ("cp", "scp"):
+        if not (re.search(r"[rRa]", short) or {"--recursive", "--archive"} & long):
+            return None
+    elif prog == "rsync":
+        if not (re.search(r"[ra]", short) or {"--recursive", "--archive"} & long or any(o.endswith("/") for o in operands)):
+            return None
+    else:
+        return None
+    if not operands and prog in ("find", "du", "tree", "ncdu", "ls", "fd"):
+        operands = ["."]  # no path: the current directory
+    hits = sorted({scan_path(o, base) for o in operands if o != "--" and "`" not in o and "$" not in o
+                   and under_archive(scan_path(o, base))})
+    if not hits:
+        return None
+    hint = SCAN.get("archive_hint") or "Read it through the tool that owns it, which reads under its own IO budget."
+    return ("broad-scan", f"{prog} of a whole tree under {', '.join(hits)}",
+            f"`{prog}` over {', '.join(hits)} reads a whole tree of a slow archive drive, and a sweep like it saturated the drive "
+            f"(IO PSI, ssh transports failing). {hint} A single file (`cat`, `head`, `sha256sum <file>`, `tar tf`) and `ls <dir>` stay allowed.", None)
+
 
 def rule_broad_scan(cmd, mac):
     """mac: the command runs on this Mac (a remote command is judged by a Linux host's rules)."""
+    archive = rule_archive_sweep(cmd)
+    if archive:
+        return archive
     words = cmd.argv
     if cmd.prog not in ("grep", "rg", "find", "fd", "du") or words[1:2] and words[1].startswith("=") or \
             any(w.startswith("--files0-from") for w in words) or (cmd.cwd is None and not cmd.remote):
