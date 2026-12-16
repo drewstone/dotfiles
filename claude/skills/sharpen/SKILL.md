@@ -1,6 +1,6 @@
 ---
 name: sharpen
-description: Rewrite a prompt or brief to ask for a deeper version of the task, not a bigger one. Use for /sharpen, "rewrite this prompt", or before sending a brief to an agent team.
+description: Rewrite a prompt or brief to ask for a deeper task, not a bigger one; use for /sharpen or before briefing agents.
 ---
 
 # Sharpen

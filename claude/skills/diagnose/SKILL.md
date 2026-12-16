@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: Find the cause of a broken, flaky or slow code path, a live system's latency or reliability, or a suspect result or eval; reproduce with a red loop, measure the real path's breakdown, rank fixes.
+description: Find the cause of a broken, flaky or slow code path, live latency or reliability problem, or suspect result; reproduce with a red loop, measure the real path, rank fixes.
 ---
 
 # Diagnose

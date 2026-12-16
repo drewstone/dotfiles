@@ -1,6 +1,6 @@
 ---
 name: report
-description: Research a question from primary sources, including sourcing open research problems, or answer analytical, product bet, status, fleet, or play questions from checked evidence with uncertainty and a decision.
+description: Research a question from primary sources, or answer analytical, product bet, status, fleet or play questions from checked evidence, with uncertainty and a decision.
 ---
 
 # Report

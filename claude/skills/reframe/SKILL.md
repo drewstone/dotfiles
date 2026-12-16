@@ -1,6 +1,6 @@
 ---
 name: reframe
-description: Name what is being built in its field's expert terms, borrow terms from neighboring fields, and restate the request with them. Use for /reframe, or before researching, briefing or designing a problem whose field terms are not yet named.
+description: Name a problem in its field's expert terms and restate the request in them; use for /reframe or when those terms are unknown.
 ---
 
 # Reframe

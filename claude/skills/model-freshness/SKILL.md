@@ -1,6 +1,6 @@
 ---
 name: model-freshness
-description: Check current model availability, actual served identity, and the reasoning controls the deployed model and CLI accept before choosing or changing models.
+description: Check model availability, served identity and accepted reasoning controls before choosing or changing models.
 ---
 
 # Model Freshness
