@@ -1063,6 +1063,29 @@ test("host-blast: refuses host-level verbs in command position and every command
   ], "allow");
 });
 
+test("empty-var-rm: an rm whose target an empty variable turns into /, a top-level path or home is refused with the mktemp idiom (12-16, three lanes)", () => {
+  for (const command of [
+    // The 12-16 replay (op-devplatform; blocked-egress and bench-zeros ran the same shape): Claude Code held each at a menu.
+    'for v in 156.0.1 120.0.1; do rm -rf $B/t/*; (cd $B/co && TMPDIR=$B/t bash -c "source $B/lines.sh"); done',
+    'rm -rf "$B"/t/*', "rm -rf ${B}/t", "rm -fr $OUT/", "rm -r -f -- $W/*", "rm --recursive $DIR/cache", "rm -f $LOGS/*.log",
+    'T=$(mktemp -d); rm -rf "$T"/*', 'rm -rf "$(dirname "$f")"/*', 'rm -rf "$HOME/$SUB"', "rm -rf ~/$SUB", "rm -rf ${B:+x}/t",
+    "sudo rm -rf $B/t/*", "ssh box 'rm -rf $B/t/*'", 'bash -c "rm -rf \\$B/*"', "rmdir $B/t",
+  ]) {
+    const why = reason(command);
+    assert.match(why, /process-guard \(empty-var-rm\):/, command);
+    assert.match(why, /T=\$\(mktemp -d\)/, command);
+    assert.match(why, /rm -rf "\$T"/, command);
+  }
+  check([
+    // The idiom the refusal teaches, and targets an empty value cannot widen.
+    'T=$(mktemp -d); TMPDIR=$T node run.mjs; rm -rf "$T"', 'for v in a b; do T=$(mktemp -d); TMPDIR=$T ./bench $v; rm -rf "$T"; done',
+    "T=$(mktemp -d); trap 'rm -rf \"$T\"' EXIT", "rm -rf /tmp/scratch/t", "rm -rf /tmp/scratch/t/*", 'rm -rf "${B:?}"/t/*',
+    "rm -rf ${B:-/tmp/b}/t", "B=/tmp/q; rm -rf $B/t/*", "export B=/tmp/q; rm -rf $B/t/*", "for d in /tmp/a /tmp/b; do rm -rf $d/*; done",
+    "rm -rf $HOME/code/_wt/x", 'rm -rf "$T/sub/dir"', 'rm -f "$LOG"', "echo rm -rf $B/t/*", "grep -n 'rm -rf $B/t/*' notes.md",
+    "rm -rf node_modules dist", "rm -rf ./$NAME", "rm -rf build/$NAME",
+  ], "allow");
+});
+
 test("ci-wait: a wait on PR checks is refused with the merge to run; waits on delivery runs and task files pass (10-17..26)", () => {
   for (const command of ["gh pr checks 423 --watch", "for i in $(seq 1 30); do s=$(gh pr checks 423 | awk '{print $2}'); sleep 20; done",
     "while :; do b=$(gh pr view 13817 --json statusCheckRollup -q '.statusCheckRollup[0].conclusion'); sleep 30; done"]) {
