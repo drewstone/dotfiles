@@ -12,6 +12,10 @@ Keep one owner for decisions the tracks must share. Give separate outcomes or co
 3. Use completion notifications while advancing independent work. Throttle observed contention. Keep successful artifacts and retry unfinished work once its cause is addressed. For cancellation, partial dependencies or failed returns, read [coordination cases](references/coordination.md).
 4. Inspect results yourself, resolve disagreements against source or reproduction, and test where contributions interact. Deliver the integrated result and report its measured outcome and remaining gaps.
 
+When the same edit spans many files or repositories, do the first unit by hand, then write the codemod or script, prove it reproduces that unit, and ship it in the diff; a deterministic tool beats parallel workers.
+For competing approaches, give every attempt the same brief and its own worktree, write a rubric of three to six criteria before fan-out, read every attempt against it, choose as base the one a maintainer can extend most easily, and port each other attempt's one or two real strengths into it by hand. Attempts that diverge widely mean the brief was under-specified: rewrite it and rerun instead of averaging.
+Derived in part from cursor/plugins pstack arena and principle-build-the-lever (MIT).
+
 ## Log the run
 
 ```bash

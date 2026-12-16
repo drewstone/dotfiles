@@ -27,6 +27,7 @@ Answer keys and judge personas state no conclusion on the decision the work is m
 Use code for objective checks and a calibrated model judge only for semantic requirements ([semantic judges](references/judge-calibration.md)), and keep infrastructure and measurement failures apart from agent outcomes.
 Capture requested and observed execution identity, errors, usage, cost and latency, marking missing values; pair comparisons on equivalent cases and keep candidate development apart from final decision cases.
 When evaluating authored instructions (a skill, prompt or profile), compare against a length-matched neutral control and confirm the delivery method reaches the agent.
+When the target is an agent, keep eval cues (eval, test, judge, rubric, benchmark, candidate) out of every path, name and prompt it sees; confirm from each transcript that the treatment arm opened the variant and no arm read another arm's workspace or history; report totals over all assigned runs before any per-protocol slice (after cursor/plugins pstack's eval playbook, MIT).
 For a question set a System One model answers over traces, read [System One question sets](references/system-one.md).
 
 ## Calibrate before measuring

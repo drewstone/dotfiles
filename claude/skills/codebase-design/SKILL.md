@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Design or deepen modules and seams, and keep the domain language in CONTEXT.md and ADRs; use when shaping an interface or naming domain concepts.
+description: Design or deepen modules and seams and keep domain language in CONTEXT.md and ADRs, when shaping an interface or naming concepts.
 ---
 
 # Codebase design
@@ -27,6 +27,10 @@ Before sketching, [set the bar](../be-ambitious/SKILL.md#set-the-bar): the best 
 - **One adapter is a hypothetical seam; two is a real one.** Add a port only when production and test, or two real backends, differ across it.
 - **The interface is the test surface.** If a test must reach past it, the module has the wrong shape.
 - Accept dependencies instead of constructing them, return results instead of mutating shared state, and keep internal test seams out of the public interface.
+- Derive each type from the schema that owns the shape (a `.proto`, an OpenAPI document, a zod schema) instead of writing a parallel one; parse external data into it once at the boundary and trust it inside.
+- A state-changing command reaches its goal from any partial earlier run: it reads the current state, applies only the difference, writes through a temporary path renamed into place, and treats what a crashed run left (a lock, a temporary file, a claimed job) as stale.
+
+The schema and rerun rules are derived from cursor/plugins pstack principle-type-system-discipline and principle-make-operations-idempotent (MIT).
 
 Test across each kind of dependency with real behavior, never a mock ([AGENTS.md](../../AGENTS.md) rule 13):
 

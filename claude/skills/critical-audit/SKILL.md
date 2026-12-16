@@ -12,11 +12,12 @@ A request to polish or improve implemented work includes fixing every confirmed 
 ## Review
 
 1. Establish the target, revision and base; `--diff-only` reviews the complete diff against `--base` or the target branch (an empty diff is a checked no-change result), and `--scope` limits paths.
-2. Read the affected code or documents, required behavior, tests and callers, and trace each suspected defect in correctness, security, failure handling or architecture from a concrete input to the wrong outcome.
+2. Read the affected code or documents, required behavior, tests and callers, and trace each suspected defect in correctness, security, failure handling or architecture from a concrete input to the wrong outcome. For a change whose risk reaches past the diff, name the one fact its safety depends on, check it where grep stops (the dependency's source at its pinned version, wire formats, database columns, flags, code that reads the same bytes in another language), and prove it with a script that calls the real code; report it as proven or unproven.
 3. Test each claim with source evidence or a focused reproduction and label it confirmed, supported inference or open hypothesis; an untested possibility never blocks, and a source-backed defect needs no production exploit.
 4. Merge duplicates and rank by consequence, reachability and likelihood.
 
-Add independent reviewers when separate expertise would find what one reader misses; for an SDK's customer-facing surface, read only the matching brief in `agents/personas/` ([indie Cloudflare](agents/personas/indie-cf.md), [enterprise](agents/personas/enterprise-platform.md), [batch research](agents/personas/researcher-batch.md), [coding agent](agents/personas/ai-coding-agent.md), [SDK surface](agents/personas/sdk-surface-designer.md)), selected by `--personas`.
+Add independent reviewers, from another model family where available, when separate expertise would find what one reader misses: each works in its own worktree and reports only findings it ran, with the command, its output and the output the intent requires, and you rerun each command and drop findings that do not reproduce; for an SDK's customer-facing surface, read only the matching brief in `agents/personas/` ([indie Cloudflare](agents/personas/indie-cf.md), [enterprise](agents/personas/enterprise-platform.md), [batch research](agents/personas/researcher-batch.md), [coding agent](agents/personas/ai-coding-agent.md), [SDK surface](agents/personas/sdk-surface-designer.md)), selected by `--personas`.
+The safety-fact and run-proven reviewer rules are derived from cursor/plugins pstack blast-radius and interrogate (MIT).
 
 ## Review a change against standards and spec
 

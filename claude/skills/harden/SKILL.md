@@ -1,6 +1,6 @@
 ---
 name: harden
-description: Test security boundaries, credentials, races, malformed input, and invariants, including Semgrep static scans; prove each fix.
+description: Test security boundaries, credentials, races, malformed input and invariants, with Semgrep scans; prove each fix.
 ---
 
 # Harden

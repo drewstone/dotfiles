@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Build a feature or fix a bug test-first with red-green slices at agreed seams; use for test-driven work or when choosing what an integration test should cover.
+description: Build a feature or fix a bug test-first in red-green slices, or choose what an integration test should cover.
 ---
 
 # Test-driven development

@@ -1,6 +1,6 @@
 ---
 name: simplify
-description: Delete dead code, duplicated logic, low-value tests, obsolete tooling, and unnecessary abstractions; simplify what remains while preserving required behavior.
+description: Delete dead code, duplicated logic, low-value tests, obsolete tooling and needless abstractions, preserving required behavior.
 ---
 
 # Simplify
@@ -12,7 +12,7 @@ Preserve required user behavior and public contracts unless their retirement is 
 ## Decide what is necessary
 
 1. Audit whole subsystems, duplicate engines, dependencies, compatibility layers, tests, scripts and CI work before polishing internals, and find the maintained library owner before keeping a local implementation.
-2. Check real consumers: callers, exports, configuration, registries, generated entrypoints, dynamic imports and persisted records, and establish external use before retiring a published API.
+2. Check real consumers: callers, exports, configuration, registries, generated entrypoints, dynamic imports and persisted records, and establish external use before retiring a published API. Before deleting code whose purpose is unclear, read the commits and PR discussion that introduced it and quote the stated reason.
    A skill is in use when its owner has typed its name or invoked it, or a standing instruction, profile, hill or brief names it; a usage window counts runs, not these consumers.
 3. Remove what the outcome does not need, then simplify and optimize what survives, naming the surviving capability and its proof for each removal.
 

@@ -1,6 +1,6 @@
 ---
 name: reflect
-description: Review completed work against its evidence, identify repeated causes and useful practices, and retain justified corrections.
+description: Review completed work against its evidence and retain justified corrections for repeated causes and useful practices.
 ---
 
 # Reflect
