@@ -230,20 +230,25 @@ def host_blast_command(command):
 EXPANSION = re.compile(r"\$\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]")
 RM_FIX = ("Give each run its own directory and remove exactly that path: `T=$(mktemp -d); TMPDIR=$T <run>; rm -rf \"$T\"` (in a "
           "loop, a fresh T per iteration), or name one literal absolute path per rm. An empty $T leaves `rm -rf \"\"`, which removes "
-          "nothing. Rewrite the command yourself; do not ask the user to approve this one.")
+          "nothing; for a path under it, guard it: `rm -rf \"${T:?}/out\"`. Rewrite the command yourself; do not ask the user to approve this one.")
+
+
+INHERITED = {"USER", "LOGNAME", "TMPDIR"}  # login variables the lane's shell inherits from this process, when set here
 
 
 def expansion_values(token, cmd):
     """The values an expansion can take; '' when it can be empty or unset."""
     m = re.match(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[?=+-])(.*))?\}$", token) or re.match(r"^\$([A-Za-z_][A-Za-z0-9_]*)()()$", token)
     if not m:
-        return [""]  # a command substitution, a positional or special parameter, ${#x} or a ${x%y} trim
+        # $$, $!, $# and $? are never empty; a command substitution, a positional, ${#x} or a ${x%y} trim can be
+        return ["0"] if token in ("$$", "$!", "$#", "$?") else [""]
     name, op, word = m.group(1), m.group(2) or "", m.group(3) or ""
     if op in (":?", "?"):
         return ["?"]  # the shell stops before rm runs when it is empty or unset
     if op.endswith("+"):
         return ["", word]
-    value = cmd.env.get(name)
+    # `B=/x rm -rf $B/t` expands $B before its own prefix assignment applies: only the shell's variables count
+    value = cmd.shell_vars.get(name) if name in cmd.shell_vars else None if cmd.remote or name not in INHERITED else os.environ.get(name)
     if name == "HOME":
         known = [HOME]
     elif name == "PWD" and cmd.cwd:
@@ -275,12 +280,14 @@ def widened_target(word, cmd):
         path = HOME + path[1:] if path == "~" or path.startswith("~/") else path
         if not emptied or not path.startswith("/"):
             continue
-        names = os.path.normpath(path).split("/")
+        names = os.path.normpath(re.sub(r"^/+", "/", path)).split("/")  # normpath keeps a leading `//`
+        globbed = False
         while len(names) > 1 and GLOB.search(names[-1]):  # `/t/*` removes what /t holds
             names.pop()
+            globbed = True
         reached = "/".join(names) or "/"
         if reached.count("/") <= 1 or reached == HOME:
-            return path
+            return f"what {reached} holds" if globbed else reached
     return None
 
 

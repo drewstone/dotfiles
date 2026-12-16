@@ -1070,6 +1070,8 @@ test("empty-var-rm: an rm whose target an empty variable turns into /, a top-lev
     'rm -rf "$B"/t/*', "rm -rf ${B}/t", "rm -fr $OUT/", "rm -r -f -- $W/*", "rm --recursive $DIR/cache", "rm -f $LOGS/*.log",
     'T=$(mktemp -d); rm -rf "$T"/*', 'rm -rf "$(dirname "$f")"/*', 'rm -rf "$HOME/$SUB"', "rm -rf ~/$SUB", "rm -rf ${B:+x}/t",
     "sudo rm -rf $B/t/*", "ssh box 'rm -rf $B/t/*'", 'bash -c "rm -rf \\$B/*"', "rmdir $B/t",
+    // Review of #148: a prefix assignment applies after rm's arguments expand, and normpath keeps a leading `//`.
+    "B=/tmp/q rm -rf $B/t", "rm -rf $B//", "rm -rf /$B/", 'rm -rf "$B"//t',
   ]) {
     const why = reason(command);
     assert.match(why, /process-guard \(empty-var-rm\):/, command);
@@ -1082,8 +1084,9 @@ test("empty-var-rm: an rm whose target an empty variable turns into /, a top-lev
     "T=$(mktemp -d); trap 'rm -rf \"$T\"' EXIT", "rm -rf /tmp/scratch/t", "rm -rf /tmp/scratch/t/*", 'rm -rf "${B:?}"/t/*',
     "rm -rf ${B:-/tmp/b}/t", "B=/tmp/q; rm -rf $B/t/*", "export B=/tmp/q; rm -rf $B/t/*", "for d in /tmp/a /tmp/b; do rm -rf $d/*; done",
     "rm -rf $HOME/code/_wt/x", 'rm -rf "$T/sub/dir"', 'rm -f "$LOG"', "echo rm -rf $B/t/*", "grep -n 'rm -rf $B/t/*' notes.md",
-    "rm -rf node_modules dist", "rm -rf ./$NAME", "rm -rf build/$NAME",
+    "rm -rf node_modules dist", "rm -rf ./$NAME", "rm -rf build/$NAME", "rm -rf /tmp/$$", 'rm -rf "${T:?}/out"',
   ], "allow");
+  assert.match(reason("rm -rf $B/.."), /removes \/\./);
 });
 
 test("ci-wait: a wait on PR checks is refused with the merge to run; waits on delivery runs and task files pass (10-17..26)", () => {

@@ -345,6 +345,7 @@ class Command:
         self.writes = list(seg.writes) + tee  # files this command writes: redirection targets, and tee's arguments
         self.heredocs, self.inputs = seg.heredocs, seg.inputs  # heredoc and herestring bodies, and `< file` sources, fed to its stdin
         self.stashed = ctx.stashed  # this command pushed a stash before this point
+        self.shell_vars = dict(ctx.vars)  # the shell's variables, without this command's own prefix assignments
 
     @property
     def prog(self):
