@@ -71,6 +71,10 @@ Each rule below replays a command agents actually ran while their briefs said no
                 filesystem, dmsetup, LVM or mkfs on a real disk, dd onto one, sysrq, reboot), and any command naming
                 format-traces-drive. A command matching guard-config "host-blast-guard" `vm_command` passes. Root wrappers in
                 host/ are the second line. Listing forms (fdisk -l, parted print) and loop or mapper devices pass.
+  empty-var-rm  rm or rmdir whose target an empty or unset variable, or an empty command substitution, turns into /, a top-level
+                path or the home directory (`rm -rf $B/t/*` in a loop, three lanes on 12-16). Claude Code holds these at a menu only a
+                person answers; the refusal names the fix instead: a fresh `T=$(mktemp -d)` per run, `rm -rf "$T"` after, or one
+                literal absolute path per rm. ${B:?}, a literal assignment in the command and a for list of literals pass. No override.
   ci-wait       `gh pr checks --watch`, or a sleep loop around `gh pr checks` or a statusCheckRollup: the gate runs before a
                 deploy, never before a merge. `gh run watch` and loops over `gh run view` are delivery and pass.
   subagent-monitor  the Monitor tool in a subagent: each event wakes it and re-reads its context. A subagent's Bash call with
@@ -112,7 +116,7 @@ if __name__ == "__main__" and sys.argv[1:] == ["--read"]:  # a Read or Grep call
         sys.exit(0)
 from secret_scan import guard_config, redact  # noqa: E402
 from process_guard_waits import foreground, rule_ci_wait, rule_detached_gate, rule_subagent_monitor, rule_tail_sleep, wait_notes  # noqa: E402
-from process_guard_host import host_blast_command, rule_broad_scan, rule_host_blast, rule_visible_ui  # noqa: E402
+from process_guard_host import host_blast_command, rule_broad_scan, rule_empty_var_rm, rule_host_blast, rule_visible_ui  # noqa: E402
 from process_guard_git import git_out, rule_shared_stash  # noqa: E402
 from process_guard_builds import rule_no_build_host  # noqa: E402
 from process_guard_github import rule_raw_gh  # noqa: E402
@@ -341,6 +345,7 @@ class Command:
         self.writes = list(seg.writes) + tee  # files this command writes: redirection targets, and tee's arguments
         self.heredocs, self.inputs = seg.heredocs, seg.inputs  # heredoc and herestring bodies, and `< file` sources, fed to its stdin
         self.stashed = ctx.stashed  # this command pushed a stash before this point
+        self.shell_vars = dict(ctx.vars)  # the shell's variables, without this command's own prefix assignments
 
     @property
     def prog(self):
@@ -1457,7 +1462,7 @@ def evaluate_full(payload):
                     rule_shared_stash(cmd, payload, git_split, git_dir), rule_mac_build(cmd), rule_no_build_host(cmd, classify_tool), rule_kill(cmd),
                     rule_ledger_write(cmd), rule_tail_sleep(cmd), rule_detached_gate(cmd, payload), rule_raw_gh(cmd), rule_override_grant(cmd),
                     rule_prod_d1_read(cmd, read_local, script_text), rule_refused_call(cmd, script_text),
-                    rule_broad_scan(cmd, is_mac() and not cmd.remote), rule_visible_ui(cmd, is_mac()), None if vm else rule_host_blast(cmd)):
+                    rule_broad_scan(cmd, is_mac() and not cmd.remote), rule_visible_ui(cmd, is_mac()), None if vm else rule_host_blast(cmd), rule_empty_var_rm(cmd)):
             if not hit or hit[:2] in seen:
                 continue
             seen.add(hit[:2])
