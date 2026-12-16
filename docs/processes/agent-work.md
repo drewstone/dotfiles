@@ -14,12 +14,13 @@ Brief the complete set of goals and expect it finished in one go: the worker des
 
 ### Brief template
 
-For research, share the question, the available evidence, the team’s authority and its resource bounds. Name controls when the team is responsible for a comparison. Teams can change direction, recruit help, or build an instrument as evidence warrants.
+For research, share the question in its field's terms, the available evidence, the team’s authority and its resource bounds. Name controls when the team is responsible for a comparison. Teams can change direction, recruit help, or build an instrument as evidence warrants.
 
 Use this template for an engineering delivery. Include its safety block when the change crosses one of the boundaries named below.
 
 ```text
 Outcome:  <the user-visible result, in the requester's words>
+Terms:    <the field's name for the problem and the terms of art that change what gets built (/reframe)>
 Metric:   <name>: baseline <value, source, date> → target <value>
 Scope:    <repo and worktree>; files you own: <...>; out of scope: <...>
 Constraints, all binding:

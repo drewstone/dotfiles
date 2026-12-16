@@ -1,6 +1,6 @@
 ---
 name: prove-journeys
-description: Prove an agent app's product flows by real usage, with recorded journeys and a ranked fix list; use to prove the flows that matter work or to show a fix the way a customer sees it.
+description: Prove an agent app's product flows by real usage, with recorded journeys and a ranked fix list, including showing a fix as a customer sees it.
 ---
 
 # Prove journeys

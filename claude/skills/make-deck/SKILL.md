@@ -1,6 +1,6 @@
 ---
 name: make-deck
-description: Make a presentation, pitch, technical talk, or slides and charts that a demanding reader accepts, in any brand; use for decks, slides, talks, and deck reviews.
+description: Make or review a presentation, pitch, talk or slides that a demanding reader accepts, in any brand.
 ---
 
 # Make a deck

@@ -12,6 +12,8 @@ Derived in part from DannyMac180/skills be-delusional, be-superintelligent and m
 
 Start with the problem the requester wants solved, from the rawest material: the dataset, the logs and code, the served endpoint. Read the strongest related work and inspect its actual method, evidence and limitations; a result in another field can suggest the approach the local literature misses.
 
+Name the problem the way its field does before writing the lines below: the field, the problem's established name and the few terms of art that change what gets built, each checked against a source that uses it that way. Search, brief and report in those terms. When the description could name several problems, or the terms are unknown, run [/reframe](../reframe/SKILL.md) first.
+
 For an engineering or performance target, write five lines before the first change, each concrete or a named unknown with the step that resolves it:
 
 1. **Best known result.** The strongest result anywhere for this class of task, with its source: a paper, public benchmark, rival product or the best row in the [climb ledger](../../../docs/processes/climb.md#the-ledger). "None found in <where you searched>" is an answer; an invented one is not.
@@ -36,8 +38,7 @@ State the scope of each result, including unexpected findings and what remains o
 
 ## Rewrite a prompt
 
-When asked for the rewrite itself, write it in one fenced block in the requester's voice: the goal, the five lines (or the research question and the team's latitude), the source material, the authority and the outside check with its pass line.
-Stop after the rewrite when only that was asked for; when the task is authorized work, carry out the rewritten version.
+[/sharpen](../sharpen/SKILL.md) owns prompt and brief rewrites; it carries the five lines for a measured target, or the research question and the team's latitude for open research.
 
 ## Log the run
 

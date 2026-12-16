@@ -1,6 +1,6 @@
 ---
 name: critical-audit
-description: Review a diff, branch, or PR against standards and spec, or audit and polish code, docs, APIs, or products for defects and unsupported claims, including whether an autonomous agent observes state, uses tools and follows promised behavior.
+description: Review a diff, PR or branch against standards and spec, or audit and polish code, docs, APIs or products for defects and unsupported claims, including an autonomous agent's behavior.
 ---
 
 # Critical Audit

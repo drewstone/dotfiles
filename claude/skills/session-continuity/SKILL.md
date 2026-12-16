@@ -1,6 +1,6 @@
 ---
 name: session-continuity
-description: Preserve a long-running task across context, process, provider, or machine changes, or write a handoff, with checked state and exact next actions.
+description: Preserve a long task across context, process, provider or machine changes, or write a handoff with checked state and next actions.
 ---
 
 # Session continuity
