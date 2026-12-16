@@ -52,7 +52,7 @@ Preserve failed and invalid attempts; never tune on hidden decision cases or mov
 
 Apply the recorded comparison rule, useful-effect requirement and regression limits, and record `KEEP`, `ITERATE`, `ABANDON` or `REGRESSION` with uncertainty and deployment limits; retaining a candidate and proving it fits the deployment are separate claims.
 Change approach when evidence rejects it; rerun unchanged work only to resolve recorded uncertainty.
-A hill flat for three measurements changes mechanism, not effort: return to step 4.
+A hill flat for three measurements changes mechanism, not effort: return to step 4. When two attempts that shared one premise failed the same check, run [/diagnose](../diagnose/SKILL.md)'s premise test before step 4.
 The run ends when the outside check shows the target met, or at an explicit limit, a cancellation, or an evidenced dead end that explains the miss; a met target gets the next one ([ratchet](../../../docs/processes/climb.md#the-engine-what-makes-the-climb-run-without-us)).
 
 ## Preserve and report

@@ -38,3 +38,4 @@ Inspect authoritative execution state before retrying or cancelling.
 Continue while the objective is unmet, authorized resources remain, and a testable approach is available.
 Settle at the requested result, explicit limit, cancellation, or an evidenced dead end.
 Report the actual terminal state and unresolved evidence; never convert a lost process into success.
+Before handing back an unattended run, have a model from another family read its decision log and transcript, list decisions with weak evidence and checks claimed without a receipt, and end the report with that list (after cursor/plugins pstack show-me-your-work, MIT).

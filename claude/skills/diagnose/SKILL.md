@@ -14,10 +14,12 @@ Derived from mattpocock/skills diagnosing-bugs (MIT).
 
 1. **Loop**: name one command you have already run that drives the real code path and goes red on the user's exact symptom (a failing test at the reaching seam, a script against a fixture, a replayed request, a fuzz loop, `git bisect run`, an old-versus-new differential), fast and deterministic; raise a flaky bug's rate with repetition and stress. With no loop possible, name the access or instrumentation that would make one.
 2. **Minimize**: cut inputs, callers, configuration and steps one at a time while it stays red.
-3. **Hypothesize**: rank three to five falsifiable causes, each with the change that would make the bug disappear.
+3. **Hypothesize**: rank three to five falsifiable causes, each with the change that would make the bug disappear. When two fixes that share one premise have failed the same check, the premise is the first hypothesis: write it in one sentence and run the observation that would come out differently if it were false, reading how the failures are distributed as well as how large they are, before writing another fix that assumes it. The premise can sit in the instrument, the environment or the reward as easily as in the code.
 4. **Instrument**: change one variable per probe. Prefer a debugger; tag temporary logs with a unique prefix such as `[DEBUG-a4f2]`. For performance, measure a baseline and bisect before changing code.
-5. **Fix**: turn the minimal repro into a failing integration test at a seam that exercises the real pattern, fix the cause in the code that owns it and in every caller and path that shares it, watch the test pass, and rerun the original loop. No correct seam is itself a finding.
-6. **Clean up**: remove tagged logs and prototypes; state the cause in the commit or PR.
+5. **Fix**: turn the minimal repro into a failing integration test at a seam that exercises the real pattern, fix the cause in the code that owns it and in every caller and path that shares it (a guard, retry, clamp, default or swallowed error is a fix only when the state it handles is legitimate; when the state should never exist, fix what produced it), watch the test pass, and rerun the original loop. No correct seam is itself a finding.
+6. **Clean up**: remove tagged logs and prototypes; state the cause in the commit or PR. When the deciding fact took a deep dig, add the cheap always-on signal (a counter, a log line, a check in CI) that would have shown it at first look.
+
+The premise, guard and signal tests are derived from cursor/plugins pstack principle-attack-the-premise and principle-fix-root-causes (MIT).
 
 Redact secrets in every command and output you show.
 

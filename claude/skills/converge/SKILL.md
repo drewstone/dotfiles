@@ -15,7 +15,7 @@ Identify the PR from the request or branch. Read its current head, base, require
 
 ## Deliver
 
-Push through the repository’s checks. Reuse qualifying results for unchanged inputs and join an existing check for the same revision. Recheck affected behavior when the base changes. A newer blocking review or changed head needs fresh evidence.
+Push through the repository’s checks. Reuse qualifying results for unchanged inputs and join an existing check for the same revision. Recheck affected behavior when the base changes. A newer blocking review or changed head needs fresh evidence. After a rebase, an earlier review verdict still covers the head when `git patch-id` of the reviewed range is unchanged; checks rerun when the base changed code the patch calls or depends on (after cursor/plugins pstack's shipping playbook, MIT).
 Complete authorized delivery. Record the head, run IDs, remaining blockers and next action in the existing PR or progress record.
 
 Merge-conflict guidance derives from mattpocock/skills (MIT).

@@ -6,6 +6,9 @@ Record the workload, revision, environment, warm/cold state, sample count, timin
 Choose a target and stop condition tied to the user outcome; stop when gains fall within noise or complexity outweighs value.
 
 Compare before and after under equivalent conditions, without competing benchmark work.
+Run each side at least five times in alternating order (A, B, A, B) so warmup, caches and drift favor neither, and report the median and range.
+Run both sides as production runs them (release build, production flags, caches as warm or cold as production sees them); a side on defaults compares configurations, not implementations.
+Call a claimed difference inconclusive when you cannot name the limiter from a profile taken during a run (derived in part from cursor/plugins pstack benchmark-checklist, MIT).
 Preserve outputs and user behavior; disclose changes to the measurement itself.
 Use distributions for variable latency and distinguish observed results from projections.
 A local benchmark supports only its measured scope; verify the deployed path before claiming a production improvement.
