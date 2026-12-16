@@ -1,5 +1,6 @@
-"""Process-guard rules for the host itself: broad-scan (a recursive search over a sprawling tree) and host-blast (a verb that
-can freeze, wedge or unboot the host). process_guard.py's docstring states both; each judges one parsed command."""
+"""Process-guard rules for the host itself: broad-scan (a recursive search over a sprawling tree), host-blast (a verb that
+can freeze, wedge or unboot the host) and empty-var-rm (an rm an empty value widens to / or home). process_guard.py's docstring
+states each; each judges one parsed command."""
 import fnmatch
 import os
 import re
@@ -224,6 +225,82 @@ def host_blast_command(command):
                 "may name it, read-only and VM forms included; only the owner runs it, in a terminal outside Claude. Read it with "
                 f"the Read or Grep tool and commit with -F FILE. {HB.get('eraser_hint') or VM_HINT}", None), False
     return None, bool(VM and VM.search(command))
+
+
+EXPANSION = re.compile(r"\$\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?!$-]")
+RM_FIX = ("Give each run its own directory and remove exactly that path: `T=$(mktemp -d); TMPDIR=$T <run>; rm -rf \"$T\"` (in a "
+          "loop, a fresh T per iteration), or name one literal absolute path per rm. An empty $T leaves `rm -rf \"\"`, which removes "
+          "nothing. Rewrite the command yourself; do not ask the user to approve this one.")
+
+
+def expansion_values(token, cmd):
+    """The values an expansion can take; '' when it can be empty or unset."""
+    m = re.match(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[?=+-])(.*))?\}$", token) or re.match(r"^\$([A-Za-z_][A-Za-z0-9_]*)()()$", token)
+    if not m:
+        return [""]  # a command substitution, a positional or special parameter, ${#x} or a ${x%y} trim
+    name, op, word = m.group(1), m.group(2) or "", m.group(3) or ""
+    if op in (":?", "?"):
+        return ["?"]  # the shell stops before rm runs when it is empty or unset
+    if op.endswith("+"):
+        return ["", word]
+    value = cmd.env.get(name)
+    if name == "HOME":
+        known = [HOME]
+    elif name == "PWD" and cmd.cwd:
+        known = [cmd.cwd]
+    elif value and not re.search(r"[$`]", value):
+        known = [value]
+    elif name in cmd.loops and cmd.loops[name][0] == "words" and cmd.loops[name][1] and \
+            all(w and not re.search(r"[$`*?\[]", w) for w in cmd.loops[name][1]):
+        known = list(cmd.loops[name][1])
+    else:
+        known = [""]
+    if op.endswith(("-", "=")):
+        known = [v for v in known if v] + [word if word and not re.search(r"[$`]", word) else ""]
+    return known
+
+
+def widened_target(word, cmd):
+    """The path an rm operand reaches when an expansion in it is empty, if that is /, a top-level path or home."""
+    parts = EXPANSION.split(word)
+    tokens = EXPANSION.findall(word)
+    if not tokens:
+        return None
+    combos = [("", False)]
+    for literal, token in zip(parts, tokens + [None]):
+        combos = [(c + literal, e) for c, e in combos]
+        if token is not None:
+            combos = [(c + v, e or v == "") for c, e in combos for v in expansion_values(token, cmd)][:64]
+    for path, emptied in combos:
+        path = HOME + path[1:] if path == "~" or path.startswith("~/") else path
+        if not emptied or not path.startswith("/"):
+            continue
+        names = os.path.normpath(path).split("/")
+        while len(names) > 1 and GLOB.search(names[-1]):  # `/t/*` removes what /t holds
+            names.pop()
+        reached = "/".join(names) or "/"
+        if reached.count("/") <= 1 or reached == HOME:
+            return path
+    return None
+
+
+def rule_empty_var_rm(cmd):
+    """rm or rmdir whose target an empty variable or command substitution turns into /, a top-level path or the home directory."""
+    if cmd.prog not in ("rm", "rmdir"):
+        return None
+    operands, options = [], True
+    for a in cmd.argv[1:]:
+        if options and a == "--":
+            options = False
+        elif not (options and a.startswith("-") and a != "-"):
+            operands.append(a)
+    for word in operands:
+        reached = widened_target(word, cmd)
+        if reached:
+            return ("empty-var-rm", f"{cmd.prog} of {word}",
+                    f"`{' '.join([cmd.prog, *cmd.argv[1:]])[:120]}` builds its target from a value that can be empty, and then it removes {reached}. Claude Code "
+                    "holds a call like this at a menu only a person can answer. " + RM_FIX, None)
+    return None
 
 
 def rule_host_blast(cmd):
