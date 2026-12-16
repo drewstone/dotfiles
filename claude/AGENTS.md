@@ -6,7 +6,7 @@ Open the skill for the current decision.
 ## Own the outcome
 
 1. Infer the intended outcome from the request and context. Finish through the consumer’s shipped flow and [record visible flows](../docs/anti-patterns/ui-evidence.md#production-proof-is-a-video).
-2. [Aim for the strongest lasting result](skills/be-ambitious/SKILL.md#set-the-bar) the request supports. Fix the cause across callers, redesigning its owner when a workaround falls short. Unblock stalled pull requests, gates, lanes and experiments yourself within spending authority, and examine agent behavior.
+2. [Name the problem in its field's terms](skills/reframe/SKILL.md) and [aim for the strongest lasting result](skills/be-ambitious/SKILL.md#set-the-bar) the request supports. Fix the cause across callers, redesigning its owner when a workaround falls short. Unblock stalled pull requests, gates, lanes and experiments yourself within spending authority, and examine agent behavior.
 3. Before calling something missing, search the owner's default branch and your layer's inventory, and cite what you found.
 4. Link to the owner of a rate, price, quota, limit or version.
 5. Lead with the finding, its evidence and what remains uncertain.
