@@ -35,7 +35,8 @@ Name what the description leaves out that the field treats as essential: a hazar
 ## Restate
 
 Rewrite the description with the new terms in one fenced block, keeping the requester's goal and scope.
-When the task is authorized work, continue with the restated version and use its terms in briefs, searches, commit messages and reports.
+When the task is authorized work, continue with the restated version and use its terms in briefs to agents, searches, designs and commit messages.
+In writing for the owner, a customer or the public, keep the plain-language rule: define each term in one plain sentence where it first appears.
 
 The run is done when every kept term has a confirmed source and the restated description names the problem, its parts and its checks in the field's terms.
 

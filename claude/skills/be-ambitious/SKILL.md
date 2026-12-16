@@ -38,9 +38,7 @@ State the scope of each result, including unexpected findings and what remains o
 
 ## Rewrite a prompt
 
-When asked for the rewrite itself, write it in one fenced block in the requester's voice: the goal, the five lines (or the research question and the team's latitude), the source material, the authority and the outside check with its pass line.
-The rewrite asks the team to prototype any choice an experiment can settle and to recommend from what it observed, and leaves product and preference choices to the requester.
-Stop after the rewrite when only that was asked for; when the task is authorized work, carry out the rewritten version.
+[/sharpen](../sharpen/SKILL.md) owns prompt and brief rewrites; it carries the five lines for a measured target, or the research question and the team's latitude for open research.
 
 ## Log the run
 
