@@ -1,13 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 
 // The ratchets and census use throwaway Git repos and a private fixture prefix linked to the maintained compiler.
-// No dependency installation occurs; missing-parser cases still use their own isolated HOME and NODE_PATH.
+// The compiler is the repository's devDependency (npm ci); missing-parser cases still use their own isolated HOME and NODE_PATH.
 const hooks = resolve("git/hooks");
 const census = resolve("git/census/census");
 const scratch = mkdtempSync(join(tmpdir(), "census-test-"));
@@ -17,8 +17,10 @@ const env = { ...process.env, NODE_PATH: join(scratch, "ts/node_modules"), XDG_C
 after(() => rmSync(scratch, { recursive: true, force: true }));
 before(() => {
   const require = createRequire(import.meta.url);
-  const compiler = require.resolve("typescript/package.json", { paths: [join(homedir(), ".local/share/dotfiles-node")] });
-  assert.equal(typeof require(dirname(compiler)).createSourceFile, "function", "git/install.sh must provide the TypeScript compiler API");
+  // The repository's own TypeScript (devDependencies, pinned to git/install.sh's 5.6.3 for fn-ratchet), so the suite reads no
+  // host install: a Sandbox gate has no ~/.local/share/dotfiles-node (dotfiles#146, 16 Dec).
+  const compiler = require.resolve("typescript/package.json");
+  assert.equal(typeof require(dirname(compiler)).createSourceFile, "function", "npm ci must provide the TypeScript compiler API");
   mkdirSync(join(scratch, "ts/node_modules"), { recursive: true });
   symlinkSync(dirname(compiler), join(scratch, "ts/node_modules/typescript"), "dir");
 });

@@ -16,6 +16,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
+// The tmux on PATH (a Sandbox image's is /nix/profile/bin/tmux; tmux-heal's own default is /usr/bin/tmux). These tests prove
+// what tmux does with tmux-heal, so a host without tmux fails them rather than skipping them.
+const tmuxBin = execFileSync('sh', ['-c', 'command -v tmux || echo /usr/bin/tmux'], { encoding: 'utf8' }).trim()
+
 const healScript = readFileSync(new URL('../tmux/tmux-heal', import.meta.url), 'utf8')
 const installScript = readFileSync(new URL('../tmux/install-heal.sh', import.meta.url), 'utf8')
 const managerProtection = readFileSync(
@@ -217,7 +221,7 @@ test('a replacement server restores saved windows once', (context) => {
     LC_CTYPE: '',
     HOME: testHome,
     PATH: `${testBin}:${process.env.PATH}`,
-    TMUX_BIN: '/usr/bin/tmux',
+    TMUX_BIN: tmuxBin,
     TMUX_CONF: '/dev/null',
     TMUX_SOCKET_PATH: socketPath,
     TMUX_HEAL_STATE_DIR: join(testRoot, 'state'),
@@ -235,12 +239,12 @@ test('a replacement server restores saved windows once', (context) => {
     })
     assert.equal(result.status, 0, result.stderr)
   }
-  const tmux = (...arguments_) => execFileSync('/usr/bin/tmux', ['-S', socketPath, ...arguments_], {
+  const tmux = (...arguments_) => execFileSync(tmuxBin, ['-S', socketPath, ...arguments_], {
     encoding: 'utf8'
   })
 
   context.after(() => {
-    spawnSync('/usr/bin/tmux', ['-S', socketPath, 'kill-server'])
+    spawnSync(tmuxBin, ['-S', socketPath, 'kill-server'])
     rmSync(testRoot, { recursive: true, force: true })
   })
 
@@ -308,7 +312,7 @@ test('a malformed live snapshot falls back to the active resurrect pane', (conte
   writeFileSync(resurrectLast, 'corrupt\n')
 
   context.after(() => {
-    spawnSync('/usr/bin/tmux', ['-S', socketPath, 'kill-server'])
+    spawnSync(tmuxBin, ['-S', socketPath, 'kill-server'])
     rmSync(testRoot, { recursive: true, force: true })
   })
 
@@ -319,7 +323,7 @@ test('a malformed live snapshot falls back to the active resurrect pane', (conte
       ...process.env,
       HOME: testHome,
       PATH: `${testBin}:${process.env.PATH}`,
-      TMUX_BIN: '/usr/bin/tmux',
+      TMUX_BIN: tmuxBin,
       TMUX_CONF: '/dev/null',
       TMUX_SOCKET_PATH: socketPath,
       TMUX_HEAL_STATE_DIR: join(testRoot, 'state'),
@@ -334,7 +338,7 @@ test('a malformed live snapshot falls back to the active resurrect pane', (conte
 
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
   assert.equal(
-    execFileSync('/usr/bin/tmux', ['-S', socketPath, 'display-message', '-p', '-t', 'gamma:0.0', '#{pane_current_path}'], {
+    execFileSync(tmuxBin, ['-S', socketPath, 'display-message', '-p', '-t', 'gamma:0.0', '#{pane_current_path}'], {
       encoding: 'utf8'
     }).trim(),
     activeDirectory
@@ -358,8 +362,8 @@ test('a running server recreates a deleted socket without losing sessions', (con
   mkdirSync(testBin)
   mkdirSync(socketDirectory)
 
-  execFileSync('/usr/bin/tmux', ['-S', socketPath, '-f', '/dev/null', 'new-session', '-d', '-s', 'original'])
-  const serverPid = execFileSync('/usr/bin/tmux', ['-S', socketPath, 'display-message', '-p', '#{pid}'], {
+  execFileSync(tmuxBin, ['-S', socketPath, '-f', '/dev/null', 'new-session', '-d', '-s', 'original'])
+  const serverPid = execFileSync(tmuxBin, ['-S', socketPath, 'display-message', '-p', '#{pid}'], {
     encoding: 'utf8'
   }).trim()
   writeFileSync(pgrepWrapper, `#!/bin/sh\nprintf '%s\\n' '${serverPid}'\n`)
@@ -382,7 +386,7 @@ test('a running server recreates a deleted socket without losing sessions', (con
       ...process.env,
       HOME: testHome,
       PATH: `${testBin}:${process.env.PATH}`,
-      TMUX_BIN: '/usr/bin/tmux',
+      TMUX_BIN: tmuxBin,
       TMUX_CONF: '/dev/null',
       TMUX_SOCKET_PATH: socketPath,
       TMUX_HEAL_STATE_DIR: join(testRoot, 'state'),
@@ -396,7 +400,7 @@ test('a running server recreates a deleted socket without losing sessions', (con
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
   assert.equal(statSync(socketDirectory).mode & 0o777, 0o700)
   assert.deepEqual(
-    execFileSync('/usr/bin/tmux', ['-S', socketPath, 'list-sessions', '-F', '#{session_name}'], {
+    execFileSync(tmuxBin, ['-S', socketPath, 'list-sessions', '-F', '#{session_name}'], {
       encoding: 'utf8'
     }).trim().split('\n'),
     ['original']
@@ -420,15 +424,15 @@ test('a stale socket is replaced when only an unrelated server remains', (contex
   mkdirSync(testBin)
   mkdirSync(join(testRoot, 'target'))
   mkdirSync(join(testRoot, 'unrelated'))
-  execFileSync('/usr/bin/tmux', ['-S', targetSocket, '-f', '/dev/null', 'new-session', '-d', '-s', 'doomed'])
-  execFileSync('/usr/bin/tmux', ['-S', unrelatedSocket, '-f', '/dev/null', 'new-session', '-d', '-s', 'unrelated'])
+  execFileSync(tmuxBin, ['-S', targetSocket, '-f', '/dev/null', 'new-session', '-d', '-s', 'doomed'])
+  execFileSync(tmuxBin, ['-S', unrelatedSocket, '-f', '/dev/null', 'new-session', '-d', '-s', 'unrelated'])
   const targetPid = Number(execFileSync(
-    '/usr/bin/tmux',
+    tmuxBin,
     ['-S', targetSocket, 'display-message', '-p', '#{pid}'],
     { encoding: 'utf8' }
   ).trim())
   const unrelatedPid = execFileSync(
-    '/usr/bin/tmux',
+    tmuxBin,
     ['-S', unrelatedSocket, 'display-message', '-p', '#{pid}'],
     { encoding: 'utf8' }
   ).trim()
@@ -436,8 +440,8 @@ test('a stale socket is replaced when only an unrelated server remains', (contex
   chmodSync(pgrepWrapper, 0o755)
 
   context.after(() => {
-    spawnSync('/usr/bin/tmux', ['-S', targetSocket, 'kill-server'])
-    spawnSync('/usr/bin/tmux', ['-S', unrelatedSocket, 'kill-server'])
+    spawnSync(tmuxBin, ['-S', targetSocket, 'kill-server'])
+    spawnSync(tmuxBin, ['-S', unrelatedSocket, 'kill-server'])
     rmSync(testRoot, { recursive: true, force: true })
   })
 
@@ -454,7 +458,7 @@ test('a stale socket is replaced when only an unrelated server remains', (contex
       ...process.env,
       HOME: testHome,
       PATH: `${testBin}:${process.env.PATH}`,
-      TMUX_BIN: '/usr/bin/tmux',
+      TMUX_BIN: tmuxBin,
       TMUX_CONF: '/dev/null',
       TMUX_SOCKET_PATH: targetSocket,
       TMUX_HEAL_STATE_DIR: join(testRoot, 'state'),
@@ -466,13 +470,13 @@ test('a stale socket is replaced when only an unrelated server remains', (contex
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
   assert.match(result.stdout, /removing unusable socket/)
   assert.equal(
-    execFileSync('/usr/bin/tmux', ['-S', targetSocket, 'list-sessions', '-F', '#{session_name}'], {
+    execFileSync(tmuxBin, ['-S', targetSocket, 'list-sessions', '-F', '#{session_name}'], {
       encoding: 'utf8'
     }).trim(),
     'recovered'
   )
   assert.equal(
-    execFileSync('/usr/bin/tmux', ['-S', unrelatedSocket, 'list-sessions', '-F', '#{session_name}'], {
+    execFileSync(tmuxBin, ['-S', unrelatedSocket, 'list-sessions', '-F', '#{session_name}'], {
       encoding: 'utf8'
     }).trim(),
     'unrelated'
@@ -500,16 +504,16 @@ test('a partial tmux read preserves the prior index and retries resurrect', (con
   mkdirSync(join(testRoot, 'socket'))
   writeFileSync(
     tmuxWrapper,
-    "#!/bin/sh\nif [ \"${3:-}\" = list-windows ]; then\n  printf 'partial\\t0\\tshell\\t/tmp\\n'\n  exit 1\nfi\nexec /usr/bin/tmux \"$@\"\n"
+    "#!/bin/sh\nif [ \"${3:-}\" = list-windows ]; then\n  printf 'partial\\t0\\tshell\\t/tmp\\n'\n  exit 1\nfi\nexec " + tmuxBin + " \"$@\"\n"
   )
   writeFileSync(saveScript, '#!/bin/sh\nexit 1\n')
   chmodSync(tmuxWrapper, 0o755)
   chmodSync(saveScript, 0o755)
   writeFileSync(liveSnapshot, priorSnapshot)
-  execFileSync('/usr/bin/tmux', ['-S', socketPath, '-f', '/dev/null', 'new-session', '-d', '-s', 'original'])
+  execFileSync(tmuxBin, ['-S', socketPath, '-f', '/dev/null', 'new-session', '-d', '-s', 'original'])
 
   context.after(() => {
-    spawnSync('/usr/bin/tmux', ['-S', socketPath, 'kill-server'])
+    spawnSync(tmuxBin, ['-S', socketPath, 'kill-server'])
     rmSync(testRoot, { recursive: true, force: true })
   })
 
@@ -586,10 +590,10 @@ test('a corrupt symlinked save stamp is replaced without touching its target', (
   writeFileSync(saveScript, '#!/bin/sh\nexit 0\n')
   chmodSync(saveScript, 0o755)
   symlinkSync(victim, saveStamp)
-  execFileSync('/usr/bin/tmux', ['-S', socketPath, '-f', '/dev/null', 'new-session', '-d', '-s', 'original'])
+  execFileSync(tmuxBin, ['-S', socketPath, '-f', '/dev/null', 'new-session', '-d', '-s', 'original'])
 
   context.after(() => {
-    spawnSync('/usr/bin/tmux', ['-S', socketPath, 'kill-server'])
+    spawnSync(tmuxBin, ['-S', socketPath, 'kill-server'])
     rmSync(testRoot, { recursive: true, force: true })
   })
 
@@ -599,7 +603,7 @@ test('a corrupt symlinked save stamp is replaced without touching its target', (
     env: {
       ...process.env,
       HOME: testHome,
-      TMUX_BIN: '/usr/bin/tmux',
+      TMUX_BIN: tmuxBin,
       TMUX_CONF: '/dev/null',
       TMUX_SOCKET_PATH: socketPath,
       TMUX_HEAL_STATE_DIR: stateDirectory,

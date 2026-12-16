@@ -1,3 +1,4 @@
+// gate: runs no docker: its docker commands are strings the process guard must refuse, never run
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
