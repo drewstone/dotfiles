@@ -84,6 +84,7 @@ Reproduce defects through the affected user or consumer path.
 For performance work, use [speed evidence](../anti-patterns/speed.md).
 For test selection or retirement, use the [test-value policy](../../claude/skills/simplify/SKILL.md#retire-low-value-tests).
 Protect shared state; establish minimal execution and capture before expensive verification.
+A test that maps a canonical remote URL to a local repository with `insteadOf` runs its git with `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`: any `url.*.pushInsteadOf` in the host's config beats the fixture's own `insteadOf` for pushes, and sends the fixture's push to the real remote.
 
 Record starting state, actions, outcome, persistence, revision, target, failures, and missing coverage.
 Distinguish local, published, installed, and served evidence.
