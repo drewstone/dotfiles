@@ -1,6 +1,6 @@
 ---
 name: writing-for-agents
-description: Write or edit documents agents read, such as skills, AGENTS.md, CLAUDE.md, and the docs they point to, so agents act on them reliably.
+description: Write or edit documents agents read (skills, AGENTS.md, CLAUDE.md and the docs they link) so agents act on them reliably.
 ---
 
 # Writing for agents

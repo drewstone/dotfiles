@@ -1,6 +1,6 @@
 ---
 name: simplify
-description: Delete dead code, duplicated logic, low-value tests, obsolete tooling, and unnecessary abstractions; simplify what remains while preserving required behavior.
+description: Delete dead code, duplicated logic, low-value tests, obsolete tooling and needless abstractions, preserving required behavior.
 ---
 
 # Simplify

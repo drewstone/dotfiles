@@ -1,6 +1,6 @@
 ---
 name: drive-app
-description: Write or refresh a repository's project skill that launches, health-checks, drives and tears down its real app the way a user does; use when a repo has no scripted way to prove UI, CLI or service behavior, or its driver has drifted from the app.
+description: Write or refresh a repo's skill that launches and drives its real app like a user; use when none exists or it has drifted.
 ---
 
 # Drive app

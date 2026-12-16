@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Design or deepen modules and seams, and keep the domain language in CONTEXT.md and ADRs; use when shaping an interface or naming domain concepts.
+description: Design or deepen modules and seams and keep domain language in CONTEXT.md and ADRs, when shaping an interface or naming concepts.
 ---
 
 # Codebase design

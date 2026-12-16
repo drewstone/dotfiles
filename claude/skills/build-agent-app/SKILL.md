@@ -1,6 +1,6 @@
 ---
 name: build-agent-app
-description: Build or migrate agent products with maintained app modules and integration connectors, proven through a full user flow.
+description: Build or migrate agent products on maintained app modules and connectors, proven through a full user flow.
 ---
 
 # Build Agent App
