@@ -1,6 +1,6 @@
 ---
 name: report
-description: Research a question from primary sources, or answer analytical, product bet, status, fleet or play questions from checked evidence, with uncertainty and a decision.
+description: Research questions, decisions, product bets, status, fleets and plays.
 ---
 
 # Report
@@ -21,6 +21,14 @@ For a product bet's ship, narrow, rebuild or kill decision, read [product bet re
 For open research problems, separate what the source states from gaps you infer, and record for each candidate the decision its solution would change and the check that could reject it, after checking prior art.
 Search preprint and data repositories such as Zenodo as well as arXiv and journals: AI-produced results often appear there first, unrefereed.
 Rank candidates by what the field's leading researchers treat as central in recent work, sourced without the asker's own history; existing tooling and past wins may break ties but never select, and after a win the next pick comes from a different subfield.
+
+## Explain a decision or catch someone up
+
+Derived from [cursor/plugins pstack](https://github.com/cursor/plugins/tree/21fd23b108e61ccfbc99f48a07a3168dbec8e052/harness/pstack/claude-code/skills) why, recall and ketchup (MIT).
+
+For “why did we choose this?”, find the original decision and the alternatives considered at the time. Follow amendments and reversals through to the current behavior. Cite the recorded reason separately from any inference. If the record is silent, say so. Today's implementation can show how a choice works without explaining who made it or why.
+
+For “what changed?”, start at the reader's last known state. Check the handoff against the current shared record and what users can do today. Lead with changes that affect the next decision. Name who owns the next check and when it matters. For each choice still reserved to the reader, give a recommendation and the tradeoff. Omit resolved requests.
 
 ## Questions about active research and fleets
 
