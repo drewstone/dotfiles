@@ -18,13 +18,22 @@ Make the user's idea specific enough for a capable stranger to deliver. Keep the
 
 For a rough execution request without the command, use this technique inline. Surface the brief when the interpretation matters. On a clear, ordinary request, act directly.
 
-## Write the prompt
+## Rewrite the prompt
 
-Start with the last live request and incorporate earlier constraints it still depends on. Recover relevant artifacts from the conversation and project. When two readings imply different work, use the distinction in [/reframe](../reframe/SKILL.md) once. Ask only for a missing choice that actually blocks the work. State a reversible assumption when that suffices.
+Take the task that follows `/sharpen`, the brief you are about to send, or the latest request in the conversation.
+Keep earlier constraints that still apply. When two readings imply different work, use the distinction in [/reframe](../reframe/SKILL.md) once. Ask only for a missing choice that actually blocks the work. State a reversible assumption when that suffices.
 
-Write one copyable block in the requester's voice. Lead with what someone should be able to do at the end. Include the concrete inputs, where to find them, a telling example or counterexample, what must survive, the freedom to redesign and the limits on actions and resources. Say how the consumer can tell success from a convincing failure. Distinguish supplied facts, assumptions and targets. Never invent access, a benchmark, a deadline or a preference to fill a field.
+Use the questions that would improve the result. Work the answers into the prompt without a separate questionnaire.
 
-Bring the insight a specialist would contribute. What can be removed? What could falsify the proposed mechanism? Which raw material, method or reference changes the design? For measured work, carry over [the comparison](../be-ambitious/SKILL.md#set-the-bar). For creative work, use concrete subject, audience, choices of form, references and specific reasons the user accepted or rejected earlier attempts. Preserve room for a stronger solution.
+1. What a top practitioner would do here that the prompt does not ask for.
+2. The rawest material they would start from, in place of what has already been digested.
+3. The specific methods and tools they would use.
+4. What, other than the author or the agent, would show the result is right, with its pass line.
+
+Write the rewritten prompt in one fenced block in the requester's voice.
+Lead with what someone should be able to do at the end. Include the concrete inputs, where to find them, a telling example or counterexample, what must survive, the freedom to redesign and the limits on actions and resources. Distinguish supplied facts, assumptions and targets. Never invent access, a benchmark, a deadline or a preference to fill a field.
+
+For measured work, carry over [the comparison](../be-ambitious/SKILL.md#set-the-bar). For creative work, use concrete subject, audience, choices of form, references and specific reasons the user accepted or rejected earlier attempts. For a design decision, ask what work could disappear and what would falsify the proposed mechanism. Leave room for a stronger solution.
 
 ## Run the same brief
 

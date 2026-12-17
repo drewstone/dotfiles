@@ -16,6 +16,7 @@ Try `/sharpen run My imports disappear when I close the tab. Make them survive r
 | A prompt you can edit or paste elsewhere | `/sharpen draft …` |
 | Help choosing what matters before execution | `/sharpen with me …` |
 | A better question or the term that changes the design | `/reframe …` |
+| A sourced vocabulary and a restated problem | `/reframe terms …` |
 | A lead to brief authorized agents, integrate and deliver | `/sharpen delegate …` |
 | One design built through its real callers | `/pursue …` |
 | A decision about where effort belongs | `/pursue priorities …` |
