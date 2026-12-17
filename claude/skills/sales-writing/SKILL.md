@@ -1,6 +1,6 @@
 ---
 name: sales-writing
-description: Turn a buying decision into a sales offer, landing page or campaign test. Check buyer evidence, the claim and how to tell if the offer worked.
+description: Draft offers and test campaigns.
 ---
 
 # Sales writing

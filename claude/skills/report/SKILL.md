@@ -1,6 +1,6 @@
 ---
 name: report
-description: Research a question, explain a past decision, review a product bet or report what changed in a project, fleet or play from checked evidence.
+description: Research questions, decisions, product bets, status, fleets and plays.
 ---
 
 # Report

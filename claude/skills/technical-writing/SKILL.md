@@ -1,6 +1,6 @@
 ---
 name: technical-writing
-description: Write or review developer guides, API introductions and quickstarts so a newcomer can choose the feature and verify a first result.
+description: Write developer guides and quickstarts.
 ---
 
 # Technical writing
