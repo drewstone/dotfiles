@@ -182,7 +182,7 @@ An optimizer climbs whatever it is pointed at, so it needs ground truth and fres
 
 **Never stop climbing.**
 - **Plateau breaker:** a hill flat for three measurements changes mechanism, not effort. Return to `evolve`'s mechanism step, and the search ledger's landscape lens drafts a new direction.
-- **Ratchet:** a hill that reaches its target gets a new one for the next move: the best exemplar known anywhere, or twice the old target. The run that reached it settles; it does not keep spending.
+- **Ratchet.** Settle the run when it reaches its target. Record a stronger candidate goal separately. Start it only with its own scope and budget.
 - **Climb the climber:** the climb is itself a hill (hills improved per week, predictions passed), and agent-eval's meta-search lens tunes it.
 
 ## Be the best practitioner, then beat them

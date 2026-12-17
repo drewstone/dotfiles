@@ -1,64 +1,37 @@
 ---
 name: evolve
-description: Improve a measured target against the strongest comparable result. Diagnose the limiting constraint, test mechanisms at equal resources and keep what wins.
+description: Improve a measured outcome by testing changes against a matched baseline.
 ---
 
 # Evolve
 
-Excellent improvement work names the result to beat, finds the constraint that actually limits the number, changes the mechanism behind it, and keeps only what an outside check confirms.
-When the target needs an architecture change, a rewrite or several mechanisms at once, build them; the size of the change follows the gap, not the request's wording.
+Improve the customer outcome. Keep required behavior, authority, budget and resource limits fixed. Correct a misleading metric before optimizing it.
 
-## 1. Set the bar
+## Choose what to change
 
-Before reading local state or running anything, [set the bar](../be-ambitious/SKILL.md#set-the-bar): the best result anyone has reached on this task class with its source (the leader of the nearest public benchmark or leaderboard, a paper's reported number, a rival system's published result), our number on the real path, a target that beats it or the measured limit that stops it, and the check that decides.
-An internal test set still has an outside bar: the nearest public benchmark's best result, with how its cases differ from ours; an oracle ceiling, a human-agreement ceiling or our own last number is our limit, never the bar.
-Search for that result first; without search, write the strongest result you already know with its source, marked to verify, because a promise to look it up later leaves the target unset.
-A target at our own last number is not a target.
+Resume the current decision. Reuse the target, rejected approaches and baseline when the workload, timer, relevant code and resources still match. If the next move is clear, build it. Otherwise obtain the observation that would change the choice.
 
-## 2. Establish the comparison
+Before assigning optimization work, make the proposed step free on a real trace. Recompute the path through parallel work and joins. Work outside the timer saves zero inside it. For reliability, identify the failures the change could prevent. If the best case cannot justify the work, change the design. If you have no trace, use the cheapest bound that can discriminate or capture one representative path. Do this before spending on optimization, without blocking an unrelated repair.
 
-1. Read `.agent/current.json`, `.agent/progress.md`, recent `.agent/experiments.jsonl`, `.agent/hypotheses/`, `.agent/pursuits/` and the hill's rows in [the climb](../../../docs/processes/climb.md) ledger; resume active work and keep rejected approaches.
-2. Record the outcome, completion criteria, regression limits and, in `metricClaims`, how each metric relates to the outcome; fix an unsupported, saturated or diverged metric before optimizing it.
-3. Run the existing measurement on the real execution path for a comparable baseline ([comparison design](references/STATS.md) for noisy measurements or several candidates).
+An architecture change can be the right first experiment. Ask what would make the expensive work unnecessary across callers. Borrow an outside method when it could change the design. For a performance claim, use the [strongest comparable result](../be-ambitious/SKILL.md#set-the-bar), a matched baseline and an independent test. Carry forward a sourced answer. Mark unverified references and limits explicitly.
 
-## 3. Find the limiting constraint
+## Build and decide
 
-Measure the actual path before naming the cause (`/diagnose` when the breakdown is unknown), and sort what limits the number into physical or information limits with evidence, required security, integrity and product behavior, choices an authorized decision could change, and historical choices or untested assumptions.
-An implementation limit is not a fundamental bound.
-Read [constraint-changing options](references/constraint-options.md) when the target needs a different formulation, dependency, execution model or metric; change a metric only when it fails to represent the outcome.
+Implement a complete reversible example through a real caller before committing broad resources. Use a failure or counterexample that distinguishes the proposed mechanism from the current one. Resolve risks to access, data, payments, concurrency and recovery in proportion to the change.
 
-## 4. Choose the mechanism
+Keep the [comparison and regression criteria](references/STATS.md) fixed. Confirm that required checks reached the changed artifact. Retain failed and invalid attempts and protect hidden evaluation cases. For [production claims](references/live-system-hills.md), verify the served identity and affected customer operation through the authorized release path.
 
-Research by mechanism, not by our project's vocabulary: methods sections, reference implementations, benchmarks and rival systems; finding no accessible research is not proof that none exists.
-For a paper, post, repository or technique that may change the decision, read [outside claims](references/outside-claims.md) and give it `ADOPT`, `ADAPT`, `REJECT` or `DEFER`.
+Choose KEEP, ITERATE, ABANDON or REGRESSION from the effect, uncertainty, cost and regressions. Change approach when evidence rejects it. If two attempts failed on the same premise, challenge that premise before trying again. For a failed gate, diagnose and fix the cause. Retry unchanged inputs once only for a demonstrated flake and record the follow-up. For experiments, rerun unchanged work only to resolve recorded uncertainty under the comparison plan.
 
-For each candidate record the mechanism, evidence, expected effect in real units, cost, risk and the observation that would refute it ([candidate comparison](references/candidate-comparison.md) when order is unclear).
-Deleting work and reusing an existing solution are candidates beside new mechanisms, not a gate in front of them; never invent alternatives, probabilities or multipliers to fill a table.
-When every candidate is an answer any practitioner would give, read [orthogonal moves](../be-ambitious/references/orthogonal-moves.md).
-When choosing between expensive candidates, consider the strongest contrary evidence and which assumption limits the result.
-Write `.agent/hypotheses/<date>-<slug>.md` with each candidate's number to beat, deciding test, resource limits, acceptance criteria, permitted regressions and stopping condition.
-
-## 5. Run the experiment
-
-- **Scoped change.** Isolate independent experiments, test coupled changes together, and confirm the required checks exercised the changed artifact; for a deployed experiment, verify the live revision and routing before reading scores.
-- **Architecture change.** Build the complete behavior with its dependencies, remove the paths it makes obsolete after checking their callers, review trust boundaries, payments, creation and deletion, external interfaces, concurrency and recovery in proportion to risk, and record it in `.agent/pursuits/<date>-<slug>.md`.
-- **Independent variants.** Give each proposer the goal, traces, baseline and rejected mechanisms in an isolated workspace, require a causal architectural change, compare at equal measured resources (proposer and coordination work included), and promote through one owner ([variant state](references/variant-state.md)).
-- **Organization comparison.** Follow [the architecture comparison protocol](references/arena.md) after `/eval-engineering`'s pre-spend check.
-- **Production speed or infrastructure.** Run the loop in production ([live-system hills](references/live-system-hills.md)).
-
-Preserve failed and invalid attempts; never tune on hidden decision cases or move thresholds after seeing results.
-
-## 6. Decide
-
-Apply the recorded comparison rule, useful-effect requirement and regression limits, and record `KEEP`, `ITERATE`, `ABANDON` or `REGRESSION` with uncertainty and deployment limits; retaining a candidate and proving it fits the deployment are separate claims.
-Change approach when evidence rejects it; rerun unchanged work only to resolve recorded uncertainty.
-A hill flat for three measurements changes mechanism, not effort: return to step 4. When two attempts that shared one premise failed the same check, run [/diagnose](../diagnose/SKILL.md)'s premise test before step 4.
-The run ends when the outside check shows the target met, or at an explicit limit, a cancellation, or an evidenced dead end that explains the miss; a met target gets the next one ([ratchet](../../../docs/processes/climb.md#the-engine-what-makes-the-climb-run-without-us)).
+Continue while a viable approach remains within scope. Stop when the requested outcome is demonstrated, a limit or cancellation intervenes, or evidence rules out the remaining approaches. Treat a further goal as a separate decision. Preserve other writers' changes.
 
 ## Preserve and report
 
-After each decision update `.agent/current.json` and `.agent/progress.md`, append `.agent/experiments.jsonl` ([schema](schema.md)) and the climb ledger row (`layer`, `hill`, a `prediction` block, the `result`), and refresh `.agent/scorecard.json`; read [durable unattended runs](references/unattended-runs.md) before handing control to a runner.
-Report the bar, before and after against it, coverage, uncertainty, regressions, resource use and decision evidence, with projections labeled apart from measurements.
+Record each decision once in the project's [experiment history](schema.md). Use its prediction, result, revision, cost and limits to update existing status, scorecard and [shared ledger](../../../docs/processes/climb.md#the-ledger) views. Preserve [resume state](references/unattended-runs.md) for long operations.
+
+For structural work use [/pursue](../pursue/SKILL.md). Test coupled changes together. Use [/multi-pursue](../multi-pursue/SKILL.md) when separate designs justify parallel work. Compare [independent variants](references/variant-state.md) at equal resources, including coordination costs. For [architecture comparisons](references/arena.md), retain the `/eval-engineering` pre-spend check. Use the guides to [constraints](references/constraint-options.md), [candidate tradeoffs](references/candidate-comparison.md) and [outside evidence](references/outside-claims.md) when those questions matter.
+
+Report the outcome, baseline, denominator, uncertainty, regressions and limits. Label projected gains separately from measurements.
 
 ## Log the run
 
@@ -66,12 +39,3 @@ Report the bar, before and after against it, coverage, uncertainty, regressions,
 skill-run-log /evolve --target "<outcome and experiment scope>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --detail <KEEP|ITERATE|ABANDON|REGRESSION|ADOPT|ADAPT|REJECT|DEFER> \
   --prediction "<number to beat>" --metric "<metric>" --unit <unit> --before <baseline> --after <result> --source <experiment id> --next /<next-skill-or-stop>
 ```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A result is null, surprising or suspect, or the limiting cause is unmeasured | `/diagnose` | raw observations, exact command and baseline |
-| The check that decides does not exist, or changed scoring invalidates calibration | `/eval-engineering` | the pass and fail lines, changed path and fixtures |
-| Independent tracks must be built and integrated together rather than compared | `/orchestrate` | track scopes, shared comparison and limits |
-| A proven change is ready for release | `/release` | tested revision, decision evidence and release target |

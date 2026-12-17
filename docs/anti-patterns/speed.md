@@ -1,12 +1,12 @@
 # Speed evidence
 
 What user path is slow, what dominates its cost, and which change could remove that cost?
-Measure the real path before choosing an optimization.
+Use an existing real trace first. Recompute the critical path as if the proposed step were free. If the maximum gain cannot affect the decision, change approach before commissioning a benchmark.
 Record the workload, revision, environment, warm/cold state, sample count, timings, and relevant resource or call counters.
 Choose a target and stop condition tied to the user outcome; stop when gains fall within noise or complexity outweighs value.
 
 Compare before and after under equivalent conditions, without competing benchmark work.
-Run each side at least five times in alternating order (A, B, A, B) so warmup, caches and drift favor neither, and report the median and range.
+When a controlled timing comparison is necessary for a performance claim, run each side at least five times in alternating order (A, B, A, B) so warmup, caches and drift favor neither, and report the median and range. A bound used to reject a candidate does not require a new experiment.
 Run both sides as production runs them (release build, production flags, caches as warm or cold as production sees them); a side on defaults compares configurations, not implementations.
 Call a claimed difference inconclusive when you cannot name the limiter from a profile taken during a run (derived in part from cursor/plugins pstack benchmark-checklist, MIT).
 Preserve outputs and user behavior; disclose changes to the measurement itself.

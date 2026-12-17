@@ -34,13 +34,13 @@ Keep revisions in experiment evidence when needed to reproduce a result; avoid r
 ## Ambition and boundaries
 
 A skill names the outcome it serves. For a measured improvement, [set the bar](be-ambitious/SKILL.md#set-the-bar). For open research, state the question and the decisions a team owns.
-A checking skill (verify, simplify, critical-audit, converge) routes to `/be-ambitious` when the checked work only matches what already existed.
+Revisit the design when a check reveals an unmet goal. Stop when the requested behavior holds and required evidence is in hand.
 The task is the outcome and the whole class of defect behind it ([AGENTS.md](../AGENTS.md) rule 1); write a limit as the authority it protects (spending, production changes, another owner's work, an approval the owner reserves), never as "within scope".
 Choose parallel work from dependencies, risk, and available resources rather than a fixed number of workers.
 Keep meaningful security and data-integrity constraints explicit.
 A concrete failure needs a concrete check; an anecdote does not establish a universal threshold.
 
-Complete the current skill before following a peer skill.
+A skill may call a specific technique inline. Reuse the result and finish the current task before considering optional follow-up work.
 Put peer recommendations in one final `## Then consider` section after the run log, with conditions based on the completed work.
 A guard whose purpose is to validate a prerequisite may run before the guarded action.
 Use `skills` to discover installed capabilities; do not maintain another full inventory.
