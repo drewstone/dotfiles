@@ -39,7 +39,7 @@ For measured work, carry over [the comparison](../be-ambitious/SKILL.md#set-the-
 
 In run mode, take the first consequential action now and carry the work through the requested result. The prompt is a working agreement. A correction supersedes the affected part. Reuse everything still valid. Report the result and gaps against that agreement.
 
-For authorized agents, sharpen once. Give each owner a self-contained [brief](../../../docs/processes/agent-work.md#brief-template) with the relevant source material, scope, interfaces, authority, safety requirements, resources and evidence due. Keep sensitive material out of prompts that leave its boundary. Reuse active owners. Keep the dependent decisions, integration and proof yourself. If delegation is unavailable, say so and do the authorized work locally unless the user required a separate agent. Never imply a handoff occurred without a real dispatch.
+For authorized agents, sharpen once. Give each owner a self-contained [brief](../../../docs/processes/agent-work.md#brief-template) with the relevant source material, scope, interfaces, authority, safety requirements, resources and evidence due. Keep sensitive material out of prompts that leave its boundary. Keep the dependent decisions, integration and proof yourself. If delegation is unavailable, say so and do the authorized work locally unless the user required a separate agent. Never imply a handoff occurred without a real dispatch.
 
 See [worked prompts](references/examples.md) for a complete execution brief, an independent assignment and a draft-only request.
 
