@@ -1,0 +1,13 @@
+# Choose priorities
+
+Derived in part from DannyMac180/skills be-superintelligent (MIT).
+
+Use this for resource allocation, product bets and start, continue or stop decisions. Choose the smallest scope that answers the question. Use a full portfolio view for a portfolio request.
+
+1. **Recover the decisions.** Use current dated reports, status, asks and earlier decisions for the programs and work you will rank. Distinguish work in progress, delivered work waiting for a decision and abandoned work. Explain what changed before reopening a parked idea.
+2. **Locate the loss.** For a business funnel, include visits, sign-ups, activation, payment, retention, revenue and product success where relevant. Show counts in and out, window, denominator, source and exclusions including internal accounts. Account for visits even if a tool starts at sign-up. Reconcile conflicting sources and mark unknowns. Distinguish installs from people.
+3. **Compare leverage with effort.** Map owners and their share of effort to the outcomes they can move. Compare recoverable loss with current investment. A large drop alone says little about the cause. Compare product, distribution and other explanations. What would a capable new entrant do differently?
+4. **Unblock work.** Surface genuine reserved decisions, time waiting since completion and impact. Resolve routine dependencies yourself. Recommend the best choice with cost and reversibility when authority is missing. Include no ceremonial request for approval.
+5. **Find a judge.** Identify independent evidence for each bet, such as paid use, a public benchmark, a referee or a maintainer decision. Treat an internal opinion as a hypothesis. If evidence is unavailable, decide whether collecting it is worthwhile.
+6. **Decide.** Rank the calls by plausible outcome change per unit of effort, evidence strength and time to learn. Make uncertainty explicit. For each start or continuation give the owner, baseline, target, first useful result, budget and decision date or stopping condition. Size these to the bet. Stop unsupported work within authority, recording what would reopen it. Honor owner-set goals and reserved decisions on spend, price, external messages and public claims. For a disputed product decision use the [product bet review](../../report/references/product-bet.md).
+7. **Learn.** Score due predictions against observations, including misses and unmeasurable results. Record testable predictions in the existing ledger with metric, unit, comparison, value, source and date. Report calibration with its denominator. Carry out authorized decisions and give the ranked recommendation where the request ends at advice.

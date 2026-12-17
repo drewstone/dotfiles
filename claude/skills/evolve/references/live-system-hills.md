@@ -1,8 +1,9 @@
 # Live-system hills
 
-Read this when the hill is a production system's speed or infrastructure: the loop runs in production.
+Use this for production speed or infrastructure claims. Scope the comparison to the authorized experiment, workload, cells and resources.
 
-- Ship each kept change through the deploy path as soon as it builds, without waiting on CI. The deploy's own preflight, smoke and rollback are the gate, and the time from merge to served counts toward the hill.
-- After every served deploy, run the full measurement matrix on the served revision: every cell, not a sample. Read each value against its number to beat.
-- A measurement run that produces no records counts as a failure, never a success. Fix its cause before the next change.
-- Every report carries the full matrix since the previous report: one column per run, its served revision, and every metric. A day without a served measurement is a defect to fix.
+- Ship through the product's release path with its checks, rollout protections and recovery procedure. Include merge-to-served time when it is part of the target.
+- One owner records the served revision and required customer journey in each target cell. Reuse those results across teams. Keep one completion signal while a release is in flight.
+- Run the full comparison matrix for an authorized result that requires it. An unrelated deploy is no reason to launch another benchmark. Preserve all required release, safety and monitoring checks.
+- An empty measurement is a failed observation. Repair it before relying on it. Independent design and isolated implementation can continue.
+- Link the shared results, including failures and missing cells. Report what changed the decision.

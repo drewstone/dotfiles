@@ -16,12 +16,12 @@ Brief the complete set of goals and expect it finished in one go: the worker des
 
 For research, share the question in its field's terms, the available evidence, the team’s authority and its resource bounds. Name controls when the team is responsible for a comparison. Teams can change direction, recruit help, or build an instrument as evidence warrants.
 
-Use this template for an engineering delivery. Include its safety block when the change crosses one of the boundaries named below.
+Use the [/sharpen](../../claude/skills/sharpen/SKILL.md) brief directly. Give each team its own outcome, shared interface and the context it would lose in a fresh chat. The template is a guide. Omit irrelevant fields, carry over all binding constraints and include the full safety block whenever a boundary below applies. The lead resolves overlaps and owns delivery.
 
 ```text
 Outcome:  <the user-visible result, in the requester's words>
-Terms:    <the field's name for the problem and the terms of art that change what gets built (/reframe)>
-Metric:   <name>: baseline <value, source, date> → target <value>
+Context:  <evidence and prior decisions that affect the design, with links>
+Metric:   <when measured, baseline and source → target, with the behavior to preserve>
 Scope:    <repo and worktree>; files you own: <...>; out of scope: <...>
 Constraints, all binding:
   [ ] no force-push, no `gh pr merge --admin`, no `--no-verify`, no change to Git identity
@@ -35,15 +35,9 @@ Safety, required when the change can delete data, send bytes off a box, or chang
   Do not undo:  <earlier decisions this change must not reverse, each with its link>
   Red first:    <each failure the change must prevent, as a test the worker shows failing before the fix>
   Review:       opens with `hold` and a comment naming the review and its owner; an independent adversarial review passes before `hold` comes off
-Time box: <UTC end>; read `date -u` before each long step and never compare times from memory; at the box, save state and report partial
+Time box: <if set, UTC end, save state and report partial at the limit>
 Done when: <observable condition>, proven by <command and output, URL, receipt or SHA>
-Report back:
-  status:      done | partial | blocked
-  outcome:     <metric before → after, with source and date>
-  evidence:    <commands with exit codes, SHAs, PR URLs, receipts>
-  changed:     <files and PRs>
-  constraints: <each box above: kept, or what broke and when>
-  open:        <what remains and each gap found on the way: its issue, owner, fix state and next check>
+Report back: <result and evidence, changed artifacts, any broken constraint, open risks and owner>
 ```
 
 ## Choose the checkout
@@ -68,7 +62,7 @@ Write a multi-line commit or PR message to a file and pass it with `git commit -
 One accountable owner carries each coherent PR and all its outcomes through review, merge, release, and requested consumer proof.
 The author sends a PR's required review ask itself the moment the PR is ready, naming its URL and head sha; nobody forwards it later.
 When ready PRs wait on one owner decision, send one ask naming every waiting PR and the single question as soon as the first is ready: never one ask per PR, never after waiting for a batch (one decision held 7 PRs for 22 hours, 157 PR-hours, on 2026-11-14).
-After a push, read available comments, reviews, and inline threads; fix actual findings without waiting for optional automation.
+Read available comments, reviews and inline threads on push. Before merge, answer each finding with a fix or evidence that it does not apply. Read late audits on merged changes and fix forward. A silent optional reviewer causes no delay.
 Separate change defects, unrelated defects, and infrastructure failures; repair the first and track the others with their owners.
 For a blocked requirement, record its owner, next action, and completion check in the existing task record.
 Deleting a live path requires independent review and one live proof.
@@ -79,7 +73,8 @@ Before claiming completion, check GitHub state and `git rev-list --count HEAD --
 
 ## Establish evidence
 
-Inspect the installed path and maintained sources before changing an existing environment or relying on changing APIs.
+Use the existing evidence until the relevant artifact, inputs, environment or claim changes. Inspect the installed path and maintained sources when changing an environment or relying on changing APIs.
+A local index can be sparse or stale. Before claiming absence, run `git fetch` and `git grep` on the owner's `origin/<default>`, search the layer inventory and cite the results.
 Retain exact revisions and update affected documentation rather than copying version catalogs.
 Reproduce defects through the affected user or consumer path.
 For performance work, use [speed evidence](../anti-patterns/speed.md).
@@ -112,6 +107,7 @@ Default security and data integrity to fail-closed.
 
 ## Protect the host
 
+For unattended monitoring, use a script with an explicit stop condition. After each exit before that condition, verify the script is re-armed and report any gap in coverage. Reserve agent time for decisions and independent work.
 Start unattended chains, watchers, measurements and mirrors through `unattended --name <lane> -- <command>`: CPUWeight 20 and nice 10 under interactive sessions and gates, and at most 12 per host (`UNATTENDED_MAX`). A watcher that only polls and sleeps adds `--watch` and counts against its own limit of 48 (`UNATTENDED_WATCH_MAX`), so idle watchers never queue a build, test or measurement; a watcher that builds, tests or moves data stays a job. Stopping a user service that started it, or sending SIGTERM to the wrapper, stops the command's scope too; a terminal or `setsid` start stays detached. I/O heavy jobs also carry their own limits (`rsync --bwlimit`, restic `--limit-upload`), because the hosts' disk schedulers ignore `ionice`.
 Keep scratch, logs, and evidence outside repository checkouts, in `~/.local/state/agent-work/<repo>/` (`skill-run-log --dir`), the session scratch directory, or /tmp.
 A checkout holds only files its next pull request commits; a main checkout stays clean and on its default branch.

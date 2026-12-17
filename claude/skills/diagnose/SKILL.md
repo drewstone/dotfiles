@@ -1,23 +1,22 @@
 ---
 name: diagnose
-description: Find the cause of a broken, flaky or slow code path, live latency or reliability problem, or suspect result; reproduce with a red loop, measure the real path, rank fixes.
+description: Find the cause of a failure, flake, slow path or suspect measurement.
 ---
 
 # Diagnose
 
-Excellent diagnosis reproduces the exact symptom on the real path, measures where every millisecond or failure goes, and names a cause a discriminating check confirmed, so the fix removes the whole class rather than one instance.
-For a slow or unreliable path, [set the bar](../be-ambitious/SKILL.md#set-the-bar) before fixing: the best known latency or failure rate for this kind of path with its source, ours, and the target the fix must reach.
+Reproduce the reported failure at the affected boundary or use a matching failure record. Follow the evidence to the earliest cause shared by affected callers. For performance work, reuse the [comparison target](../be-ambitious/SKILL.md#set-the-bar) and bound the possible gain before spending.
 
 ## Debug a bug or regression
 
 Derived from mattpocock/skills diagnosing-bugs (MIT).
 
-1. **Loop**: name one command you have already run that drives the real code path and goes red on the user's exact symptom (a failing test at the reaching seam, a script against a fixture, a replayed request, a fuzz loop, `git bisect run`, an old-versus-new differential), fast and deterministic; raise a flaky bug's rate with repetition and stress. With no loop possible, name the access or instrumentation that would make one.
-2. **Minimize**: cut inputs, callers, configuration and steps one at a time while it stays red.
-3. **Hypothesize**: rank three to five falsifiable causes, each with the change that would make the bug disappear. When two fixes that share one premise have failed the same check, the premise is the first hypothesis: write it in one sentence and run the observation that would come out differently if it were false, reading how the failures are distributed as well as how large they are, before writing another fix that assumes it. The premise can sit in the instrument, the environment or the reward as easily as in the code.
-4. **Instrument**: change one variable per probe. Prefer a debugger; tag temporary logs with a unique prefix such as `[DEBUG-a4f2]`. For performance, measure a baseline and bisect before changing code.
-5. **Fix**: turn the minimal repro into a failing integration test at a seam that exercises the real pattern, fix the cause in the code that owns it and in every caller and path that shares it (a guard, retry, clamp, default or swallowed error is a fix only when the state it handles is legitimate; when the state should never exist, fix what produced it), watch the test pass, and rerun the original loop. No correct seam is itself a finding.
-6. **Clean up**: remove tagged logs and prototypes; state the cause in the commit or PR. When the deciding fact took a deep dig, add the cheap always-on signal (a counter, a log line, a check in CI) that would have shown it at first look.
+1. **Loop**. Use a failing test, fixture, replay, bisect or differential that reaches the actual defect. Reuse a reliable reproducer. If no safe loop exists, name the missing signal and work from the available failure record.
+2. **Minimize**. Reduce the case when that would isolate the cause or make the test reliable.
+3. **Hypothesize**. Start with the explanation that best fits the failure and the observation that would rule it out. When causes compete, use the cheapest check that separates them. If two fixes sharing a premise failed the same check, test that premise in the code, instrument, environment or reward before relying on it again.
+4. **Instrument**. Change one variable per probe. Prefer a debugger and tag temporary logs. Use a baseline or bisect when it distinguishes the cause.
+5. **Fix**. Use or add a failing integration case at the boundary that exposes the defect. Fix the earliest shared cause and its affected callers. Guard a legitimate state. For an invalid state, repair what produced it. Confirm the original failure is gone. Reuse the same run if it already proves this.
+6. **Clean up**. Remove temporary logs and prototypes. State the cause in the change record. Keep a cheap diagnostic signal when it will shorten future incidents.
 
 The premise, guard and signal tests are derived from cursor/plugins pstack principle-attack-the-premise and principle-fix-root-causes (MIT).
 
@@ -25,9 +24,9 @@ Redact secrets in every command and output you show.
 
 ## Measure a slow or unreliable live path
 
-1. Follow one request from its user-visible start to finish through every material stage, correlating records by request or run identity and separating queueing, active work, external waits and retries.
-2. Measure the whole path from its real caller as well as the stages, labeling environment, observation point, warm or cold state, concurrency, sample count and command.
-3. Reconcile the stages with total elapsed time (never sum concurrent work or stage percentiles as sequential time), then name the dominant cost or failure source with its share of the whole and each candidate fix's maximum gain.
+1. Start with a representative trace from the affected caller. Reuse a matching failure or timing record. Identify the timer, request, material stages and overlap.
+2. Bound the gain before assigning work. On a single trace, give the candidate step zero cost and recompute the critical path, including joins and overlap. A step outside the measured interval saves zero there. For failures, count the affected outcomes this mechanism could recover. If the best case cannot justify the work, choose a different mechanism. Never add concurrent work or combine stage percentiles as sequential times.
+3. Measure remaining segments when they could change the design or support the claim. Separate queueing, active work, external waits and retries. For comparisons record environment, observation point, warm or cold state, concurrency, sample count and command.
 
 A local result supports a local claim until the real environment confirms it, and an unobserved segment is a gap, never charged to the nearest visible stage.
 When the only test procedure needs unrepeatable shared edits, build a reversible test path on isolated resources first.
@@ -52,7 +51,7 @@ When fixes are authorized, correct the earliest shared cause across every path i
 
 Verdicts: `ROOT_CAUSE_CONFIRMED` (a discriminating check supports the cause for the stated scope), `PARTIAL` (name what remains open), `INSUFFICIENT_DATA` (name the missing evidence and the check that resolves it).
 Distinguish product, agent, execution, comparison design, measurement and service failures from a valid result; a null estimate alone does not prove an effect is absent.
-Report every outcome class's count with zeros and unknowns, causes with case IDs, the breakdown against the bar, rerun commands and verification; a single run that needs a durable record goes to `.agent/autopsies/YYYY-MM-DD-<run-slug>.md`.
+For a batch investigation, include counts with zeros and unknowns, cause groups with case IDs, the relevant comparison and reproduction. For a single repair, the cause, change and confirming evidence suffice. Use an existing task record or `.agent/autopsies/YYYY-MM-DD-<run-slug>.md` when a durable autopsy is needed.
 
 ## Log the run
 

@@ -33,7 +33,7 @@ For “what changed?”, start at the reader's last known state. Check the hando
 ## Questions about active research and fleets
 
 A registration establishes intent, a process establishes activity, a useful artifact establishes output, and an independent check establishes only the claim it tested.
-Keep those apart, recommend the action with the largest effect on the outcome with the cheapest check that could refute it, and continue actions the task already authorizes.
+Before saying a run is on track, compare outcomes with the target, including passing checks, measured scores and whether workers complete turns. Commits and tags alone show activity. Recommend the action with the largest effect and continue authorized work.
 Read [active research and fleets](references/fleet-review.md) for what to inspect, recurring fleet reviews and broad research audits.
 
 ## Report a play
@@ -42,7 +42,9 @@ For a play, one press of start with several agents working one problem, start fr
 
 ## State what the evidence supports
 
-Match the format to the reader’s decision. A surprising conjecture can be explained with its motivating observation, a proposed mechanism and the evidence that could distinguish it from alternatives. A comparative result needs the baseline, actual resources, selection and exclusions. Show a table or chart when it communicates the evidence better.
+For an unexpected scientific result, explain what you observed, which explanation the observation supports and what remains uncertain. Use a chart when it reveals a pattern the reader would otherwise miss, such as two clusters hidden by a mean. Give the evidence that could distinguish rival mechanisms.
+
+For a comparison, show the baseline, actual resources, selection and exclusions.
 
 A project tracking a measured improvement can use [the climb](../../../docs/processes/climb.md). For a commissioned quantitative operator review, the [review standard](references/operator-review.md), [brief kit](references/brief-kit.md) and `brief-judge` are available. Use the judge when its assessment will inform a decision about the report.
 

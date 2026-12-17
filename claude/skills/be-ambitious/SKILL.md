@@ -1,58 +1,46 @@
 ---
 name: be-ambitious
-description: Set the bar for a research question or engineering target: best known result, our number, target, mechanism and outside check. Use for /be-ambitious, "raise the bar", "10x this" or "move 37".
+description: Raise the bar for a design, engineering target or research question.
 ---
 
 # Be ambitious
 
-Excellent work starts from the best result anyone has reached and aims past it; ordinary work starts from the request and stops when its checks pass.
 Derived in part from DannyMac180/skills be-delusional, be-superintelligent and move-37 (MIT).
 
 ## Set the bar
 
-Start with the problem the requester wants solved, from the rawest material: the dataset, the logs and code, the served endpoint. Read the strongest related work and inspect its actual method, evidence and limitations; a result in another field can suggest the approach the local literature misses.
+Start with the problem the requester wants solved. What becomes possible if you solve it well? Which assumption makes the current approach expensive or fragile? Design the strongest answer you can defend. Use the brief and existing results. Read the original method or borrow from another field when it could change the design.
 
-Name the problem the way its field does before writing the lines below: the field, the problem's established name and the few terms of art that change what gets built, each checked against a source that uses it that way. Search, brief and report in those terms. When the description could name several problems, or the terms are unknown, run [/reframe](../reframe/SKILL.md) first.
+An architecture change can be the right first experiment. A faster retry loop still loses a job when its worker dies. Giving the job a durable identity and a safe way to resume changes what failure means to the caller. Build the smallest complete example that exposes the difference, then finish across the affected callers. When all options share the same assumption, try an [orthogonal move](references/orthogonal-moves.md).
 
-For an engineering or performance target, write five lines before the first change, each concrete or a named unknown with the step that resolves it:
+For a repair, the failing operation and the behavior the customer needs can set the bar. For open research, say what the answer would change. A new representation, a test between rival explanations or an instrument may be the first useful result. Keep a reusable instrument with its conditions of use. Invest in a shared implementation when future teams need it. Preserve the result that changed the inquiry and where the team went next.
 
-1. **Best known result.** The strongest result anywhere for this class of task, with its source: a paper, public benchmark, rival product or the best row in the [climb ledger](../../../docs/processes/climb.md#the-ledger). "None found in <where you searched>" is an answer; an invented one is not.
-2. **Our number.** Today's measured value with unit, denominator and source; when it is unmeasured, measuring it is the first step.
-3. **Target.** A number that beats line 1, or the measured limit that stops it and the best target that remains. Push the same axis by an order of magnitude (speed, deletion, coverage, proof) rather than adding scope. Pair it with the invariant it may not break, and name the honest floor: the evidence that would show the true ceiling if the full target is out of reach.
-4. **Mechanism.** The change of kind an expert would choose: a different algorithm, architecture, data source, formulation or tool. More effort on the current mechanism is a fallback. When every candidate is an answer anyone would give, read [orthogonal moves](references/orthogonal-moves.md).
-5. **Outside check.** What, other than the author, shows the result (a benchmark, held-out set, reproduction, known answer, measurement or real-user behavior), with its pass and fail lines.
-
-For open research, explain what would change if the question were answered. A team may need a new representation, a test between rival explanations or an instrument before anyone can measure progress, so the team chooses how to investigate: lines 1 and 5 still apply, and lines 2 to 4 may be its first result. Preserve the result that changed the inquiry and where the team went next.
+For a measured improvement, relate the goal to our baseline and the strongest comparable result with its source. Choose a mechanism capable of closing the gap and say what independent observation would show a win or a regression. Match resources and denominators. Identify unknowns and material differences. Get missing measurements when they affect the choice or support a claim. A sketch or a reversible experiment can supply them.
 
 ## Go further
 
-Size the work to the outcome. On the ladder, 2x is the same work faster, 5x is parallel streams, 10x is different things and 100x is different questions.
-When the target needs more than the request named (a new module, a rewrite, a second mechanism, a fix in another repository we own), build it in the same task at whatever size it takes.
-Spending, production changes, another owner's work and the approvals the owner reserves stay where they are: ambition changes what you build, never who approves it.
+Size the change to the outcome, including another owned module or repository when necessary. Honor the user's boundaries on scope, spending, production and approvals. A larger design grants no extra authority.
 
 ## Finish against the bar
 
-The work finishes when the outside check shows the target met, or when the miss is explained with evidence: what was tried, the measured gap and the cause that limits it.
-Passing checks are necessary, not sufficient. A met target gets its next one.
-State the scope of each result, including unexpected findings and what remains open.
+Deliver the usable artifact or discovery. State the reach of the result, the unexpected findings and what remains uncertain. Support a claimed gain against the named comparison. If the goal remains unmet, give the limiting evidence and what can still be done within the mandate. A fresh goal needs its own decision.
 
 ## Rewrite a prompt
 
-[/sharpen](../sharpen/SKILL.md) owns prompt and brief rewrites; it carries the five lines for a measured target, or the research question and the team's latitude for open research.
+Use [/sharpen](../sharpen/SKILL.md) for a prompt or team brief. Keep the requester's voice and the design freedom the problem deserves.
 
 ## Log the run
 
 ```bash
-skill-run-log /be-ambitious --target "<task>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --prediction "<line 3>" --metric "<line 2 metric>" --unit <unit> --before <line 2 value> --next /<next-skill-or-stop>
+skill-run-log /be-ambitious --target "<question or outcome>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
 ```
 
-Open research with no number yet leaves out `--prediction`, `--metric`, `--unit` and `--before`.
+For a measured target include the known prediction, metric, unit and baseline as described in [the run log](../_common.md#run-log).
 
 ## Then consider
 
 | Condition | Next skill | What to pass |
 |---|---|---|
-| The target is a measured quantity to climb | `/evolve` | the five lines |
-| Line 1 needs research from primary sources | `/report` | the field and where you searched |
-| Line 5 does not exist yet and must be built | `/eval-engineering` | its pass and fail lines |
-| The question is which target the team should work on at all | `/pursue` | the candidates and the outcome they should move |
+| A structural change can meet the goal | `/pursue` | the outcome and the assumption to remove |
+| A measured gap remains | `/evolve` | the comparable result, constraints and evidence |
+| The decision depends on an instrument | `/eval-engineering` | the claims it must distinguish |

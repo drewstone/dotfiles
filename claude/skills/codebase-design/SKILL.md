@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Design or deepen modules and seams and keep domain language in CONTEXT.md and ADRs, when shaping an interface or naming concepts.
+description: Design deeper modules, interfaces and seams. Record domain language and ADRs.
 ---
 
 # Codebase design
@@ -12,7 +12,7 @@ When the right seam means moving code across packages or repositories we own, or
 
 ## Set the bar
 
-Before sketching, [set the bar](../be-ambitious/SKILL.md#set-the-bar): the best interface for this concept in a library practitioners respect, with its source; our measured cost today (implementations of the concept, callers that change together, defects traced to the split); the target; and the check (callers migrated, implementations deleted) that will show it.
+Sketch the interface from a real caller and the failure or complexity it should remove. If another system has solved the hard part, borrow its design. For a measured redesign, reuse the [target and evidence](../be-ambitious/SKILL.md#set-the-bar) when judging alternatives.
 
 ## Vocabulary
 
@@ -43,7 +43,7 @@ Test across each kind of dependency with real behavior, never a mock ([AGENTS.md
 
 When tests move to the deepened interface, delete the old tests of the shallow parts.
 
-To compare interface options, sketch three or four genuinely different ones (minimal entry points, maximum flexibility, the common caller made trivial, ports and adapters) and recommend one on depth, locality and seam placement against the bar.
+Compare designs that put responsibility in different places. Choose on depth, locality and the cost to the caller. Where a real tradeoff remains, implement the smallest reversible example that would decide it.
 
 ## Keep the domain language
 
