@@ -1,6 +1,7 @@
 # Shared agent defaults
 
 Resolve symlinks first. The private layer names tools, hosts and identities by rule number.
+When opening a skill, read its companion at `${DOTFILES_PRIVATE:-$HOME/.local/share/dotfiles-private}/docs/skills/<skill>.md` if present.
 Open the skill for the decision at hand. Use [/sharpen](skills/sharpen/SKILL.md) to turn rough goals into executable briefs and [/governor](skills/governor/SKILL.md) to break a stall.
 
 ## Own the outcome
