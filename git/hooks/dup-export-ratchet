@@ -4,15 +4,15 @@
 The census classification owns source, export and conventional-name populations.
 An export moved or edited in place is allowed; only a new duplicate is refused.
 """
+from runpy import run_path
 import os
 import re
 import subprocess
 import sys
 
 sys.dont_write_bytecode = True  # the installed checkout stays clean
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "census"))
-import classify  # noqa: E402  the census owns the classification, so this hook and the census count alike
-
+census = run_path(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "census", "census"))
+classify = census["C"]
 SOURCE, SKIP, CONVENTION = classify.SOURCE, classify.SKIP, classify.CONVENTION
 # A diff line adds or removes an export when it is the declaration with its +/- prefix.
 DECL = re.compile("^[+-]" + classify.DECLARATION.pattern[1:])
@@ -20,6 +20,30 @@ DECL = re.compile("^[+-]" + classify.DECLARATION.pattern[1:])
 
 def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True)
+
+
+def declarations(ref, paths):
+    if not paths:
+        return {}
+    blobs = census["read_blobs"](".", ref, sorted(paths))
+    return {path: set(classify.declared_exports(blob.decode(errors="replace"))) for path, blob in blobs.items()}
+
+
+def matches(names):
+    # Bound the size of each regex and send patterns over stdin so even
+    # a generated change cannot exceed the argument size limit.
+    names = sorted(names)
+    patterns = []
+    for i in range(0, len(names), 64):
+        group = "|".join(map(re.escape, names[i:i + 64]))
+        patterns.append(rf"^export (default )?(declare )?(async )?(abstract )?(function\*?|class|interface|type|const|let|enum) ({group})([^A-Za-z0-9_$]|$)")
+    result = subprocess.run(
+        ["git", "grep", "--cached", "-z", "-l", "-E", "-f", "-", "--", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs", "*.mts", "*.cts"],
+        input="\n".join(patterns) + "\n", capture_output=True, text=True,
+    )
+    if result.returncode not in (0, 1):
+        raise SystemExit("dup-export-ratchet: index search failed: " + result.stderr.strip())
+    return {path for path in result.stdout.split("\0") if path and not SKIP.search(path)}
 
 
 def main():
@@ -41,40 +65,34 @@ def main():
     # A declaration this commit only edits in place (it removes and re-adds the same name in the same file)
     # is not new; the ratchet refuses only duplicates the commit creates.
     added = {n: {p for p in ps if (p, n) not in removed} for n, ps in added.items()}
-    # A merge brings in what the other branch already declares; only a declaration neither parent holds in
-    # that file is one this commit creates. Without this, every conflicted merge of develop is refused for
-    # duplicates other authors already landed.
-    if git("rev-parse", "-q", "--verify", "MERGE_HEAD").returncode == 0:
-        theirs = {}
+    candidates = set().union(*added.values())
+    if not candidates:
+        return 0
+    # MERGE_HEAD can lack a newly created file. Never treat a read error
+    # on a file it does hold as permission to add a duplicate.
+    inherited = {}
+    if census["optional_ref"](".", "MERGE_HEAD"):
+        tree = census["tree_entries"](".", "MERGE_HEAD")
+        inherited = declarations("MERGE_HEAD", {p for p in candidates if tree.get(p) == "blob"})
+    staged = declarations("", candidates)
+    fresh = {}
+    for name, paths in added.items():
+        paths = {p for p in paths if name in staged[p] and name not in inherited.get(p, ())}
+        if paths:
+            fresh[name] = paths
+    if not fresh:
+        return 0
 
-        def declared_in_merge_head(path, name):
-            if path not in theirs:
-                shown = git("show", f"MERGE_HEAD:{path}")
-                theirs[path] = shown.stdout if shown.returncode == 0 else ""
-            return re.search(
-                rf"^export (default )?(declare )?(async )?(abstract )?(function\*?|class|interface|type|const|let|enum) {re.escape(name)}([^A-Za-z0-9_$]|$)",
-                theirs[path],
-                re.M,
-            )
-
-        added = {n: {p for p in ps if not declared_in_merge_head(p, n)} for n, ps in added.items()}
-    # A line inside a template literal is text a generator emits, not a declaration; census reads it the same way.
-    staged = {}
-
-    def declares(rev, path, name):
-        if (rev, path) not in staged:
-            shown = git("show", f"{rev}:{path}")
-            staged[rev, path] = set(classify.declared_exports(shown.stdout)) if shown.returncode == 0 else set()
-        return name in staged[rev, path]
-
-    added = {n: {p for p in ps if declares("", p, n)} for n, ps in added.items()}
-    added = {n: ps for n, ps in added.items() if ps}
+    # One index search. Only the staged source parser can tell a declaration
+    # from a generator's template, and it reads each candidate once.
+    staged.update(declarations("", matches(fresh) - candidates))
+    owners = {name: set() for name in fresh}
+    for path, names in staged.items():
+        for name in names & fresh.keys():
+            owners[name].add(path)
     clashes = []
-    for name, paths in sorted(added.items()):
-        # POSIX ERE (git grep -E) has no \b on every platform, so the name ends at a non-identifier character.
-        pattern = rf"^export (default )?(declare )?(async )?(abstract )?(function\*?|class|interface|type|const|let|enum) {re.escape(name)}([^A-Za-z0-9_$]|$)"
-        hits = git("grep", "--cached", "-l", "-E", pattern, "--", "*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs", "*.mts", "*.cts").stdout.split()
-        others = sorted(h for h in hits if h not in paths and not SKIP.search(h) and declares("", h, name))
+    for name, paths in sorted(fresh.items()):
+        others = sorted(owners[name] - paths)
         if others or len(paths) > 1:
             clashes.append((name, sorted(paths), others or ["another file in this commit"]))
     if not clashes:

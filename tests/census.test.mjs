@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -432,4 +432,35 @@ test("deleting malformed historical Python cannot block a valid change or exempt
   const malformed = check();
   assert.notEqual(malformed.status, 0);
   assert.match(malformed.stderr, /python functions refused:/);
+});
+
+test("one staged export search and bounded blob reads across a large change", () => {
+  const { dir, git } = repo({
+    "src/prior owner.ts": "export const candidate129 = 1\nexport const $money = 2\n",
+    "src/longer.ts": "export const candidate128more = 3\n",
+    "src/generator.ts": "const output = `\nexport const candidate127 = 42\n`;\n",
+  });
+  const stage = { "src/cost.ts": "export const $money = 5\n" };
+  for (let i = 0; i < 130; ++i) stage[`src/n${i}.ts`] = `export const candidate${i} = ${i}\n`;
+  write(dir, stage);
+  git("add", "-A");
+  // Neither edit below is in the index.
+  write(dir, { "src/prior owner.ts": "", "src/n129.ts": "" });
+  const trace = join(scratch, "batch-git.jsonl");
+  const check = (file) => spawnSync(join(hooks, file), [], {
+    cwd: dir, encoding: "utf8", env: { ...env, GIT_TRACE2_EVENT: trace },
+  });
+  const delta = check("loc-ratchet");
+  assert.equal(delta.status, 0, delta.stderr);
+  assert.match(delta.stderr, /production lines/);
+  const result = check("dup-export-ratchet");
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /candidate129: new in src\/n129.ts; already exported by src\/prior owner.ts/);
+  assert.match(result.stderr, /\$money: new in src\/cost.ts/);
+  assert.doesNotMatch(result.stderr, /candidate12[78]:/);
+  const calls = readFileSync(trace, "utf8").trim().split("\n").map(JSON.parse)
+    .filter((event) => event.event === "cmd_name").map((event) => event.name);
+  assert.equal(calls.filter((name) => name === "grep").length, 1);
+  assert.ok(calls.filter((name) => name === "cat-file").length <= 4);
+  assert.ok(calls.filter((name) => name === "check-attr").length <= 2);
 });
