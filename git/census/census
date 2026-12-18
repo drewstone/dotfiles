@@ -13,6 +13,7 @@ Exit 0: measured, or every floor held. Exit 1: a floor rose. Exit 2: measurement
 """
 import collections
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -61,25 +62,38 @@ def production_delta(checkout, base, head, merge=None, paths=None):
         (mine, big, wide, _), (theirs, past, broad, _) = [production_delta(checkout, p, head, paths=paths) for p in (base, merge)]
         return (min(mine - production_delta(checkout, fork, merge, paths=paths)[0], theirs - production_delta(checkout, fork, base, paths=paths)[0]),
                 [o for o in big if o[0] in {p for p, _, _ in past}], [w for w in wide if w in broad], collections.Counter())
-    blob = lambda ref, name, mode: production(checkout, ref, read_blobs(checkout, ref, [name])
-                                              if mode not in ("000000", "160000") and C.candidate(name) else {}).get(name)
-    parts = iter(git(checkout, "diff", "--raw", "-z", "-M", "--diff-filter=ACDMRT", base, head).decode().split("\0")[:-1])
+    changes = changed_files(checkout, base, head, paths)
     growth, oversized, long, keys = 0, [], [], collections.Counter()
+    # Keep large changes bounded. cat-file and check-attr accept a whole batch.
+    while batch := list(itertools.islice(changes, 128)):
+        before_files = production_files(checkout, base, (old for old, _ in batch))
+        after_files = production_files(checkout, head, (new for _, new in batch))
+        for (old_path, _), (path, _) in batch:
+            old, new = before_files.get(old_path), after_files.get(path)
+            (before, after), sizes = [C.code(p, b or b"") for p, b in ((old_path, old), (path, new))], [b and C.line_count(b) for b in (old, new)]
+            growth += C.tokens(after) - C.tokens(before)
+            keys.update(C.normalized(after, trivial=True))
+            keys.subtract(C.normalized(before, trivial=True))
+            if new and sizes[1] > max(C.FILE_LIMIT, sizes[0] or 0):
+                oversized.append((path, sizes[0], sizes[1]))
+            long += [(path, *found) for found in C.long_lines(old, new or b"")]
+    return growth / C.TOKENS_PER_LINE, oversized, long, keys
+
+
+def production_files(checkout, ref, entries):
+    names = [name for name, mode in entries if mode not in ("000000", "160000") and C.candidate(name)]
+    return production(checkout, ref, read_blobs(checkout, ref, names)) if names else {}
+
+
+def changed_files(checkout, base, head, paths):
+    parts = iter(git(checkout, "diff", "--raw", "-z", "-M", "--diff-filter=ACDMRT", base, head).decode().split("\0")[:-1])
     for entry in parts:
         old_mode, new_mode, _, _, status = entry.removeprefix(":").split()
         old_path = next(parts)
         path = next(parts) if status[0] in "RC" else old_path
         if paths is not None and not {old_path, path} & paths:
             continue
-        old, new = blob(base, old_path, "000000" if status[0] == "C" else old_mode), blob(head, path, new_mode)
-        (before, after), sizes = [C.code(p, b or b"") for p, b in ((old_path, old), (path, new))], [b and C.line_count(b) for b in (old, new)]
-        growth += C.tokens(after) - C.tokens(before)
-        keys.update(C.normalized(after, trivial=True))
-        keys.subtract(C.normalized(before, trivial=True))
-        if new and sizes[1] > max(C.FILE_LIMIT, sizes[0] or 0):
-            oversized.append((path, sizes[0], sizes[1]))
-        long += [(path, *found) for found in C.long_lines(old, new or b"")]
-    return growth / C.TOKENS_PER_LINE, oversized, long, keys
+        yield (old_path, "000000" if status[0] == "C" else old_mode), (path, new_mode)
 
 
 def tree_of(checkout, rev):
