@@ -6,6 +6,8 @@ or canvas at its declared height, else 260 px; a table at 30 px a row. A chart o
 least three shapes, a <canvas>, or an empty element whose id or class names a chart or plot (a script draws it). A page
 the report skill's brief kit renders (<script id="brief" type="application/json">) is measured from its spec, block by
 block. The page-author stamp, <head>, <script> and <style> count as nothing.
+A page names its job (the report skill's references/page-jobs.md) with <meta name="page-job" content="<job>">. The
+chart floor holds for a status or measure page and for a page that names no job; every page keeps the prose ceiling.
 """
 import json
 import math
@@ -18,6 +20,9 @@ CHART_MIN = 0.25  # a page with numbers gives charts at least a quarter of it
 NUMBERS_FOR_CHARTS = 10  # numeric tokens that make a page a page with numbers
 SMALL_PX = 400  # a page shorter than this is a note, not a page, and is never refused
 EXEMPT = re.compile(r'<meta\s+name="page-prose"\s+content="([^"]+)"', re.I)
+JOB = re.compile(r'<meta\s+name="page-job"\s+content="([^"]+)"', re.I)
+JOBS = ("status", "pick", "decide", "explain", "verify", "show", "research", "measure")
+CHART_JOBS = {"status", "measure"}  # the jobs a chart serves; a pick, design review or explanation owes no chart floor
 
 SKIP = {"script", "style", "head", "title", "noscript", "template"}
 SHAPES = {"rect", "path", "line", "circle", "polyline", "polygon", "ellipse"}
@@ -228,16 +233,22 @@ def verdict(html_text):
     if r["prose"] > PROSE_MAX:
         short.append(f"{round(r['prose'] * 100)}% prose, over the {round(PROSE_MAX * 100)}% limit")
     gallery = r["share"]["images"] >= 0.5  # screenshots or slides under review carry their own picture
-    if r["numbers"] >= NUMBERS_FOR_CHARTS and r["share"]["charts"] < CHART_MIN and not gallery:
+    job = (JOB.search(html_text) or [None, ""])[1].strip().lower()
+    charted = job in CHART_JOBS or job not in JOBS  # an unnamed or unknown job keeps the floor
+    if charted and r["numbers"] >= NUMBERS_FOR_CHARTS and r["share"]["charts"] < CHART_MIN and not gallery:
         short.append(f"{round(r['share']['charts'] * 100)}% charts for {r['numbers']} numbers, under the "
                      f"{round(CHART_MIN * 100)}% floor")
     if not short:
         return None
-    return (f"This page measures {line(r)}: {' and '.join(short)}. A page is at most half prose, and a page with numbers "
-            "gives charts at least a quarter of its height. Draw each comparison, series, breakdown, distribution and "
-            "timeline as a chart (the report skill's brief kit: hbars, grouped, stack, waterfall, lines, hist, heatmap, "
-            "timeline, dots; or inline SVG), keep tables for lookups, cut the prose a chart now says, and write it again. "
-            'A page that is prose by nature, such as a letter to send, declares <meta name="page-prose" content="<why>">.')
+    named = f"a {job} page" if job in JOBS else "a page that names no job"
+    return (f"This page measures {line(r)}: {' and '.join(short)}; it is {named}. A page is at most half prose, and a status "
+            "or measure page with numbers, or one that names no job, gives charts at least a quarter of its height. "
+            "Name the job first (the report skill's references/page-jobs.md) as "
+            f'<meta name="page-job" content="{"|".join(JOBS)}">: a pick, show, explain, verify, decide or research page '
+            "takes the form its job needs and owes no chart floor. For a status or measure page, draw each comparison, "
+            "series, breakdown and timeline as a chart (the brief kit's blocks, or inline SVG), keep tables for lookups, "
+            "and cut the prose a chart now says. A page that is prose by nature, such as a letter to send, declares "
+            '<meta name="page-prose" content="<why>">.')
 
 
 if __name__ == "__main__":

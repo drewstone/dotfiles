@@ -46,6 +46,7 @@ For an unexpected scientific result, explain what you observed, which explanatio
 
 For a comparison, show the baseline, actual resources, selection and exclusions.
 
+A page does one of eight jobs for its reader; name the job before the form ([page jobs](references/page-jobs.md)).
 A project tracking a measured improvement can use [the climb](../../../docs/processes/climb.md). For a commissioned quantitative operator review, the [review standard](references/operator-review.md), [brief kit](references/brief-kit.md) and `brief-judge` are available. Use the judge when its assessment will inform a decision about the report.
 
 ## Log the run
