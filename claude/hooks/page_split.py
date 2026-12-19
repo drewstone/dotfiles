@@ -241,7 +241,7 @@ def verdict(html_text):
     if not short:
         return None
     named = f"a {job} page" if job in JOBS else "a page that names no job"
-    return (f"This page ({named}) measures {line(r)}: {' and '.join(short)}. A page is at most half prose, and a status "
+    return (f"This page measures {line(r)}: {' and '.join(short)}; it is {named}. A page is at most half prose, and a status "
             "or measure page with numbers, or one that names no job, gives charts at least a quarter of its height. "
             "Name the job first (the report skill's references/page-jobs.md) as "
             f'<meta name="page-job" content="{"|".join(JOBS)}">: a pick, show, explain, verify, decide or research page '
