@@ -64,6 +64,24 @@ test("passes a short note, a gallery of screenshots, and a page that declares it
   assert.equal(decide(letter).permissionDecision, undefined);
 });
 
+test("holds the chart floor only for status and measure pages and pages that name no job", () => {
+  const rows = Array.from({ length: 30 }, (_, i) => `<tr><td>${i}</td><td>${i * 7} ms</td></tr>`).join("");
+  const body = `${prose(1)}<table>${rows}</table>`;
+  const job = (name) => `<meta name="page-job" content="${name}">`;
+  for (const name of ["pick", "show", "explain", "verify", "decide", "research"]) {
+    assert.equal(decide(page(body, job(name))).permissionDecision, undefined, name);
+  }
+  for (const name of ["status", "Measure", "not-a-job"]) {
+    const d = decide(page(body, job(name)));
+    assert.equal(d.permissionDecision, "deny", name);
+    assert.match(d.permissionDecisionReason, /under the 25% floor/);
+  }
+  assert.match(decide(page(body)).permissionDecisionReason, /names no job/);
+  const told = decide(page(prose(12), job("explain")));
+  assert.equal(told.permissionDecision, "deny", "every job keeps the prose ceiling");
+  assert.match(told.permissionDecisionReason, /over the 50% limit/);
+});
+
 test("leaves files outside the pages directory alone", () => {
   assert.equal(decide(page(prose(12)), join(tmpdir(), "elsewhere.html")).permissionDecision, undefined);
 });

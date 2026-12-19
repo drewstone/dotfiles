@@ -1,12 +1,11 @@
 # Brief kit
 
-Use the kit only in the page cases [AGENTS.md](../../../AGENTS.md) names: the owner asked for a page, someone else will read the work, or the evidence cannot fit a terminal answer. A status or analysis the owner reads alone stays in the terminal.
+The kit serves the `status` and `measure` [page jobs](page-jobs.md); name the job first, and give a pick, a design review or an explanation the form its job needs.
 Write a JSON spec, check it with `viz brief <spec.json> --check`, look once, and build the page with `viz brief <spec.json> -o ~/reviews/<YYYY-MM-DD>-<slug>.html`; give its absolute path and `open` it. Never publish it as a claude.ai artifact.
 A one-fact answer stays a sentence.
 
-A page is at most half prose, and a page with numbers gives charts at least a quarter of its height.
 Draw every comparison, series, breakdown, distribution and timeline as a chart block; keep `table` for values a reader looks up, and cut the prose a chart already says.
-The page hook ([page_split.py](../../../hooks/page_split.py)) measures each page Write, refuses one past either line with its measured split, and stamps the split on every page.
+The page hook ([page_split.py](../../../hooks/page_split.py)) owns the prose ceiling and chart floor, refuses a page Write past either with its measured split, and stamps the split on every page.
 
 Start from [the example spec](../assets/brief-example.json), which uses every block.
 The renderer is [brief-kit.html](../assets/brief-kit.html); extend it there instead of hand-writing charts in a page.
