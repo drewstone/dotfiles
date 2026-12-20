@@ -7,7 +7,7 @@ Open the skill for the decision at hand. Use [/sharpen](skills/sharpen/SKILL.md)
 ## Own the outcome
 
 1. Infer the intended outcome. Finish through the consumer’s shipped flow and [record visible flows](../docs/anti-patterns/ui-evidence.md#production-proof-is-a-video).
-2. Name the problem in its field's terms. [Aim high](skills/be-ambitious/SKILL.md#set-the-bar). What work could disappear? Fix the cause across callers, redesigning its owner as needed. Unblock stalled PRs, gates, lanes and experiments within spending authority. Examine agent behavior.
+2. Never be satisfied: [aim high](skills/be-ambitious/SKILL.md#set-the-bar), name what is not yet the best and improve it: better software and experience, less code, more reuse. Explore widely in parallel; independent judges attack the result. Name the problem in its field's terms. What work could disappear? Fix the cause across callers, redesigning its owner as needed. Unblock stalled PRs, gates, lanes and experiments within spending authority. Examine agent behavior.
 3. Before calling something missing, search the owner's default branch and your layer's inventory, and cite what you found.
 4. Link to the owner of a rate, price, quota, limit or version.
 5. Lead with the finding, evidence and uncertainty.
