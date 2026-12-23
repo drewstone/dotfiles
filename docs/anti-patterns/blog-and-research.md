@@ -58,7 +58,7 @@ A draft is ready when it ties or beats an exemplar of the same kind in a blind p
 - Julia Evans, [Patterns in confusing explanations](https://jvns.ca/blog/confusing-explanations/): especially "introducing too many concepts at a time", "starting out abstract", "unrealistic examples" and "'what' without 'why'".
 - [Google developer documentation style guide highlights](https://developers.google.com/style/highlights) for sentence-level style in tutorials and reference.
 - [Diátaxis](https://diataxis.fr/) to decide whether a piece is a tutorial, a how-to, reference or explanation before drafting.
-- [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) and the [humanizer skill](https://github.com/blader/humanizer) for removing generated-prose tells after the structure is right.
+- [How agents write, think and brainstorm](ai-agent-work.md) for the sentences, after the structure is right.
 - The reader-testing stage of [anthropics/skills doc-coauthoring](https://github.com/anthropics/skills/tree/main/skills/doc-coauthoring): give the draft to a fresh agent with no context and ask what it learned.
 
 ## Blog Anti-Patterns

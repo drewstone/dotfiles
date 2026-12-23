@@ -413,7 +413,7 @@ def ledger_path(project):
 
 
 def ledger_rows(ledger):
-    """The ledger's rows as climb-log reads them (tangle-tools climb-log/climb_ledger.py): the JSON-lines file, then
+    """The ledger's rows as climb-log reads them (climb-log/climb_ledger.py): the JSON-lines file, then
     the per-row files climb-log append writes beside it in a git checkout (.agent/climb/, reports/climb/ledger/),
     in the order their names sort, which is the order they were written."""
     texts = ledger.read_text().splitlines() if ledger.is_file() else []

@@ -11,9 +11,10 @@ Read this when the audit target is a technical document, public page or skill.
    Check `scannedFiles`, `findingCount` and `emittedCount` first: it skips some directories and file types, caps emitted findings, and never establishes factual correctness.
 5. Separate the material scanned from the material read, triage with the patterns below, and run the repository's documentation and link checks after editing.
 
-## Slop patterns
+## What to look for
 
-Adapted from `hardikpandya/stop-slop` and the humanizer skill. Use these as review heuristics, not as a blind rewrite policy.
+Read [How agents write, think and brainstorm](../../../../docs/anti-patterns/ai-agent-work.md) for sentences that are packed too tight, fit any project or claim more than the record shows.
+The patterns below are about the product claims. Some are adapted from `hardikpandya/stop-slop` and the humanizer skill.
 
 ## High severity
 
@@ -25,12 +26,7 @@ Adapted from `hardikpandya/stop-slop` and the humanizer skill. Use these as revi
 
 ## Medium severity
 
-- Throat clearing: "here's what", "here's why", "at its core", "it is worth noting", "let's dive", "the bottom line".
-- Inflated claims: "seamless", "robust", "powerful", "comprehensive", "cutting-edge", "state-of-the-art", "groundbreaking", "revolutionary".
-- Rhetorical reversals: "not just X but Y", "more than just X", "X is not Y, it is Z".
 - False agency: "the data tells us", "the decision emerges", "the system unlocks" when a human, contract, or service performs the action.
-- Abstract nouns: "landscape", "ecosystem", "paradigm", "synergy", "holistic" unless the page literally discusses a protocol ecosystem.
-- Decorative structure: counting headlines, rule-of-three lists, quote-like closers, and em dashes used for drama.
 - Inventory theater: "80 posts published", "50 integrations", "12 primitives", or any raw count that is not itself the buyer or reader decision.
   Replace with the path the reader should take: series, topic, date, task, argument, or product surface.
 - Markdown-as-design: long pages made only of headings, bullets, fenced text blocks, and repeated tables.
@@ -40,9 +36,7 @@ Adapted from `hardikpandya/stop-slop` and the humanizer skill. Use these as revi
 ## Low severity
 
 - Passive voice. Flag only when it hides who operates, signs, slashes, pays, routes, or verifies.
-- Adverbs. Flag only when they soften a claim instead of adding precision.
 - Title case. Most docs sites use title case in nav; do not rewrite headings solely for casing.
-- Repetition. Technical docs often repeat nouns to avoid ambiguity. Prefer repeated names over synonym cycling.
 
 ## Good replacement moves
 

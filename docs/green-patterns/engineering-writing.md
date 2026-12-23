@@ -7,6 +7,7 @@ Keep only material needed to assess that decision; use the repository template w
 ## Pull requests
 
 Lead with the concrete problem and resulting behavior; a small before/after example often suffices.
+Write whole sentences and read the text aloud once, because most agents' pull requests are [packed too tight](../anti-patterns/ai-agent-work.md#the-sentence-is-packed-too-tight).
 Explain consequential design choices, migrations, compatibility, and rollback where relevant.
 Keep the title and description aligned with the final diff.
 Name what disappeared when consolidating code, tests, or tooling.

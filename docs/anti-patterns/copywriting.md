@@ -13,7 +13,7 @@ Do:
 - **Give the number and how it was measured.** "Up to 18 hours of battery life", with the test beside it: "browsing 25 popular websites while connected to Wi-Fi" ([Apple](https://www.apple.com/macbook-air/)). Claude Hopkins, 1923: "Say it gives three and one-third times the light and people realise that you have made tests and comparisons." ([Scientific Advertising](https://draytonbird.com/wp-content/uploads/2012/08/Hopkins_Scientific_Advtg.pdf))
 - **Put the proof on the same screen as the claim**: the benchmark link, the measurement, the customer's own words.
 - **Show an example the reader can run.** A command on the page is a trial with no signup: "Ship from GitHub or our CLI with fly launch." ([Fly.io](https://fly.io/))
-- **Show one scene the reader can picture.** "I was able to renew @letsencrypt certificate on my home NAS while being 8000 kilometers away from it." (a customer on [Tailscale](https://tailscale.com/)) A scene does more than a list of categories.
+- **Show one scene the reader can picture.** "I was able to renew @letsencrypt certificate on my home NAS while being 8000 kilometers away from it." (a customer, quoted on the home page of a private-network product) A scene does more than a list of categories.
 - **Show the product.** "Don't show me fancy illustrations. Show me your product." ([Harry Dry](https://marketingexamples.com/landing-page/guide))
 - **Sell against doing nothing first.** "To win business, the first competitive alternative we need to beat is the status quo." ([April Dunford](https://aprildunford.substack.com/p/positioning-and-competition))
 - **On a page that names a rival, answer its strength in one sentence and go back to selling.** Render concedes and tops it: "Heroku is easy to use compared to AWS, but our customers tell us Render is even easier." ([Render](https://render.com/render-vs-heroku-comparison)) Linear calls the rival's strength an old belief, then lists who switched: "For years, conventional wisdom held that small teams started on Linear for speed while large enterprises needed Jira" ([Linear](https://linear.app/switch)). Then give the switch path: the mapping table and the commands.
@@ -171,58 +171,19 @@ Best:
 
 No CTA, if the page is research or reference.
 
-## No-AI-Slop Patterns
+## House style for sentences
 
-Adapted from [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop) (MIT).
-These are the AI-writing tells to strip from every draft.
-Two modes: **detect** (name the pattern, quote the offending line, suggest the fix — don't guess whether AI wrote it; "detectors guess, named patterns are evidence") and **edit** (make the *minimum effective edit*; leave strong human sentences alone).
+These are preferences for plain reading, and they say nothing about who wrote a text.
+[How agents write, think and brainstorm](ai-agent-work.md) covers the habits that do separate agents' text from people's.
 
-### Patterns to cut (with the fix)
+- Start with the point. Cut openers such as "Here's the thing" and closers such as "In conclusion".
+- Use the plain word, and keep using the same word for the same thing.
+- Name the source instead of writing "experts agree" or "studies show".
+- Leave em dashes out of short copy, and keep them to one or two in a longer piece.
+- When you edit someone else's text, make the smallest edit that works and keep their voice.
 
-- **Binary contrast** — "It's not X, it's Y." State Y directly. ("The question isn't the model, it's the eval" → "The eval matters more than the model.")
-- **Throat-clearing opener** — "Here's the thing," "Let me be clear." Cut it; state the point.
-- **Faux-insight setup** — "What most people get wrong," "The part everyone misses." Drop the flattery, say the thing.
-- **Colon reveal** — noun phrase + colon + dramatic lowercase reveal. Rewrite as a plain sentence; reserve colons for lists/labels.
-- **Superficial analysis** — trailing "-ing" clauses ("highlighting the team's commitment"). Replace with the real consequence.
-- **Importance puffery** — "marks a pivotal moment," "stands as a testament." State the fact.
-- **Weasel attribution** — "experts agree," "studies show." Name the source or cut it.
-- **Fake-strong verbs** — "serves as a centralized hub." Prefer "is"/"has" + a concrete list of what it does.
-- **Synonym cycling** — rotating "the agent / the assistant / the tool." Repeat the right word.
-- **Negative listing** — "Not X. Not Y. A Z." Just say Z.
-- **Dramatic fragmentation** — "That's it. That's the whole thing." Use complete sentences.
-- **Rhetorical setups, fake-profound kickers, summary-recap endings** — "What if I told you," a cute closing metaphor, "In conclusion." Drop them; end on the clearest concrete sentence.
-
-### Words to cut
-
-**Banned outright:** delve, foster, leverage, utilize, facilitate, empower, streamline, robust, cutting-edge, paradigm shift, game changer, "this is huge," "this changes everything," tapestry, realm, beacon, multifaceted, meticulous, intricate, paramount, transformative, elevate, embark, supercharge, harness, ever-evolving.
-
-**Empty adverbs (cut when hollow):** just, literally, honestly, simply, actually, truly, fundamentally, importantly, crucially, inherently, inevitably.
-
-**Empty phrases:** "it's worth noting," "it's important to note," "at the end of the day," "when it comes to," "at its core," "in today's world," "in the age of," "the reality is," "the truth is," "in terms of," "in order to," "going forward," "let's dive in."
-
-### Fundamentals
-
-Lead with the point when setup adds nothing.
-Active voice; never let an object perform a human verb.
-Untangle sentences without flattening cadence.
-Concrete beats abstract: names, numbers, dates, mechanisms.
-Strong verbs ("made a decision" → "decided"; "has the ability to" → "can").
-Minimum effective edit — preserve the writer's real voice; invent nothing.
-Em dashes: none in short copy; one or two in longer drafts only when they beat other punctuation.
-
-### Repository debris is not reader content
-
-Never put these in a public blog body:
-
-- `git show`, `git log`, `git diff`, `sed`, `awk`, `curl`, `npm view`, or similar author-side commands
-- shell pipelines that ask the reader to inspect our repository
-- local file paths
-- bare commit IDs, branch names, worktree names, or internal issue numbers
-- private-repository instructions or notes about how the author verified a claim
-
-Use a named public source link instead.
-Explain the fact the source supports in the sentence before the link.
-The reader needs the conclusion and its evidence, not our investigation transcript.
+The [scanner](../../claude/skills/critical-audit/scripts/scan-docs-slop.mjs) keeps the list of stock words and phrases.
+Some of this is adapted from [petergyang/no-ai-slop](https://github.com/petergyang/no-ai-slop) (MIT).
 
 ## Headlines that wrap
 

@@ -33,4 +33,4 @@ Open the skill for the decision at hand. Use [/sharpen](skills/sharpen/SKILL.md)
 
 ## Read when relevant
 
-[Repository work](../docs/processes/agent-work.md) · [Measured comparisons](../docs/processes/climb.md) · [Public copy](../docs/anti-patterns/copywriting.md)
+[Repository work](../docs/processes/agent-work.md) · [Measurement](../docs/processes/climb.md) · [Writing and ideas](../docs/anti-patterns/ai-agent-work.md)
