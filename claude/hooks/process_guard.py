@@ -1548,6 +1548,11 @@ def main():
         spec.update(__import__("page_author").pre_tool_use(payload) if ".htm" in str(payload.get("tool_input")) else {})
     except Exception:
         pass
+    try:  # one file check a call: the mark exists while a review page holds a note this session was not sent
+        if not payload.get("agent_id") and os.path.exists(os.path.expanduser(f"~/.local/state/page-author/waiting/{payload['session_id']}")):
+            context += filter(None, [__import__("page_feedback").pick_up(payload["session_id"])])
+    except Exception:
+        pass
     if updated:
         spec.update(permissionDecision="allow", permissionDecisionReason="process-guard: ran in the foreground", updatedInput=updated)
         context.insert(0, "process-guard ran this command in the foreground with a 10-minute timeout: subagents never wait "

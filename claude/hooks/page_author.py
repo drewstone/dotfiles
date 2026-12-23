@@ -115,7 +115,7 @@ def stamp(text, page):
     box = ""
     if who["sid"] and listening():
         scores = "".join(f'<button type="button" data-score="{n}" aria-pressed="false">{n}</button>' for n in range(1, 11))
-        config = json.dumps({"url": f"http://127.0.0.1:{PORT}/feedback", "token": mint(who, page)})
+        config = json.dumps({"url": f"http://127.0.0.1:{PORT}/feedback", "token": mint(who, page), "name": who["name"]}).replace("<", "\\u003c")
         box = (f'<div class="pa-row"><textarea id="pa-text" rows="1" maxlength="6000" aria-label="Feedback" placeholder="Feedback to '
                f'{e(who["name"])}"></textarea><button {BOX} type="button">Send</button><span id="pa-status" role="status"></span></div>'
                f'<div class="pa-row" id="pa-rate" role="group" aria-label="Rate this page from 1 to 10"><span>Rate this page</span>'

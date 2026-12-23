@@ -3,7 +3,7 @@
 // as a browser would have loaded it, the second keeps each message. No live session is reached.
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer, connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -25,12 +25,13 @@ async function home({ listener = true, session = true, env = {} } = {}) {
   symlinkSync(HOOKS, join(root, '.claude/hooks'))
   if (existsSync('claude/tools/open')) symlinkSync(resolve('claude/tools/open'), join(root, 'bin/open'))
   executable(join(root, 'system/open'), '#!/bin/sh\nfor a; do case $a in *.html) cp "$a" "$HOME/seen.html";; esac; done\nprintf "%s\\n" "$*" >> "$HOME/opened"\n')
-  executable(join(root, 'system/page-feedback-send'), '#!/bin/sh\n[ -e "$HOME/session-ended" ] && { cat >/dev/null; echo "no live session $1" >&2; exit 1; }\n{ echo "== $1"; cat; echo; } >> "$HOME/sent"\n')
+  // The sender: takes the note, unless a test's $HOME/sender says otherwise.
+  executable(join(root, 'system/page-feedback-send'), '#!/bin/sh\ntake() { m=$(cat); printf "== %s\\n%s\\n" "$1" "$m" >> "$HOME/sent"; }\n[ -e "$HOME/sender" ] && . "$HOME/sender"\ntake "$1"\n')
   if (session) writeFileSync(join(root, `.claude/sessions/${process.pid}.json`), JSON.stringify({ sessionId: SID, name: 'page writer', cwd: join(root, 'work') }))
   writeFileSync(join(root, '.claude/guard-config.json'), JSON.stringify({ page_author: { lane_env: 'LANE_FILE', reach: 'message-lane {lane} "..."' } }))
   const port = await freePort()
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|CODEX|WARP|PAGE_|CHANGE_LEDGER)/.test(k)))
-  const vars = { ...clean, HOME: root, PAGE_FEEDBACK_PORT: String(port), ...(session ? { CLAUDE_PID: String(process.pid) } : {}), ...env,
+  const vars = { ...clean, HOME: root, PAGE_FEEDBACK_PORT: String(port), PAGE_FEEDBACK_UNIT_S: '0.1', ...(session ? { CLAUDE_PID: String(process.pid) } : {}), ...env,
     PATH: `${join(root, 'bin')}:${join(root, 'system')}:${process.env.PATH}` }
   const h = { root, port, vars, reviews: join(root, 'reviews') }
   h.read = (name) => (existsSync(join(root, name)) ? readFileSync(join(root, name), 'utf8') : '')
@@ -58,6 +59,14 @@ async function home({ listener = true, session = true, env = {} } = {}) {
       await new Promise((done) => setTimeout(done, 50))
     }
   }
+  h.until = async (what, holds) => {
+    for (let i = 0; i < 400; i++) { const got = await holds(); if (got) return got; await new Promise((done) => setTimeout(done, 25)) }
+    assert.fail(`never happened: ${what}\nsent: ${h.read('sent')}\ninbox: ${h.read('.local/state/page-author/inbox.jsonl')}`)
+  }
+  h.sends = () => h.read('sent').split('\n').filter((l) => l.startsWith('== ')).length
+  h.transcript = (...entries) => appendFileSync(join(root, `.claude/projects/p/${SID}.jsonl`), entries.map((e) => `${JSON.stringify(e)}\n`).join(''))
+  h.ends = () => unlinkSync(join(root, `.claude/sessions/${process.pid}.json`))
+  h.starts = (sid) => spawnSync('python3', [join(HOOKS, 'page_feedback.py'), '--session-start'], { input: JSON.stringify({ cwd: join(root, 'work'), session_id: sid }), encoding: 'utf8', env: vars }).stdout
   h.token = (name) => JSON.parse(h.read(`reviews/${name}`).match(/const config = (\{.*?\})/)[1]).token
   h.post = async (body, headers = {}) => {
     const { request } = await import('node:http')
@@ -161,6 +170,7 @@ test('an answer quotes its decision and recommendation, reaches the author once,
   const { h, token } = await stamped()
   const first = await h.post({ token, ...ASK, answer: 'yes' })
   assert.equal(first.ok, true, first.message)
+  await h.until('the answer is sent', () => h.sends() === 1)
   const sent = h.read('sent')
   assert.match(sent, new RegExp(`^== ${SID}\\n\\[page feedback [0-9a-f]{12}\\] .*p\\.html\\nThe owner answered this decision`))
   assert.ok(sent.includes(`Decision: "${ASK.decision}"\nRecommendation: "run the bake-off."\nAnswer: YES. Do what the recommendation says.`), sent)
@@ -170,22 +180,96 @@ test('an answer quotes its decision and recommendation, reaches the author once,
   const kept = await h.post({ token, state: true })
   assert.deepEqual(kept.answers.map((a) => [a.decision, a.answer]), [[ASK.decision, 'yes']])
   await h.post({ token, ...ASK, answer: 'no', text: 'wait for the renewal quote', change: true })
+  await h.until('the new answer is sent', () => h.sends() === 2)
   assert.match(h.read('sent').slice(sent.length), /Answer: NO, change it\.\nWords with it: "wait for the renewal quote"\nThis replaces the earlier answer: YES/)
   assert.equal((await h.post({ token, state: true })).answers[0].answer, 'no')
 })
 
 test('an answer whose author has ended says so, on a reload too, until the next session there takes it', async () => {
   const { h, token } = await stamped()
-  writeFileSync(join(h.root, 'session-ended'), '')
+  h.ends()
   const told = await h.post({ token, ...ASK, answer: 'stop' })
-  assert.equal(told.ok, false)
-  assert.match(told.message, /^Not delivered to page writer \(no live session/)
-  assert.match((await h.post({ token, state: true })).answers[0].message, /^Not delivered yet/)
+  assert.deepEqual([told.ok, /^Saved\. page writer is not running, so the next session/.test(told.message)], [false, true], told.message)
+  assert.match((await h.post({ token, state: true })).answers[0].message, /is not running/)
   await h.post({ token, ...ASK, answer: 'stop' })
-  const next = spawnSync('python3', [join(HOOKS, 'page_feedback.py'), '--session-start'], { input: JSON.stringify({ cwd: join(h.root, 'work') }), encoding: 'utf8', env: h.vars })
-  assert.equal(next.stdout.split('Answer: STOP. Halt this work now').length, 2, next.stdout + next.stderr)
+  assert.equal(h.starts('later').split('Answer: STOP. Halt this work now').length, 2)
   const after = (await h.post({ token, state: true })).answers[0]
-  assert.deepEqual([after.ok, /^Delivered to a later session/.test(after.message)], [true, true], after.message)
+  assert.deepEqual([after.ok, /^Read by a later session/.test(after.message)], [true, true], after.message)
+  assert.equal(h.starts('later still'), '', 'one session gets it')
+  assert.equal(h.read('sent'), '')
+})
+
+const note = async (h, token) => (await h.post({ token, state: true })).notes[0]
+const queued = (id) => ({ type: 'queue-operation', operation: 'enqueue', content: `[page feedback ${id}] p` })
+const taken = (id) => ({ type: 'attachment', attachment: { type: 'queued_command', prompt: `[page feedback ${id}] p` } })
+
+test('a note is saved at once, and sent again by itself while the sender hangs or cannot tell', async () => {
+  const { h, token } = await stamped()
+  writeFileSync(join(h.root, 'sender'), 'exec sleep 30\n')
+  const begun = Date.now(), saved = await h.post({ token, text: 'too long' })
+  assert.ok(Date.now() - begun < 3000 && saved.id && saved.at, 'the page waits for no sender')
+  await h.until('a hung send is tried again', async () => /has not taken it in \d tries/.test((await note(h, token)).message))
+  writeFileSync(join(h.root, 'sender'), 'cat > /dev/null; echo "could not read which sessions run" >&2; exit 75\n')
+  assert.deepEqual([(await note(h, token)).ok, (await note(h, token)).sentAt], [true, null], 'it never says that the author is gone')
+  unlinkSync(join(h.root, 'sender'))
+  await h.until('it is delivered', async () => (await note(h, token)).sentAt)
+  h.transcript(taken(saved.id))
+  await h.until('it is read', async () => (await note(h, token)).readAt)
+  assert.equal(h.sends(), 1)
+})
+
+test('a send cut off after a busy session took the note is not repeated, and the note reads as read only once it was', async () => {
+  const { h, token } = await stamped()
+  writeFileSync(join(h.root, 'sender'), 'take "$1"; exec sleep 30\n')
+  const { id } = await h.post({ token, text: 'too long' })
+  await h.until('the socket has it', () => h.sends() === 1)
+  h.transcript(queued(id), { type: 'user', message: { content: [{ type: 'tool_result', content: `[page feedback ${id}]` }] } })
+  await h.until('it shows as delivered', async () => (await note(h, token)).sentAt)
+  await new Promise((done) => setTimeout(done, 800))
+  assert.deepEqual([(await note(h, token)).readAt, /reads it when its step ends/.test((await note(h, token)).message)], [null, true])
+  h.transcript(taken(id))
+  await h.until('it is read', async () => (await note(h, token)).readAt)
+  assert.equal(h.sends(), 1)
+})
+
+test('a session that ends before reading its note leaves it to the next one there, once', async () => {
+  const { h, token } = await stamped()
+  const { id } = await h.post({ token, text: 'too long' })
+  await h.until('it is delivered', async () => (await note(h, token)).sentAt)
+  h.transcript(queued(id))
+  h.ends()
+  await h.until('the page says so', async () => /is not running, so the next session/.test((await note(h, token)).message))
+  assert.equal(h.starts('later').split('too long').length, 2)
+  assert.equal(h.starts('later still'), '')
+  assert.match((await note(h, token)).message, /^Read by a later session/)
+  assert.equal(h.sends(), 1)
+})
+
+test('an author no send reaches gets its note on its next tool call, once, and a subagent never takes it', async () => {
+  const { h, token } = await stamped()
+  writeFileSync(join(h.root, 'sender'), 'cat > /dev/null; exit 75\n')
+  await h.post({ token, text: 'too long' })
+  const call = (more) => h.hook(['python3', join(HOOKS, 'process_guard.py')], { hook_event_name: 'PreToolUse', session_id: SID, tool_name: 'Bash', tool_use_id: 't', cwd: join(h.root, 'work'), tool_input: { command: 'true' }, ...more })
+  assert.deepEqual(call({ agent_id: 'a1' }), {})
+  const context = await h.until('no send is under way', () => call().hookSpecificOutput?.additionalContext)
+  assert.match(context, /^\[page feedback [0-9a-f]{12}\] .*p\.html\ntoo long\n.*page-reply/)
+  unlinkSync(join(h.root, 'sender'))
+  assert.deepEqual(call(), {})
+  assert.deepEqual(readdirSync(join(h.root, '.local/state/page-author/waiting')), [])
+  await new Promise((done) => setTimeout(done, 1500))
+  assert.equal(h.sends(), 0)
+})
+
+test('a reload shows each note with its times and the author\'s reply', async () => {
+  const { h, token } = await stamped()
+  const { id } = await h.post({ token, text: 'too long' })
+  const said = spawnSync('sh', [resolve('claude/tools/page-reply'), id, 'Cut it', 'by half.'], { encoding: 'utf8', env: h.vars })
+  assert.equal(said.status, 0, said.stderr)
+  assert.notEqual(spawnSync('sh', [resolve('claude/tools/page-reply'), 'none', 'x'], { encoding: 'utf8', env: h.vars }).status, 0)
+  const kept = await note(h, token)
+  assert.deepEqual([kept.text, kept.replies.map((r) => r.text), kept.at <= kept.readAt, kept.readAt <= kept.replies[0].at], ['too long', ['Cut it by half.'], true, true])
+  h.call(`printf '%s' '${PAGE}' > ~/reviews/p.html`)
+  assert.equal((await note(h, h.token('p.html'))).id, id, 'the page written again still shows it')
 })
 
 test('an automated browser\'s click is not the owner\'s answer', async () => {
@@ -193,9 +277,10 @@ test('an automated browser\'s click is not the owner\'s answer', async () => {
   await h.post({ token, ...ASK, answer: 'yes', auto: true })
   await h.post({ token, rating: 2, auto: true })
   await h.post({ token, text: 'typed by a test', auto: true })
+  await h.until('both are sent', () => h.sends() === 2)
   assert.equal(h.read('sent').split("It is NOT the owner's answer").length, 3, 'its answer and its words are both marked')
   const seen = await h.post({ token, state: true })
-  assert.deepEqual([seen.answers, seen.rating], [[], null], 'the owner still sees an open question')
+  assert.deepEqual([seen.answers, seen.notes, seen.rating], [[], [], null], 'the owner still sees an open question')
 })
 
 test('a rating is one line with the page and session, and sends no message', async () => {

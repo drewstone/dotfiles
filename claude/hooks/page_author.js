@@ -1,6 +1,7 @@
 // The stamp's controls: the feedback box, the 1 to 10 rating, and an answer on every element that carries data-decision
 // (its title), data-rec (its recommendation) and data-state: "doing" for reversible work under way, else "needs-yes".
-// page_feedback.py keeps each answer, so a reload shows it and a second click sends nothing. Nothing here runs on a timer.
+// page_feedback.py keeps each note and answer, so a reload shows it and a second click sends nothing. While one is not read or
+// not answered yet, the page asks again: every 3 seconds until it is read, then every 20 until the author replies.
 (() => {
   const config = __CONFIG__
   const byId = (id) => document.getElementById(id)
@@ -15,13 +16,39 @@
     }
   }
 
+  const clock = (at) => new Date(at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  // Where a note is: the time of each step it has passed, what it waits for, and the author's words back.
+  const track = (note, parent) => {
+    const steps = make('div', 'pa-steps', '', parent), last = note.replies[note.replies.length - 1]
+    for (const [name, at] of [['Saved', note.at], ['Delivered', note.sentAt || note.readAt], ['Read', note.readAt], ['Answered', last?.at]]) {
+      make('span', at ? 'pa-done' : '', at ? `${name} ${clock(at)}` : name, steps)
+    }
+    if (!note.readAt) make('div', note.ok ? '' : 'pa-miss', note.message, parent)
+    for (const reply of note.replies) make('div', 'pa-reply', `${config.name}: ${reply.text}`, parent)
+  }
+
   const send = byId('pa-send'), text = byId('pa-text'), status = byId('pa-status')
+  const list = make('div', '', '', byId('page-author'))
+  Object.assign(list, { id: 'pa-notes', role: 'log' })
+  list.setAttribute('aria-label', 'Your notes on this page')
+  send.closest('.pa-row').after(list)
+  let notes = []
+  const keepNotes = (kept) => {
+    if (JSON.stringify(kept) === JSON.stringify(notes)) return
+    notes = kept
+    list.replaceChildren()
+    for (const note of notes) {
+      const item = make('div', 'pa-note', '', list)
+      make('div', 'pa-said', note.text, item)
+      track(note, item)
+    }
+  }
   send.onclick = async () => {
     send.disabled = true
-    status.textContent = 'Sending'
+    status.textContent = 'Saving'
     const reply = await post({ text: text.value })
-    status.textContent = reply.message
-    if (reply.ok) text.value = ''
+    status.textContent = reply.id ? '' : reply.message
+    if (reply.id) { text.value = ''; keepNotes([...notes, reply]); ask(1) }
     send.disabled = false
   }
 
@@ -42,8 +69,9 @@
     if (given && !change) {
       const row = make('div', 'pa-row', '', box)
       make('b', given.ok ? '' : 'pa-miss', SAID[given.answer] + (given.text ? `: ${given.text}` : ''), row)
-      make('span', '', given.message, row).setAttribute('role', 'status')
       make('button', 'pa-link', 'Change my answer', row).onclick = () => show(node, true)
+      if (given.at) track(given, box)
+      else make('span', '', given.message, row)
       return
     }
     const doing = node.dataset.state === 'doing'
@@ -61,7 +89,7 @@
       first.disabled = second.disabled = true
       told.textContent = 'Sending'
       const reply = await post({ decision, rec, answer: choice, text: words.value, change: Boolean(change) })
-      if (reply.answer) { answers.set(key, reply); drafts.delete(key); decisions(); return }
+      if (reply.answer) { answers.set(key, reply); drafts.delete(key); decisions(); ask(1); return }
       told.textContent = reply.message  // nothing was kept, so it can be sent again
       first.disabled = second.disabled = false
     }
@@ -71,12 +99,27 @@
   const decisions = () => document.querySelectorAll('[data-decision]').forEach((node) => show(node))
 
   document.addEventListener('page-drawn', decisions)  // the brief kit draws its panels again when the width changes
+  let timer
+  const ask = (seconds) => { clearTimeout(timer); timer = setTimeout(refresh, seconds * 1000) }
+  const refresh = async () => {
+    const kept = await post({ state: true })
+    if (kept.notes) keepNotes(kept.notes)
+    for (const row of kept.answers || []) {
+      const key = keyOf(row.decision, row.rec)
+      if (JSON.stringify(answers.get(key)) === JSON.stringify(row)) continue
+      answers.set(key, row)
+      for (const node of document.querySelectorAll('[data-decision]')) {  // never the one the reader is typing in
+        if (keyOf(node.dataset.decision.trim(), (node.dataset.rec || '').trim()) === key && !node.contains(document.activeElement)) show(node)
+      }
+    }
+    const waiting = [...notes, ...answers.values()].filter((note) => note.at && !note.replies.length)
+    if (waiting.length) ask(waiting.some((note) => !note.readAt) ? 3 : 20)
+    return kept
+  }
   const start = async () => {
     decisions()
-    const kept = await post({ state: true })
-    for (const row of kept.answers || []) answers.set(keyOf(row.decision, row.rec), row)
+    const kept = await refresh()
     if (kept.rating) rated({ rating: kept.rating, message: `You rated it ${kept.rating}/10.` })
-    if (answers.size) decisions()
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start()
 })()
