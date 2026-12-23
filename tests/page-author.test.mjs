@@ -106,6 +106,17 @@ test('a page a script writes and nothing opens is stamped when its call ends; a 
   assert.equal(h.read('work/index.html'), PAGE, 'a page outside the review folder is not ours to stamp')
 })
 
+test('a page built from the folder it is named after is stamped, though no call names its file', async () => {
+  const h = await home()
+  mkdirSync(join(h.reviews, 'soft-toy'))
+  for (const [name, folder] of [['soft-toy', 'soft-toy'], ['soft-toy-notes', 'soft-toy']]) {
+    writeFileSync(join(h.reviews, folder, 'build.sh'), `printf '%s' '${PAGE}' > ../${name}.html\n`)
+    h.call(`cd ~/reviews/${folder} && sh build.sh`)
+  }
+  assert.match(h.read('reviews/soft-toy.html'), BOX)
+  assert.equal(h.read('reviews/soft-toy-notes.html'), PAGE, 'a longer name is another page, perhaps another agent\'s')
+})
+
 test('one stamp: a second pass changes nothing, and another agent\'s stamp stays', async () => {
   const h = await home()
   h.call(`printf '%s' '${PAGE}' > ~/reviews/g.html && open ~/reviews/g.html`)
