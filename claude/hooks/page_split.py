@@ -55,14 +55,16 @@ def _prose_px(words):
 
 
 class _Html(HTMLParser):
-    def __init__(self):
+    def __init__(self, label=0):
         super().__init__(convert_charrefs=True)
         self.px = dict.fromkeys(("text", "charts", "tables", "tiles", "images", "code"), 0.0)
         self.stack, self.skip, self.svg, self.table, self.pre, self.words, self.pending = [], 0, None, None, 0, 0, None
         self.prose = []
+        self.label = label  # a run of at most this many words names a part of a drawing; it is not prose
 
     def _flush(self):
-        self.px["text"] += _prose_px(self.words)
+        if self.words > self.label:
+            self.px["text"] += _prose_px(self.words)
         self.words = 0
 
     def handle_starttag(self, tag, attrs):
@@ -164,8 +166,8 @@ CHART_BLOCKS = {  # the brief kit's drawn blocks: height in px from their rows
 }
 
 
-def _measured(html_text):
-    parser = _Html()
+def _measured(html_text, label=0):
+    parser = _Html(label)
     try:
         parser.feed(html_text)
         parser.close()
@@ -177,8 +179,8 @@ def _measured(html_text):
 
 def _brief_block(block, px):
     kind = block.get("type")
-    if kind == "picture":  # the author's drawing: its words are prose, as on a hand-written page
-        drawn = _measured(block.get("html") or "").px
+    if kind == "picture":  # the author's drawing: its labels belong to it, and a line of text or more is prose
+        drawn = _measured(block.get("html") or "", WORDS_PER_LINE).px
         if not drawn["charts"] and not drawn["images"]:
             drawn["charts"] = VISUAL_PX
         for k, v in drawn.items():

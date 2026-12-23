@@ -66,6 +66,8 @@ test("measures an author's own picture in a brief as a chart or images, and the 
   assert.ok(measured(chart(300)).charts > 0.7);
   assert.ok(measured('<img src="data:image/png;base64,AA" height="300">').images > 0.7);
   assert.ok(measured(`<p>${words(400)}</p>`).text > 0.7);
+  const bars = Array.from({ length: 20 }, (_, i) => `<div><span>Path ${i}</span><i style="width:${i}%"></i><b>${i} ms</b></div>`).join("");
+  assert.ok(measured(bars).charts > 0.7, "bars drawn in HTML, each with its name and value");
 });
 
 test("passes a short note, a gallery of screenshots, and a page that declares itself prose", () => {
