@@ -170,8 +170,8 @@ def deliver(record, text, auto):
 
 
 def carry(note_id):
-    """Send a note to its author's session and watch the transcript until it is read. The pause doubles from UNIT_S, up to
-    12 of them while the author runs and 720 once it ended: that session may be resumed."""
+    """Send a note to its author's session and watch the transcript until it is read. The pause between
+    two sends doubles from UNIT_S, up to 12 of them while the author runs and 720 once it ended: that session may be resumed."""
     pause, sender = UNIT_S, shutil.which("page-feedback-send")
     while note := next((n for n in rows("inbox") if n["id"] == note_id and not n.get("readAt")), None):
         pid = running(note["sid"])  # before the transcript: one that ended has written all it will
@@ -194,6 +194,7 @@ def carry(note_id):
                 update(note_id, trying=None, **({"sentAt": time.time(), "pid": pid} if run.returncode == 0 else {}))
             except (OSError, subprocess.SubprocessError):
                 pass  # `trying` stays until the transcript is read again: the socket may have the note
+        pause = UNIT_S if seen == "queued" else pause  # nothing left to send: the page shows the read soon after it happens
         time.sleep(pause)
         pause = min(pause * 2, (12 if pid else 720) * UNIT_S)
 
