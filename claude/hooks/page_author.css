@@ -13,10 +13,11 @@
 #page-author button:hover, .pa-decide button:hover { border-color: #0969da; }
 #page-author button[aria-pressed="true"], .pa-decide button.pa-yes { color: #fff; background: #1a7f37; border-color: #1a7f37; }
 .pa-decide button.pa-stop { color: #fff; background: #b42318; border-color: #b42318; }
-.pa-decide button.pa-link { border: 0; padding: 4px; font-weight: 400; text-decoration: underline; }
+.pa-decide button.pa-link { border: 0; padding: 4px 0; font-weight: 400; text-decoration: underline; }
 #page-author button:disabled, .pa-decide button:disabled { opacity: .55; cursor: default; }
 #page-author button:focus-visible, .pa-decide button:focus-visible, #page-author textarea:focus-visible, .pa-decide textarea:focus-visible { outline: 2px solid #0969da; outline-offset: 2px; }
-.pa-decide { display: grid; gap: 6px; margin-top: 10px; }
+.pa-decide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; overflow-wrap: anywhere; }
+.pa-decide .pa-row > * { min-width: 0; }
 .pa-decide .pa-note { margin: 0; font-size: 13px; }
 .pa-decide .pa-row b::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: #1a7f37; }
 .pa-decide .pa-row b.pa-miss::before { background: #b42318; }
