@@ -26,7 +26,7 @@ async function home({ listener = true, session = true, env = {} } = {}) {
   if (existsSync('claude/tools/open')) symlinkSync(resolve('claude/tools/open'), join(root, 'bin/open'))
   executable(join(root, 'system/open'), '#!/bin/sh\nfor a; do case $a in *.html) cp "$a" "$HOME/seen.html";; esac; done\nprintf "%s\\n" "$*" >> "$HOME/opened"\n')
   // The sender: takes the note, unless a test's $HOME/sender says otherwise.
-  executable(join(root, 'system/page-feedback-send'), '#!/bin/sh\ntake() { { echo "== $1"; cat; echo; } >> "$HOME/sent"; }\n[ -e "$HOME/sender" ] && . "$HOME/sender"\ntake "$1"\n')
+  executable(join(root, 'system/page-feedback-send'), '#!/bin/sh\ntake() { m=$(cat); printf "== %s\\n%s\\n" "$1" "$m" >> "$HOME/sent"; }\n[ -e "$HOME/sender" ] && . "$HOME/sender"\ntake "$1"\n')
   if (session) writeFileSync(join(root, `.claude/sessions/${process.pid}.json`), JSON.stringify({ sessionId: SID, name: 'page writer', cwd: join(root, 'work') }))
   writeFileSync(join(root, '.claude/guard-config.json'), JSON.stringify({ page_author: { lane_env: 'LANE_FILE', reach: 'message-lane {lane} "..."' } }))
   const port = await freePort()
