@@ -1,6 +1,6 @@
 ---
 name: eval-engineering
-description: Build and calibrate agent evaluations through the production entrypoint: semantic judges, System One question sets over traces, and the pre-spend check against a simple baseline.
+description: Build and calibrate agent evaluations: semantic judges, System One question sets over traces, and the pre-spend check against a simple baseline.
 ---
 
 # Eval engineering

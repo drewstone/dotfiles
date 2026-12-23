@@ -1,6 +1,6 @@
 ---
 name: be-real
-description: Build with real data and prove every claim where the reader can click it. Use for demos, prospect work, maps, dashboards, benchmarks and any "is this real?" challenge.
+description: Build demos, maps and benchmarks on real data, with proof behind every claim.
 ---
 
 # Be real

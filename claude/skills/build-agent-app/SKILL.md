@@ -1,6 +1,6 @@
 ---
 name: build-agent-app
-description: Build, customize or migrate an agent app on shared components. Turn its user journey into a repeatable evaluation and recorded demo.
+description: Build, customize or migrate an agent app on shared components, with a repeatable evaluation and a recorded demo.
 ---
 
 # Build Agent App
