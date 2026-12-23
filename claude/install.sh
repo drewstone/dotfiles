@@ -170,6 +170,7 @@ for hook in "$SCRIPT_DIR/hooks"/* "$LAYER"/hooks/*; do
   link "$hook" "$CLAUDE_DIR/hooks/$(basename "$hook")"
 done
 # The feedback box on stamped pages posts to hooks/page_feedback.py: a launchd agent on macOS, restarted so it runs this code.
+# Interactive: a person waits for it, and launchd runs any other agent below the apps, so a busy machine starves it.
 if [ "$(uname -s)" = Darwin ]; then
   plist="$HOME/Library/LaunchAgents/com.dotfiles.page-feedback.plist"
   mkdir -p "$(dirname "$plist")"
@@ -178,6 +179,7 @@ if [ "$(uname -s)" = Darwin ]; then
   <key>Label</key><string>com.dotfiles.page-feedback</string>
   <key>ProgramArguments</key><array><string>$(command -v python3)</string><string>$CLAUDE_DIR/hooks/page_feedback.py</string></array>
   <key>EnvironmentVariables</key><dict><key>PATH</key><string>$HOME/bin:$PATH</string></dict>
+  <key>ProcessType</key><string>Interactive</string>
   <key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
   <key>StandardErrorPath</key><string>$HOME/Library/Logs/page-feedback.log</string>
 </dict></plist>

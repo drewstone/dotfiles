@@ -232,6 +232,22 @@ test('a send cut off after a busy session took the note is not repeated, and the
   assert.equal(h.sends(), 1)
 })
 
+test('while a busy author has the note queued, the listener looks for the read at its shortest pause', async () => {
+  const h = await home({ listener: false })
+  const sent = { id: 'abc', sid: SID, name: 'page writer', cwd: '/', page: 'p', text: 't', auto: true, at: Date.now() / 1000, offset: 0, message: 'm', sentAt: 1, pid: process.pid }
+  writeFileSync(join(h.root, '.local/state/page-author/inbox.jsonl'), `${JSON.stringify(sent)}\n`)
+  h.transcript(queued('abc'))
+  const log = join(h.root, `.claude/projects/p/${SID}.jsonl`)
+  const code = `import json, sys; sys.path.insert(0, ${JSON.stringify(HOOKS)}); import page_feedback as f; pauses = []
+def sleep(s):
+    pauses.append(s)
+    if len(pauses) == 6: open(${JSON.stringify(log)}, "a").write(${JSON.stringify(JSON.stringify(taken('abc')))} + "\\n")
+f.time.sleep = sleep; f.carry("abc"); print(json.dumps(pauses))`
+  const r = spawnSync('python3', ['-B', '-c', code], { encoding: 'utf8', env: h.vars })
+  assert.deepEqual(JSON.parse(r.stdout || '[]'), Array(6).fill(0.1), r.stderr)
+  assert.ok(h.rows('inbox')[0].readAt)
+})
+
 test('a session that ends before reading its note leaves it to the next one there, once', async () => {
   const { h, token } = await stamped()
   const { id } = await h.post({ token, text: 'too long' })
