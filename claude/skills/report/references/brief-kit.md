@@ -70,6 +70,7 @@ Keep the thesis to what the measurements support, and put projections in bets, l
 
 `viz brief -o` stamps the page with its author ([page_author.py](../../../hooks/page_author.py)), and `open`, a page Write and any script that writes a page do the same.
 Where the feedback listener runs, the stamp has a feedback box, a 1 to 10 rating, and buttons on each decision; elsewhere it names the author and how to reach it.
+Each note the reader leaves stays on the page with its real state: saved, delivered, read, answered. Answer it with `page-reply <note id> "<what you did>"`; the note names its id.
 
 A decision's `state` says what happens if the reader does nothing:
 

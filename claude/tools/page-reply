@@ -1,0 +1,3 @@
+#!/bin/sh
+# page-reply <note id> <text>: show the owner your answer under the note they left on a review page. The id is in the note.
+exec python3 "$HOME/.claude/hooks/page_feedback.py" --reply "$@"

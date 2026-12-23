@@ -26,6 +26,11 @@ and Python for read-only session lookup. Existing brokers and running lanes keep
 A page one command writes and opens so shows its author and feedback box in the first tab.
 It starts Python only when an argument names an `.htm(l)` file; `/usr/bin/open` skips it.
 
+## page-reply
+
+`page-reply <note id> "<what you did>"` shows an agent's answer under the note the owner left on a review page.
+The delivered note names its id and this command (`hooks/page_feedback.py`).
+
 ## journeys-env
 
 Run a command with an agent app's journey test identities loaded from the host's dotenvx vault, and nothing else from it.
