@@ -115,6 +115,9 @@ test('a page built from the folder it is named after is stamped, though no call 
   }
   assert.match(h.read('reviews/soft-toy.html'), BOX)
   assert.equal(h.read('reviews/soft-toy-notes.html'), PAGE, 'a longer name is another page, perhaps another agent\'s')
+  writeFileSync(join(h.reviews, 'toy.html'), PAGE)
+  h.call('echo a toy; ls ~/reviews/soft-toy')
+  assert.equal(h.read('reviews/toy.html'), PAGE, 'a word that happens to be a page\'s name is not its folder')
 })
 
 test('one stamp: a second pass changes nothing, and another agent\'s stamp stays', async () => {
