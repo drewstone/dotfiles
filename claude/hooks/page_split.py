@@ -160,6 +160,7 @@ CHART_BLOCKS = {  # the brief kit's drawn blocks: height in px from their rows
     "stack": lambda b: 110, "waterfall": lambda b: _n(b, "rows") * 28 + 60, "strip": lambda b: 90,
     "timeline": lambda b: _n(b, "lanes") * 44 + 70, "hist": lambda b: 230, "dots": lambda b: 210,
     "heatmap": lambda b: _n(b, "rows") * 24 + 60, "lines": lambda b: 260, "hills": lambda b: _n(b, "rows") * 56 + 30,
+    "flow": lambda b: 210,
 }
 
 

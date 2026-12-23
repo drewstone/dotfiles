@@ -8,7 +8,8 @@ DELIVERABLE is an HTML, Markdown or text file ("-" reads text from stdin).
 The judge scores the ten dimensions of docs/processes/climb.md#judging-a-deliverable
 0-3 with a quoted reason, and this script computes the total, the three weakest
 dimensions and their fixes, and appends one operator row to the project's ledger through
-climb-log, which checks its measurement block.
+climb-log, which checks its measurement block. An HTML page's score also joins the reader's ratings
+in ~/.local/state/page-author/ratings.jsonl.
 
 Level 3 of each dimension is read from that section's `3:` lines, the best practitioners'
 standard (claude/skills/report/references/operator-review.md). A missing line stops the
@@ -22,6 +23,7 @@ Exit codes: 0 scored, 2 usage or input error, 3 judge call or parse failure, 4 s
 ledger (climb-log append) refused the row.
 """
 import argparse
+import datetime
 import hashlib
 import html.parser
 import json
@@ -525,6 +527,17 @@ def append_ledger(ledger, root, deliverable, digest, total, rows, weakest, judge
 
 # ---------- main ----------
 
+RECORD = pathlib.Path.home() / ".local/state/page-author/ratings.jsonl"
+
+
+def record_score(page, total, judge, record=RECORD):
+    """One line beside the reader's own ratings of the page. `auto` is null, so no reader of ratings takes it for one."""
+    record.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with record.open("a") as fh:
+        fh.write(json.dumps({"at": at, "page": page, "judge": total, "of": 30, "rubric": judge.get("rubric"), "auto": None}) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("deliverable")
@@ -581,6 +594,8 @@ def main():
         except (RuntimeError, OSError) as e:
             print(f"brief-judge: the ledger refused the score, which is printed below unrecorded: {e}", file=sys.stderr)
             refused = True
+        if kind == "html" and deliverable != "-":
+            record_score(deliverable, total, judge)
 
     result = {"deliverable": deliverable, "kind": kind, "total": total, "max": 30, "dimensions": rows,
               "weakest": [{"key": r["key"], "score": r["score"], "fix": r["fix"]} for r in weakest],

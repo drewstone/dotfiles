@@ -1,6 +1,7 @@
 """The report skill's brief-judge reads its level-three anchors from the climb rubric."""
 import importlib.machinery
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,17 @@ def load():
 
 
 class BriefJudge(unittest.TestCase):
+    def test_a_judge_score_joins_the_ratings_without_passing_for_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = Path(tmp) / 'page-author' / 'ratings.jsonl'
+            bj = load()
+            for total in (14, 19):
+                bj.record_score('/r/page.html', total, {'rubric': 'abc'}, record)
+            rows = [json.loads(line) for line in record.read_text().splitlines()]
+            self.assertEqual([(r['page'], r['judge'], r['of']) for r in rows], [('/r/page.html', 14, 30), ('/r/page.html', 19, 30)])
+            # page_feedback.py looks a rating up by page and `auto`, then reads `rating`.
+            self.assertFalse([r for r in rows if r['page'] == '/r/page.html' and r['auto'] in (True, False)])
+
     def test_level_three_is_read_from_the_climb_rubric(self):
         bj = load()
         anchors = bj.load_anchors()
