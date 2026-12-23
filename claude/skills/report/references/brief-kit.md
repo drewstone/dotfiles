@@ -1,18 +1,10 @@
 # Brief kit
 
-The kit serves the `status` and `measure` [page jobs](page-jobs.md); name the job first, and give a pick, a design review or an explanation the form its job needs.
-Write a JSON spec, check it with `viz brief <spec.json> --check`, look once, and build the page with `viz brief <spec.json> -o ~/reviews/<YYYY-MM-DD>-<slug>.html`; give its absolute path and `open` it. Never publish it as a claude.ai artifact.
-A one-fact answer stays a sentence.
-
-## The bar and the last three lessons
+First [write the page's question and pick its picture](page-jobs.md); the kit then draws what you chose, for any job.
+Write a JSON spec, check it with `viz brief <spec.json> --check`, build the page with `viz brief <spec.json> -o ~/reviews/<YYYY-MM-DD>-<slug>.html`, and look at it with `viz look <page>`. Give its absolute path and `open` it. Never publish it as a claude.ai artifact.
 
 The bar is the last `rating` in [the record](#decisions-feedback-and-ratings). Read it, and the feedback that came with it, before you start; the page you write has to beat it.
-
-1. A headline that filled a third of the first screen pushed the answer and the decisions out of it. The thesis is one sentence of at most 110 characters, and the kit refuses a longer one.
-2. Decisions at the bottom were missed. The kit draws them beside the answer, wherever the spec puts them.
-3. Eleven open sections of equal weight had no main picture. The first section is that picture, and the rest fold to one finding and one number each.
-
-Replace the oldest lesson when a rating or a comment teaches a new one.
+What readers said so far: a headline that filled a third of the first screen hid the answer; decisions at the bottom were missed; eleven open sections of equal weight had no main picture; one fixed form for every question is not smart.
 
 Draw every comparison, series, breakdown, distribution and timeline as a chart block; keep `table` for values a reader looks up, and cut the prose a chart already says.
 The page hook ([page_split.py](../../../hooks/page_split.py)) owns the prose ceiling and chart floor, refuses a page Write past either with its measured split, and stamps the split on every page.
@@ -20,25 +12,26 @@ The page hook ([page_split.py](../../../hooks/page_split.py)) owns the prose cei
 Start from [the example spec](../assets/brief-example.json), which uses every block.
 The renderer is [brief-kit.html](../assets/brief-kit.html); extend it there instead of hand-writing charts in a page.
 `viz brief` attaches each chart's computed model and fills the renderer, so a spec pasted into the renderer by hand draws empty charts; a top-level `description` becomes the page's description.
-The page reads in this order: the answer and its decisions, the first section open as the main picture, then each other section as a closed row. `wide` pages keep every section open.
+The question, the answer and the `decisions` list at the top of the spec come first. The sections follow in your order, open unless you set `fold`.
 It draws each chart at its panel's real width, so labels stay legible on a phone, and takes every color from a theme token, so both themes read.
 
 ## Spec
 
-Top level: `title` (a name, two to four words), `eyebrow` (window, owner, freshness), `thesis` (the answer in one sentence of at most 110 characters, drawn as the title), optional `thesisAlert` (its sharpest consequence), `decision` (the call the brief makes, in one plain sentence), `dek`, `hill` (`metric`, `baseline`, `now`, `target`, `owner`), `stats` (`v`, `l`, `tone` of `bad`/`ok`/`warn`), `learned` (each a mistake, its durable fix with its PR, and its status, as plain text: strings, or `text` with a status `tone`), `sections`, `method`, `caveats`.
+Top level: `title` (a name, two to four words), `question` (what the reader asked, in their words), `job` (its [job](page-jobs.md)), `eyebrow` (window, owner, freshness), `thesis` (the answer in one sentence, drawn as the title; past 110 characters it is set smaller), optional `thesisAlert` (its sharpest consequence), `decision` (the call the brief makes, in one plain sentence; leave it out when `decisions` already says it), `dek`, `hill` (`metric`, `baseline`, `now`, `target`, `owner`), `stats` (`v`, `l`, `tone` of `bad`/`ok`/`warn`), `decisions` (the reader's calls, drawn beside the answer; same items as the block. Use this list when the call is what the reader came for; when it only makes sense after the picture, put the block right under the picture), `learned` (each a mistake, its durable fix with its PR, and its status, as plain text: strings, or `text` with a status `tone`), `sections`, `method`, `caveats`.
 A page that lives on a screen (a wall) may also set `theme` (`dark` or `light`), `wide` (the full window width instead of one reading column) and `refresh` (seconds until it reloads itself).
 
-Each section has `key`, `title`, `lede` and `blocks`, an optional `value` (the one number shown on its closed row) and an optional `id`.
+Each section has `key`, `title`, `lede` and `blocks`, and an optional `id`. `fold: true` closes it to a row that shows its title, its `lede` and its `value`, the one number that would make a reader open it.
 A section title states the finding ("Card payments held while Apple Pay fell"), because it is often all that is read.
-When the subject is a path that work, money or a request takes, make the first section a `flow`: a stop with a `section` opens the section of that `id` in place.
+A `flow` stop with a `section` opens the section of that `id` in place.
 Status tones are `good`, `warn`, `serious`, `crit`, `blind` (no signal) and `accent`; tiles and stats color their numbers with `bad`, `ok` or `warn`.
 
 | Block | Shows | Fields |
 |---|---|---|
 | `flow` | a path of 2 to 6 stops, with the blocked ones filled | `items[]`: `title`, `value`, `text`, `flag` (such as "Runs out first"), `tone`, `icon` (`person`, `folder`, `test`, `ship`, `group`, `clock`, `money`, `server`; else its number), `section` (the `id` it opens) |
+| `picture` | what no other block draws: your own inline SVG or HTML, or images | `html` (colors from the kit's tokens, such as `var(--ink)`, `var(--crit)`, `var(--accent)`; a local `src="shot.png"` is built into the page; lay text out in HTML, or draw the SVG about 450 units wide, so a phone can read it), `alt` (what it shows, with its numbers), `title`, `sub`, `note` |
 | `board` | open problems, worst first | `rows[]`: `tone`, `chip`, `when`, `title`, `text`, `owner`, `next` |
 | `tiles` | scorecard against tiers | `items[]`: `name`, `value`, `unit`, `tiers[]`, `on` (index), `fine`, `tone` |
-| `grouped` | several series per category, against a target | `rows[]`: `label`, optional `note` (such as `n=7`), one cell per series: a number, `null`, or a ratio `"33/36"`; `series[]` (`key`, `label`, at most 3), `unit`, `target`, `targetLabel`, `labels` (`all` or `none`) |
+| `grouped` | several series per category, against a target | `rows[]`: `label`, optional `note` (such as `n=7`), one cell per series: a number, `null`, or a ratio `"33/36"`; `series[]` (`key`, `label`, at most 3), `unit`, `target`, `targetLabel` (words only; the value is added), `labels` (`all` or `none`) |
 | `hbars` | ranked categories | `rows[]`: `[label, value, inner?, tip?]`, `hot[]`, `unit` or `suffix`, `total` (the whole they are parts of), `target`, `max` |
 | `stack` | parts of one whole | `parts[]`: `[label, value, tone]` or `{label, value, group}`, `unit`, `total` |
 | `waterfall` | where a span of time went | `rows[]`: `label`, `value`, `group`, `tone`; `unit: "m"`, `start` and `end` (`HH:MM`) |
@@ -51,7 +44,7 @@ Status tones are `good`, `warn`, `serious`, `crit`, `blind` (no signal) and `acc
 | `steps` | a critical path | `items[]`: `state` (`done`/`wait`/`block`/`you`), `title`, `text`, `when` |
 | `table` | comparable rows | `head[]`, `rows[][]` (cells may hold inline HTML) |
 | `bets` | ranked improvements | `items[]`: `tag`, `title`, `why`, `build`, `premortem`, `target`, `lead` |
-| `decisions` | what only the reader can decide, each with an answer button | `items[]`: `title`, `text`, `rec` (one sentence a Yes approves as it stands), `state` (`needs-yes`, the default, or `doing`) |
+| `decisions` | what only the reader can decide, each with an answer button; to offer a choice, give each option its own item | `items[]`: `title`, `text`, `rec` (one sentence a Yes approves as it stands), `state` (`needs-yes`, the default, or `doing`) |
 | `hills` | one row per hill: trend, position, target, gap, active move, last climb | `rows[]`: `title`, `sub`, `unitTip`, `tone`, `points[]` (`[iso, value, tip]`), `targetValue`, `now`, `unit`, `target`, `gap`, `open` (share of the first gap still open), `move` (`status` of `pending`/`kept`/`failed`/`planned`, `title`, `prediction`, `more`), `since`, `sinceTone` |
 | `lines` | values per labelled step, on an axis that includes zero | `labels[]`, `series[]` (`name`, `tone`, `values[]` with `null` gaps, `tips[]`), `yUnit`, `every`, `note` |
 | `cols` | side-by-side panels | `cols`, `blocks[]` |
@@ -92,7 +85,7 @@ Ratings are in `~/.local/state/page-author/ratings.jsonl`, one JSON object per l
 
 ## Judge the result
 
-Look at the page yourself in light and dark, at 1440 and 390 px wide.
+`viz look <page>` draws the page at 1440 px in light and at 390 px in dark, and fails on a page error, sideways scroll or text too small to read. Whether the page answers its question is yours to judge from the two pictures.
 `brief-judge` finds a missing owner, source, baseline or target. It does not predict whether the reader will like the page: checked against the reactions one reader gave to 21 report pages, its rubric ranked them worse than chance. Use its list of gaps, and never report its score as proof that a page is good.
 
 The judge reads the complete embedded JSON and static table rows, including content

@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-/* Brief kit: the answer and the reader's decisions first, one main picture, then each finding folded to its sentence and its number.
+/* Brief kit: the reader's question, the answer and their decisions, then the sections in the author's order, open or folded as the author says.
    Every color is a token; charts read tokens at render time. */
 :root {
   --bg: #f2f4f6; --surface: #fcfdfd; --ink: #0d1117; --ink-2: #4a5361; --muted: #7d858f; --rule: #dde2e7; --rule-2: #c9d0d7;
@@ -37,7 +37,9 @@ a { color: var(--accent-ink); }
 .lead { display: grid; gap: 22px 56px; align-items: start; }
 @media (min-width: 901px) { .lead.two { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); } .lead.one { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); } }
 h1 { font-size: 28px; font-weight: 700; line-height: 1.22; letter-spacing: -0.02em; max-width: 34ch; }
-@media (max-width: 900px) { h1 { font-size: 24px; } }
+h1.long { font-size: 21px; max-width: 60ch; }
+@media (max-width: 900px) { h1 { font-size: 24px; } h1.long { font-size: 20px; } }
+.ask { color: var(--ink-2); margin-bottom: 6px; }
 .ans p { color: var(--ink-2); margin-top: 10px; max-width: 62ch; }
 .ans p b { color: var(--ink); }
 .nums { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 20px; }
@@ -55,6 +57,8 @@ h1 { font-size: 28px; font-weight: 700; line-height: 1.22; letter-spacing: -0.02
 section { margin-top: 28px; display: grid; gap: 22px; min-width: 0; }
 section.card { gap: 0; }
 .card { background: var(--surface); border-radius: 16px; padding: 24px 28px 28px; }
+.panel .pic svg, .pic img, .pic video { display: block; width: auto; max-width: 100%; height: auto; }
+.pic svg text { font-family: var(--body); }
 .hd h2, .fold h2 { font-size: 20px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
 .hd p, .fold summary p { color: var(--ink-2); }
 .rows { margin-top: 28px; background: var(--surface); border-radius: 16px; padding-inline: 28px; }
@@ -256,6 +260,8 @@ details.data table { margin-top: 6px; font-size: 13px; }
   const note = (p, b) => { if (b.note) R.callout(p, { html: b.note }); };
 
   R.text = (parent, b) => html('div', 'panel', parent, b.html || '');
+  // The author's own drawing: inline SVG, HTML or images, in the kit's color tokens.
+  R.picture = (parent, b) => { const p = panel(parent, b), g = html('div', 'pic', p, b.html); g.setAttribute('role', 'group'); g.setAttribute('aria-label', b.alt); note(p, b); };
   R.callout = (parent, b) => html('p', 'callout', parent, b.html || '');
   R.cols = (parent, b) => { const g = h('div', 'cols', parent); g.style.setProperty('--c', b.cols || 2); (b.blocks || []).forEach(x => block(g, x)); };
 
@@ -305,29 +311,35 @@ details.data table { margin-top: 6px; font-size: 13px; }
     sum(p, [m.summary, m.groupSummary]); note(p, b); };
 
   R.grouped = (parent, b) => { const p = panel(parent, b), m = b.model, W = chartW(p), L = 46, Rr = 8, Tp = 22, PH = 170;
+    const color = (sr) => (sr.tone ? tone(sr.tone) : series(sr.index)), labelW = Math.max(...m.categories.flatMap(c => [textW(c.label), textW(c.note || '')]));
+    const end = () => { legend(p, m.series.map(sr => [sr.label, color(sr)])); twin(p, ['', ...m.series.map(sr => sr.label)], m.categories.map((c, ci) => [c.label + (c.note ? ` (${c.note})` : ''), ...m.cells[ci].map(x => x.text)])); note(p, b); };
+    // Columns too narrow to name every category become rows, so no bar loses its name on a phone.
+    if (labelW + 6 > (W - L - Rr) / m.categories.length) { const w = h('div', 'hb', p);
+      m.categories.forEach((c, ci) => m.series.forEach((sr, si) => { const cell = m.cells[ci][si], row = h('div', 'r', w); h('span', 'lb', row, si ? '' : c.label + (c.note ? ` (${c.note})` : '')); const tr = h('span', 'tr', row), f = h('i', 'fl', tr);
+        f.style.width = `${(cell.frac || 0) * 100}%`; f.style.background = color(sr); if (m.targetFrac != null) h('i', 'tg', tr).style.left = `${m.targetFrac * 100}%`;
+        tipOn(tr, `${c.label} · ${sr.label} · ${cell.text}`); h('span', 'v', row, cell.frac == null ? '–' : cell.text); }));
+      sum(p, [m.targetText ? '┆ ' + m.targetText : null]); end(); return; }
     const notes = m.categories.some(c => c.note), H = Tp + PH + (notes ? 38 : 24), base = Tp + PH, g = svg(p, W, H, b.title);
     const nC = m.categories.length, nS = m.series.length, band = (W - L - Rr) / nC;
-    const bw = Math.min(24, Math.max(2, (band * 0.78 - 2 * (nS - 1)) / nS)), gw = nS * bw + 2 * (nS - 1), y = (f) => base - f * PH;
-    const color = (sr) => (sr.tone ? tone(sr.tone) : series(sr.index));
+    // A bar as wide as its label keeps the label off its neighbor.
+    const said = (cell) => (cell.of != null ? cell.text.split(' ').pop() : cell.text), widest = m.labels === 'all' ? Math.max(...m.cells.flat().map(c => textW(said(c)))) : 0;
+    const bw = Math.min(Math.max(24, widest + 4), Math.max(2, (band * 0.86 - 2 * (nS - 1)) / nS)), gw = nS * bw + 2 * (nS - 1), y = (f) => base - f * PH;
     m.ticks.forEach(t => { s('line', { x1: L, x2: W - Rr, y1: y(t.frac), y2: y(t.frac), stroke: css('--rule') }, g); s('text', { x: L - 6, y: y(t.frac) + 3.5, 'text-anchor': 'end', class: 'ax' }, g, t.text); });
-    const shown = new Set(axisIdx(nC, band, Math.max(...m.categories.map(c => textW(c.label)), ...m.categories.map(c => textW(c.note || '')))));
     m.categories.forEach((c, ci) => { const x0 = L + ci * band + (band - gw) / 2, placed = [];
       m.series.forEach((sr, si) => { const cell = m.cells[ci][si], x = x0 + si * (bw + 2), tip = `${c.label} · ${sr.label} · ${cell.text}`;
         if (cell.frac == null) { tipOn(s('text', { x: x + bw / 2, y: base - 4, 'text-anchor': 'middle', class: 'ax' }, g, '–'), tip); return; }
         const hh = cell.frac > 0 ? Math.max(1, cell.frac * PH) : 0;
         if (hh) tipOn(s('path', { d: colPath(x, base - hh, bw, hh), fill: color(sr) }, g), tip);
         else tipOn(s('rect', { x, y: base - 1, width: bw, height: 1, fill: css('--muted') }, g), tip);
-        const lab = cell.of != null ? cell.text.split(' ').pop() : cell.text;
+        const lab = said(cell);
         // A value label that would overlap a neighbor's moves up a line instead of colliding.
         if (m.labels === 'all' && textW(lab) <= band / nS + 2) { const cx = x + bw / 2, half = textW(lab) / 2; let ly = base - hh - 5;
           while (ly > 10 && placed.some(q => Math.abs(q.y - ly) < 12 && cx - half < q.x2 && cx + half > q.x1)) ly -= 12;
           placed.push({ x1: cx - half, x2: cx + half, y: ly }); s('text', { x: cx, y: ly, 'text-anchor': 'middle', class: 'lbl-b' }, g, lab); } });
-      if (shown.has(ci)) { s('text', { x: L + ci * band + band / 2, y: base + 15, 'text-anchor': 'middle', class: 'ax' }, g, c.label); if (c.note) s('text', { x: L + ci * band + band / 2, y: base + 29, 'text-anchor': 'middle', class: 'ax' }, g, c.note); } });
+      s('text', { x: L + ci * band + band / 2, y: base + 15, 'text-anchor': 'middle', class: 'ax' }, g, c.label); if (c.note) s('text', { x: L + ci * band + band / 2, y: base + 29, 'text-anchor': 'middle', class: 'ax' }, g, c.note); });
     s('line', { x1: L, x2: W - Rr, y1: base, y2: base, stroke: css('--rule-2') }, g);
     if (m.targetFrac != null) { const ty = y(m.targetFrac); s('line', { x1: L, x2: W - Rr, y1: ty, y2: ty, stroke: css('--crit-ink'), 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, g); s('text', { x: W - Rr, y: ty - 5, 'text-anchor': 'end', class: 'lbl-b' }, g, m.targetText); }
-    legend(p, m.series.map(sr => [sr.label, color(sr)]));
-    twin(p, ['', ...m.series.map(sr => sr.label)], m.categories.map((c, ci) => [c.label + (c.note ? ` (${c.note})` : ''), ...m.cells[ci].map(x => x.text)]));
-    note(p, b); };
+    end(); };
 
   R.strip = (parent, b) => { const p = panel(parent, b), m = b.model, W = chartW(p), n = m.cells.length, cw = Math.min(42, W / n), top = m.notes.length ? 18 : 4, ch = 30, H = top + ch + 22, g = svg(p, W, H, b.title);
     const fill = { ok: '--good', fail: '--crit', warn: '--warn', skip: '--blind', unknown: '--blind' };
@@ -468,31 +480,32 @@ details.data table { margin-top: 6px; font-size: 13px; }
   if (S.wide) root.classList.add('wide');
   if (S.refresh > 0) setTimeout(() => location.reload(), S.refresh * 1000);
   const sectionOf = (id) => S.sections.find(x => x.id === id);
-  const blocksIn = (sec) => (sec.blocks || []).filter(b => b.type !== 'decisions');
   function heading(parent, sec) { const hd = h('div', 'hd', parent); h('h2', '', hd, sec.title); if (sec.lede) h('p', '', hd, sec.lede); }
-  function body(parent, sec) { heading(parent, sec); const g = h('div', 'in', parent); blocksIn(sec).forEach(b => block(g, b)); }
+  function body(parent, sec) { heading(parent, sec); const g = h('div', 'in', parent); (sec.blocks || []).forEach(b => block(g, b)); }
   const opened = new Set();  // folded rows the reader opened, kept when a resize draws the page again
   let drawnAt = 0;
   function draw() {
     drawnAt = window.innerWidth; hatch = 0; root.textContent = '';
     const top = h('header', 'top', root); h('b', '', top, S.title); if (S.eyebrow && S.eyebrow.length) h('span', '', top, S.eyebrow.join(' · '));
-    const asks = (S.sections || []).flatMap(x => (x.blocks || []).filter(b => b.type === 'decisions')).flatMap(b => b.items || []), nums = S.stats || [];
+    const asks = S.decisions || [], nums = S.stats || [];
     const beside = asks.length === 1 || asks.length === 2;  // more decisions than fit beside the answer get a row of their own
     const lead = h('div', 'lead' + (asks.length === 1 ? ' one' : beside || nums.length ? ' two' : ''), root), ans = h('div', 'ans', lead);
-    h('h1', '', ans, S.thesis || ''); const why = [S.thesisAlert, S.dek].filter(Boolean).join(' '); if (why) h('p', '', ans, why);
+    if (S.question) h('p', 'ask', ans, S.question);
+    h('h1', (S.thesis || '').length > 110 ? 'long' : '', ans, S.thesis || ''); const why = [S.thesisAlert, S.dek].filter(Boolean).join(' '); if (why) h('p', '', ans, why);
     if (S.decision) { const d = h('p', '', ans); h('b', '', d, 'The plan: '); d.append(S.decision); }
     if (nums.length) { const st = h('div', 'nums', beside ? ans : lead); nums.forEach(x => { const d = h('div', '', st); h('b', x.tone ? 'tone-' + x.tone : '', d, x.v); d.append(x.l); }); }
     if (asks.length) { const side = h('div', 'asks', beside ? lead : root); h('h2', '', side, 'Your call'); block(side, { type: 'decisions', items: asks }); }
-    // The first section is the main picture. A section a flow stop opens is drawn there; the rest fold to a sentence and a number.
+    // The author's order. A folded section is a closed row with its sentence and number; a section a flow stop opens is drawn there.
     const inFlow = new Set((S.sections || []).flatMap(x => x.blocks || []).filter(b => b.type === 'flow').flatMap(b => b.items || []).map(x => x.section).filter(Boolean));
-    const rest = (S.sections || []).filter(x => (blocksIn(x).length || !(x.blocks || []).length) && !inFlow.has(x.id)), lone = (sec) => { const el = h('section', 'card', root); if (sec.id) el.id = sec.id; body(el, sec); };
-    const main = rest.shift();
-    if (main && blocksIn(main)[0]?.type === 'flow') { const el = h('section', '', root); if (main.id) el.id = main.id; el.setAttribute('aria-label', main.title); blocksIn(main).forEach(b => block(b.type === 'flow' ? el : h('div', 'card', el), b)); } else if (main) lone(main);
-    if (S.wide) rest.splice(0).forEach(lone);
-    const rows = h('div', 'rows', root), fold = (key, id, title, text, value, fill) => { const d = h('details', 'fold', rows), sm = h('summary', '', d), t = h('div', '', sm); if (id) d.id = id; h('h2', '', t, title); if (text) h('p', '', t, text); if (value) h('span', 'fig', sm, value);
+    let rows = null;
+    const fold = (key, id, title, text, value, fill) => { rows = rows || h('div', 'rows', root); const d = h('details', 'fold', rows), sm = h('summary', '', d), t = h('div', '', sm); if (id) d.id = id; h('h2', '', t, title); if (text) h('p', '', t, text); if (value) h('span', 'fig', sm, value);
       const g = h('div', 'in', d); d.open = true; fill(g); d.open = opened.has(key) || (!!id && location.hash === '#' + id);  // drawn open, so charts get their real width and find-in-page sees the text
       d.addEventListener('toggle', () => { d.open ? opened.add(key) : opened.delete(key); }); };
-    rest.forEach((sec, i) => fold(i, sec.id, sec.title, sec.lede, sec.value, g => blocksIn(sec).forEach(b => block(g, b))));
+    (S.sections || []).forEach((sec, i) => { const blocks = sec.blocks || []; if (inFlow.has(sec.id)) return;
+      if (sec.fold) { fold(i, sec.id, sec.title, sec.lede, sec.value, g => blocks.forEach(b => block(g, b))); return; }
+      rows = null; const path = blocks[0]?.type === 'flow', el = h('section', path ? '' : 'card', root); if (sec.id) el.id = sec.id;
+      if (!path) { body(el, sec); return; }
+      el.setAttribute('aria-label', sec.title); blocks.forEach(b => block(b.type === 'flow' ? el : h('div', 'card', el), b)); });
     if (S.learned && S.learned.length) fold('learned', '', 'What went wrong, and the fix that stays', '', '', g => S.learned.forEach(x => h('p', '', g, typeof x === 'string' ? x : x.text)));
     if (S.method || S.caveats || S.hill) fold('method', '', 'How this was measured', '', '', g => { if (S.hill) h('p', '', g, `Judged by ${S.hill.metric}: ${S.hill.baseline} → ${S.hill.target}${S.hill.now != null ? ', now ' + S.hill.now : ''}${S.hill.owner ? '. Owner: ' + S.hill.owner : ''}.`);
       if (S.method) html('p', '', g, S.method); if (S.caveats) html('p', '', g, '<b>What this does not show.</b> ' + S.caveats); });
