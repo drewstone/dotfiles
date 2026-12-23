@@ -39,6 +39,7 @@ CLAUDE = Path.home() / ".claude"
 LIMIT = 8192
 ANSWERS = {"yes": "YES. Do what the recommendation says.", "no": "NO, change it.",
            "stop": "STOP. Halt this work now, and say what state it is in."}
+AUTOMATED = "An automated browser sent this. It is NOT the owner's answer."
 
 
 def transcript(sid):
@@ -141,10 +142,10 @@ def decide(record, body, auto):
         return {"ok": False, "message": "Refused: an answer names its decision and is yes, no or stop."}
     if earlier and (not body.get("change") or (earlier["answer"], earlier["text"]) == (choice, text)):
         return outcome(earlier, record)
-    who = ("An automated browser clicked this. It is NOT the owner's answer." if auto
-           else "The owner answered this decision with the button on the page.")
+    who = AUTOMATED if auto else "The owner answered this decision with the button on the page."
+    words = re.sub(r"(?i)^recommendation:\s*", "", rec)  # the kit's own label; the words under it stay exact
     ok, message, sent = deliver(record, "\n".join(filter(None, (
-        who, f'Decision: "{decision}"', f'Recommendation: "{rec}"' if rec else "Recommendation: the page states none.",
+        who, f'Decision: "{decision}"', f'Recommendation: "{words}"' if rec else "Recommendation: the page states none.",
         f"Answer: {ANSWERS[choice]}", f'Words with it: "{text}"' if text else "",
         f"This replaces the earlier answer: {ANSWERS[earlier['answer']]}" if earlier else ""))))
     append("answers", {"at": now(), "page": record["page"], "session": record["sid"], "decision": decision, "rec": rec,
@@ -201,7 +202,7 @@ class Feedback(BaseHTTPRequestHandler):
                                      "answers": [outcome(a, record) for a in answers(record, auto).values()]})
         if not text:
             return self.answer(403, {"ok": False, "message": "Not sent: no text."})
-        ok, message, _ = deliver(record, text)
+        ok, message, _ = deliver(record, f"{AUTOMATED}\n{text}" if auto else text)
         self.answer(200, {"ok": ok, "message": message})
 
 
