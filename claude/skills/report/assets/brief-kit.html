@@ -45,6 +45,7 @@ h1 { font-size: 28px; font-weight: 700; line-height: 1.22; letter-spacing: -0.02
 .nums b:not([class]) { color: var(--ink); }
 .nums b { display: block; font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .tone-bad { color: var(--crit-ink); } .tone-ok { color: var(--good-ink); } .tone-warn { color: var(--warn-ink); }
+.lead + .asks { margin-top: 24px; }
 .asks h2 { font-size: 15px; margin-bottom: 8px; }
 .asks .board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
 .asks .dec { display: block; background: var(--surface); border-radius: 16px; padding: 16px 18px; }
@@ -83,6 +84,7 @@ button.st { cursor: pointer; }
 .st[aria-expanded="true"]::after { transform: none; }
 .flow + .card { margin-top: -22px; }
 @media (max-width: 900px) {
+  .nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
   .card { padding: 18px 16px; } .rows { padding-inline: 16px; }
   .fold > summary { grid-template-columns: minmax(0, 1fr) 14px; } .fold > summary::after { grid-column: 2; grid-row: 1; } .fold .fig { grid-column: 1; font-size: 21px; }
   .flow { grid-template-columns: minmax(0, 1fr); }
@@ -132,6 +134,7 @@ svg { display: block; width: 100%; height: auto; overflow: visible; }
 .step { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; padding-block: 10px; border-bottom: 1px solid var(--rule); }
 .step:last-child { border-bottom: 0; }
 .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--surface); background: var(--good); }
+.step.todo .dot { background: transparent; border: 2px solid var(--rule-2); color: var(--ink-2); }
 .step.wait .dot { background: transparent; border: 2px solid var(--warn); color: var(--ink-2); }
 .step.block .dot { background: var(--crit); } .step.you .dot { background: var(--accent); }
 .step .what span { display: block; color: var(--muted); font-size: 13px; }
@@ -431,7 +434,7 @@ details.data table { margin-top: 6px; font-size: 13px; }
       flush(); });
     if ((b.series || []).length > 1) legend(p, b.series.map(x => [x.name, x.tone])); if (b.note) R.callout(p, { html: b.note }); };
 
-  R.steps = (parent, b) => { const p = panel(parent, b); (b.items || []).forEach((x, i) => { const st = h('div', 'step ' + (x.state === 'done' ? '' : x.state || ''), p);
+  R.steps = (parent, b) => { const p = panel(parent, b); (b.items || []).forEach((x, i) => { const st = h('div', 'step ' + (x.state === 'done' ? '' : x.state || 'todo'), p);
     h('span', 'dot', st, x.state === 'done' ? '✓' : x.state === 'block' ? '!' : String(i + 1)); const w = h('div', 'what', st, x.title); if (x.text) h('span', '', w, x.text); h('span', 'when', st, x.when || ''); }); };
 
   R.table = (parent, b) => { const p = panel(parent, b), sc = h('div', 'scroll', p), t = h('table', '', sc), hr = h('tr', '', h('thead', '', t)); (b.head || []).forEach(c => h('th', '', hr, c));
@@ -474,17 +477,17 @@ details.data table { margin-top: 6px; font-size: 13px; }
     drawnAt = window.innerWidth; hatch = 0; root.textContent = '';
     const top = h('header', 'top', root); h('b', '', top, S.title); if (S.eyebrow && S.eyebrow.length) h('span', '', top, S.eyebrow.join(' · '));
     const asks = (S.sections || []).flatMap(x => (x.blocks || []).filter(b => b.type === 'decisions')).flatMap(b => b.items || []), nums = S.stats || [];
-    const lead = h('div', 'lead' + (asks.length > 2 ? '' : asks.length === 2 || (!asks.length && nums.length) ? ' two' : asks.length ? ' one' : ''), root), ans = h('div', 'ans', lead);
+    const beside = asks.length === 1 || asks.length === 2;  // more decisions than fit beside the answer get a row of their own
+    const lead = h('div', 'lead' + (asks.length === 1 ? ' one' : beside || nums.length ? ' two' : ''), root), ans = h('div', 'ans', lead);
     h('h1', '', ans, S.thesis || ''); const why = [S.thesisAlert, S.dek].filter(Boolean).join(' '); if (why) h('p', '', ans, why);
     if (S.decision) { const d = h('p', '', ans); h('b', '', d, 'The plan: '); d.append(S.decision); }
-    const side = asks.length ? h('div', 'asks', lead) : lead;
-    if (nums.length) { const st = h('div', 'nums', asks.length ? ans : lead); nums.forEach(x => { const d = h('div', '', st); h('b', x.tone ? 'tone-' + x.tone : '', d, x.v); d.append(x.l); }); }
-    if (asks.length) { h('h2', '', side, 'Your call'); block(side, { type: 'decisions', items: asks }); }
+    if (nums.length) { const st = h('div', 'nums', beside ? ans : lead); nums.forEach(x => { const d = h('div', '', st); h('b', x.tone ? 'tone-' + x.tone : '', d, x.v); d.append(x.l); }); }
+    if (asks.length) { const side = h('div', 'asks', beside ? lead : root); h('h2', '', side, 'Your call'); block(side, { type: 'decisions', items: asks }); }
     // The first section is the main picture. A section a flow stop opens is drawn there; the rest fold to a sentence and a number.
     const inFlow = new Set((S.sections || []).flatMap(x => x.blocks || []).filter(b => b.type === 'flow').flatMap(b => b.items || []).map(x => x.section).filter(Boolean));
     const rest = (S.sections || []).filter(x => (blocksIn(x).length || !(x.blocks || []).length) && !inFlow.has(x.id)), lone = (sec) => { const el = h('section', 'card', root); if (sec.id) el.id = sec.id; body(el, sec); };
     const main = rest.shift();
-    if (main && blocksIn(main)[0]?.type === 'flow') { const el = h('section', '', root); if (main.id) el.id = main.id; el.setAttribute('aria-label', main.title); blocksIn(main).forEach(b => block(el, b)); } else if (main) lone(main);
+    if (main && blocksIn(main)[0]?.type === 'flow') { const el = h('section', '', root); if (main.id) el.id = main.id; el.setAttribute('aria-label', main.title); blocksIn(main).forEach(b => block(b.type === 'flow' ? el : h('div', 'card', el), b)); } else if (main) lone(main);
     if (S.wide) rest.splice(0).forEach(lone);
     const rows = h('div', 'rows', root), fold = (key, id, title, text, value, fill) => { const d = h('details', 'fold', rows), sm = h('summary', '', d), t = h('div', '', sm); if (id) d.id = id; h('h2', '', t, title); if (text) h('p', '', t, text); if (value) h('span', 'fig', sm, value);
       const g = h('div', 'in', d); d.open = true; fill(g); d.open = opened.has(key) || (!!id && location.hash === '#' + id);  // drawn open, so charts get their real width and find-in-page sees the text
