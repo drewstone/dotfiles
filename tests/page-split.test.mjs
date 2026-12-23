@@ -56,6 +56,18 @@ test("measures a brief-kit page from its spec: drawn blocks are charts, text blo
   assert.equal(told.permissionDecision, "deny");
 });
 
+test("measures an author's own picture in a brief as a chart or images, and the words set in it as prose", () => {
+  const brief = (html) => page(`<script id="brief" type="application/json">${JSON.stringify({ thesis: "The answer.", sections: [{ title: "Path", blocks: [{ type: "picture", alt: "a", html }] }] })}</script>`);
+  const measured = (html) => {
+    const out = spawnSync("python3", ["-c", "import json,sys; sys.path.insert(0, 'claude/hooks'); import page_split; print(json.dumps(page_split.split(sys.stdin.read())['share']))"], { input: brief(html), encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr);
+    return JSON.parse(out.stdout);
+  };
+  assert.ok(measured(chart(300)).charts > 0.7);
+  assert.ok(measured('<img src="data:image/png;base64,AA" height="300">').images > 0.7);
+  assert.ok(measured(`<p>${words(400)}</p>`).text > 0.7);
+});
+
 test("passes a short note, a gallery of screenshots, and a page that declares itself prose", () => {
   assert.equal(decide(page(`<p>${words(40)}</p>`)).permissionDecision, undefined);
   const gallery = Array.from({ length: 4 }, (_, i) => `<img src="s${i}.png" height="400"><p>${numbers}</p>`).join("");

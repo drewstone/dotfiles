@@ -1,20 +1,11 @@
-# Page jobs
+# Make the page answer its question
 
-A page does one job for one reader. Read the ask that prompted it, name the job, and declare it in the page head as `<meta name="page-job" content="<job>">`.
-Build the form that job needs, never the form of the last page you wrote: a copied page answers the last question.
+A page answers one question for one reader. Decide the form from that question and the data, every time; the last page's outline answered another question.
 
-| Job | The reader asked | The page is | Success is the reader's next move |
-|---|---|---|---|
-| `status` | where are we, is it done, when | What changed since the reader last looked: shipped (with the served link), moving (with an estimate), stuck (with the cause), and at most three items that need the reader, each with the exact call. Under 300 words; one product per view. | no follow-up asking for status |
-| `pick` | A or B, which looks better | The options side by side at full size, each with a control whose choice is saved where the author reads it. | the picks arrive |
-| `decide` | what should we do | The options, the tradeoff, a recommendation, and the cost and path to reverse it; the brief kit's `decisions` block. | a decision |
-| `explain` | how does it work, why did it happen | The mechanism in plain spoken words, as if said aloud, with one diagram of the real mechanism and each term defined where it first appears. | no follow-up saying it is still unclear |
-| `verify` | are you sure, is this right | Each claim beside its source, the check run on it, the result, and what would prove it wrong, linked to the raw record. | no follow-up doubting the claim |
-| `show` | show me, where is the proof | The work itself, large: screenshots, video, the live link, before and after, one line each. | a reaction to the work |
-| `research` | what did we find | The finding's story sized to its impact, with the artifact (paper, proof, data) and how it was found. | the reader raises the bar or shares it |
-| `measure` | how fast, how good, against what | The [brief kit](brief-kit.md): baseline, now, target, charts. | the next move is named |
+1. **Write the question.** One line, in the reader's words, and what they will do with the answer. Put it on the page (`question` in a [brief kit](brief-kit.md) spec). If one sentence answers it, send the sentence instead of a page.
+2. **Pick the picture.** If the reader could see one thing only, which picture would let them reach the answer themselves? Say what must be compared or followed, then draw exactly that: the options against each other on the measures that decide between them; a value moving toward its target; where the time or money went; the mechanism, with the place it breaks; the work itself, large. When no chart block draws it, draw it yourself. A picture of numbers the answer does not rest on is decoration.
+3. **Order by the reader's next question.** The answer, its picture, then what they would ask next, in that order. Leave open what they need, fold what they would only check, and delete what they would not miss.
+4. **Look, as the reader.** Run `viz look <page>` and open both screenshots, the wide one and the phone. Can you answer the question from the picture without the text? Is anything they must do in view before they scroll? What would you ask that is not there, and what would you not miss? Fix the worst and look again, until you would change nothing.
 
-The page hook ([page_split.py](../../../hooks/page_split.py)) owns the limits: every page has a prose ceiling, and a `status` or `measure` page with numbers, or a page that names no job, has a chart floor.
-A bar chart does not make a pick, a design review or an explanation clearer, so those jobs owe no floor.
-
-Why one form per question fails: a fixed rubric or format pulls every output toward one look (Anthropic, [harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)), and "choosing a single approach for an entire product is the most common mistake" (LangChain, [generative UI overview](https://docs.langchain.com/oss/python/langchain/frontend/generative-ui-overview)).
+A few things hold on every page and stay in code: the author line and feedback box, a page that fits a phone, every number with its source and whole, and [page_split.py](../../../hooks/page_split.py)'s limits on prose and its floor for charts.
+Name the page's job for that hook, as `job` in a spec or `<meta name="page-job" content="<job>">` in a hand-written page: `status`, `measure`, `pick`, `decide`, `explain`, `verify`, `show` or `research`. Only `status`, `measure` and unnamed pages owe the chart floor.

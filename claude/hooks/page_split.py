@@ -164,8 +164,26 @@ CHART_BLOCKS = {  # the brief kit's drawn blocks: height in px from their rows
 }
 
 
+def _measured(html_text):
+    parser = _Html()
+    try:
+        parser.feed(html_text)
+        parser.close()
+    except Exception:  # a page the parser cannot finish is measured as far as it read
+        pass
+    parser._flush()
+    return parser
+
+
 def _brief_block(block, px):
     kind = block.get("type")
+    if kind == "picture":  # the author's drawing: its words are prose, as on a hand-written page
+        drawn = _measured(block.get("html") or "").px
+        if not drawn["charts"] and not drawn["images"]:
+            drawn["charts"] = VISUAL_PX
+        for k, v in drawn.items():
+            px[k] += v
+        return
     if kind in CHART_BLOCKS:
         px["charts"] += CHART_BLOCKS[kind](block)
     elif kind == "tiles":
@@ -204,13 +222,7 @@ def split(html_text):
     if isinstance(spec, dict):
         px, numbers = _brief(spec), len(NUMBER.findall(brief[1]))
     else:
-        parser = _Html()
-        try:
-            parser.feed(html_text)
-            parser.close()
-        except Exception:  # a page the parser cannot finish is measured as far as it read
-            pass
-        parser._flush()
+        parser = _measured(html_text)
         px, numbers = parser.px, len(NUMBER.findall(" ".join(parser.prose)))
     total = sum(px.values())
     share = {k: (v / total if total else 0.0) for k, v in px.items()}

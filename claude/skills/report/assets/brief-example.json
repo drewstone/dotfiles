@@ -1,5 +1,7 @@
 {
   "title": "Checkout Week 41",
+  "question": "Is checkout safe to ship to every day?",
+  "job": "measure",
   "eyebrow": ["Example brief · synthetic data", "Window 2026-10-05 00:00Z → 10-11 00:00Z", "Owner: checkout on-call"],
   "thesis": "Checkout ships daily.",
   "thesisAlert": "One bad deploy cost 9 hours of revenue.",
@@ -10,6 +12,9 @@
     { "tone": "warn", "text": "Detection was fast and ownership was slow: the alarm fired in 2 min, then the cart outage waited 6.5 h for an owner." },
     { "tone": "crit", "text": "An unpinned SDK reached production: 4.2 installed at build time and failed 38% of Apple Pay attempts." }
   ],
+  "decisions": [
+    { "title": "Renew the fraud vendor at +30%, or run a 2-week bake-off", "text": "Switching costs about 3 engineer-weeks.", "rec": "<b>Recommendation:</b> run the bake-off; the renewal deadline allows it.", "state": "needs-yes" },
+    { "title": "Canary every deploy for 10 minutes", "text": "One config line turns it off again.", "rec": "<b>Recommendation:</b> keep it on until change failure rate is under 10%.", "state": "doing" } ],
   "stats": [
     { "v": "48", "l": "deploys" },
     { "v": "99.71%", "l": "successful payments" },
@@ -22,12 +27,12 @@
       { "icon": "person", "title": "Pay", "value": "38%", "text": "of Apple Pay attempts fail", "flag": "Broken now", "tone": "crit", "section": "throughput" },
       { "icon": "money", "title": "Pass the fraud check", "value": "+30%", "text": "vendor price from Nov 1", "flag": "Needs you", "tone": "warn" },
       { "icon": "ship", "title": "Get the fix", "value": "48", "text": "deploys in 7 days; 10 rolled back or hotfixed", "section": "climb" } ] } ] },
-    { "key": "§2 now", "title": "Apple Pay is down; the cart is fixed", "value": "1 open", "lede": "Every problem of the week, worst first, each with an owner.",
+    { "key": "§2 now", "fold": true, "title": "Apple Pay is down; the cart is fixed", "value": "1 open", "lede": "Every problem of the week, worst first, each with an owner.",
       "blocks": [ { "type": "board", "rows": [
         { "tone": "crit", "chip": "Down", "when": "since 10-10 21:05Z", "title": "Apple Pay declines at the gateway", "text": "Token format changed in SDK 4.2; 38% of Apple Pay attempts fail.", "owner": "payments-lane", "next": "pin SDK 4.1, ship" },
         { "tone": "warn", "chip": "Needs you", "when": "since 10-09", "title": "Fraud vendor contract renewal", "text": "The price rises 30% on Nov 1.", "owner": "You", "next": "decision 1" },
         { "tone": "good", "chip": "Fixed", "when": "10-08 02:10Z → 11:22Z", "title": "Cart service out of memory", "text": "Session cache unbounded; capped at 50k entries.", "owner": "cart-lane", "next": "recount on 10-15" } ] } ] },
-    { "key": "§3 score", "title": "Fast to ship, slow to restore", "value": "9.2 h", "lede": "DORA metrics against the usual tier cut-offs.",
+    { "key": "§3 score", "fold": true, "title": "Fast to ship, slow to restore", "value": "9.2 h", "lede": "DORA metrics against the usual tier cut-offs.",
       "blocks": [ { "type": "tiles", "items": [
         { "name": "Deployment frequency", "value": "6.9", "unit": "/ day", "tiers": ["elite", "high", "med", "low"], "on": 0, "fine": "48 deploys in 7 days." },
         { "name": "Change failure rate", "value": "21%", "unit": "of deploys", "tiers": ["elite", "high", "med", "low"], "on": 2, "fine": "10 of 48 rolled back or hotfixed.", "tone": "warn" },
@@ -61,7 +66,7 @@
           "ticks": [ { "at": "2026-10-06T00:00:00Z", "label": "10-06" }, { "at": "2026-10-08T00:00:00Z", "label": "10-08" }, { "at": "2026-10-10T00:00:00Z", "label": "10-10" } ],
           "points": [ { "t": "2026-10-05T10:00:00Z", "y": 12, "tone": "good", "tip": "ok 12 min" }, { "t": "2026-10-07T15:00:00Z", "y": 41, "tone": "crit", "tip": "failed 41 min" }, { "t": "2026-10-09T09:00:00Z", "y": 14, "tone": "good", "tip": "ok 14 min" } ],
           "legend": [["success", "good"], ["failure", "crit"]] } ] },
-    { "key": "§6 signal", "title": "The canary caught Apple Pay at 21:00Z", "value": "3 red hours",
+    { "key": "§6 signal", "fold": true, "title": "The canary caught Apple Pay at 21:00Z", "value": "3 red hours",
       "blocks": [ { "type": "heatmap", "title": "Pass rate", "cols": 7, "colLabels": { "0": "10-05", "3": "10-08", "6": "10-11" },
         "rows": [ { "label": "Checkout end to end", "sub": "checkout-e2e", "cells": [ { "state": "good", "tip": "48/48" }, { "state": "good", "tip": "48/48" }, { "state": "good", "tip": "48/48" }, { "state": "crit", "tip": "20/48" }, { "state": "good", "tip": "48/48" }, { "state": "warn", "tip": "40/48" }, { "state": "blind", "tip": "harness down" } ] } ],
         "legend": [["all passed", "good"], ["some failed", "warn"], ["all failed", "crit"], ["blind", "blind"]] },
@@ -69,11 +74,11 @@
         { "t": "16:00", "status": "ok" }, { "t": "17:00", "status": "ok" }, { "t": "18:00", "status": "ok" }, { "t": "19:00", "status": "ok" }, { "t": "20:00", "status": "ok" },
         { "t": "21:00", "status": "fail", "note": "38%" }, { "t": "22:00", "status": "fail" }, { "t": "23:00", "status": "fail" }, { "t": "23:30", "status": null } ],
         "note": "The 23:30 run had not reported when this brief was built, so it shows as unknown, not as a failure." } ] },
-    { "key": "§7 fix", "title": "The fix is pinned and waits on its canary", "value": "1 of 3 done", "blocks": [ { "type": "steps", "items": [
+    { "key": "§7 fix", "fold": true, "title": "The fix is pinned and waits on its canary", "value": "1 of 3 done", "blocks": [ { "type": "steps", "items": [
       { "state": "done", "title": "Pin SDK 4.1", "when": "21:40Z" }, { "state": "wait", "title": "Canary passes 3 times", "text": "Running" }, { "state": "you", "title": "Approve the vendor renewal" } ] } ] },
-    { "key": "§8 causes", "title": "Each cause has a fix at its source", "value": "2 causes", "blocks": [ { "type": "table", "head": ["Class", "Evidence", "Fix"], "rows": [
+    { "key": "§8 causes", "fold": true, "title": "Each cause has a fix at its source", "value": "2 causes", "blocks": [ { "type": "table", "head": ["Class", "Evidence", "Fix"], "rows": [
       ["Unpinned SDK", "4.2 auto-installed at build", "Lockfile plus a schema check in CI"], ["Unbounded cache", "RSS grew 4 GB/day", "Cap, plus a memory alarm at 80%"] ] } ] },
-    { "key": "§9 bets", "title": "Canary gates would cut the worst outage", "value": "< 1 h", "blocks": [ { "type": "bets", "items": [
+    { "key": "§9 bets", "fold": true, "title": "Canary gates would cut the worst outage", "value": "< 1 h", "blocks": [ { "type": "bets", "items": [
       { "lead": true, "tag": "Bet 1", "title": "Progressive deploys with canary gates", "why": "Both outages hit 100% of traffic at once.", "build": "1% → 10% → 100% with automatic rollback on canary red.", "premortem": "Fails if canaries miss payment-specific paths; add Apple Pay to the canary first.", "target": "Worst outage < 1 h · change failure < 10%" } ] } ] },
     { "key": "§10 climb", "id": "climb", "title": "Restore time improved; failed changes did not", "lede": "Each hill's trend against its target, and the share of the starting gap closed per week.", "blocks": [ { "type": "hills", "rows": [
       { "title": "Time to restore checkout", "sub": "system · checkout on-call", "unitTip": "hours from alarm to restored · lower is better", "tone": "good",
@@ -86,9 +91,8 @@
         "move": { "status": "pending", "title": "Canary every deploy for 10 min", "prediction": "under 10% over the next 20 deploys" }, "since": "no climb yet · first read 9 d ago", "sinceTone": "crit" } ] },
       { "type": "lines", "title": "Gap closed per week", "labels": ["09-21", "09-28", "10-05"], "yUnit": "%",
         "series": [ { "name": "gap closed", "tone": "accent", "values": [null, 12.5, 31], "tips": ["week of 09-21: no readings", "week of 09-28: 12.5% of the starting gap", "week of 10-05: 31% of the starting gap"] } ] } ] },
-    { "key": "§11 you", "title": "Your decisions", "blocks": [ { "type": "decisions", "items": [
-      { "title": "Renew the fraud vendor at +30%, or run a 2-week bake-off", "text": "Switching costs about 3 engineer-weeks.", "rec": "<b>Recommendation:</b> run the bake-off; the renewal deadline allows it.", "state": "needs-yes" },
-      { "title": "Canary every deploy for 10 minutes", "text": "One config line turns it off again.", "rec": "<b>Recommendation:</b> keep it on until change failure rate is under 10%.", "state": "doing" } ] } ] }
+    { "key": "§11 why", "title": "Payments wait on a check that Apple Pay fails", "blocks": [ { "type": "picture", "title": "Both wallets take the same road until the SDK check", "alt": "Cards and Apple Pay share one path. Cards pass the SDK check in 40 ms; Apple Pay fails it 38% of the time and goes back to the cart.",
+      "html": "<svg viewBox='0 0 460 150' width='620'><g fill='none' stroke='var(--rule-2)' stroke-width='6'><path d='M10 50H450'/><path d='M10 115H170' stroke='var(--crit)'/></g><circle cx='180' cy='115' r='9' fill='var(--crit)'/><circle cx='180' cy='50' r='9' fill='var(--good)'/><g fill='var(--ink)' font-size='16'><text x='10' y='32'>Cards</text><text x='10' y='98'>Apple Pay</text><text x='200' y='32'>pass in 40 ms</text><text x='200' y='121'>38% fail, back to the cart</text></g></svg>" } ] }
   ],
   "method": "Synthetic example. A real brief lists each source, the exact query, the window, the population size and exclusions.",
   "caveats": "Synthetic numbers. In a real brief, name what was not inspected and why."
