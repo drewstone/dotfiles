@@ -37,7 +37,7 @@ Status tones are `good`, `warn`, `serious`, `crit`, `blind` (no signal) and `acc
 | `steps` | a critical path | `items[]`: `state` (`done`/`wait`/`block`/`you`), `title`, `text`, `when` |
 | `table` | comparable rows | `head[]`, `rows[][]` (cells may hold inline HTML) |
 | `bets` | ranked improvements | `items[]`: `tag`, `title`, `why`, `build`, `premortem`, `target`, `lead` |
-| `decisions` | what only the reader can decide | `items[]`: `title`, `text`, `rec` |
+| `decisions` | what only the reader can decide, each with an answer button | `items[]`: `title`, `text`, `rec` (one sentence a Yes approves as it stands), `state` (`needs-yes`, the default, or `doing`) |
 | `hills` | one row per hill: trend, position, target, gap, active move, last climb | `rows[]`: `title`, `sub`, `unitTip`, `tone`, `points[]` (`[iso, value, tip]`), `targetValue`, `now`, `unit`, `target`, `gap`, `open` (share of the first gap still open), `move` (`status` of `pending`/`kept`/`failed`/`planned`, `title`, `prediction`, `more`), `since`, `sinceTone` |
 | `lines` | values per labelled step, on an axis that includes zero | `labels[]`, `series[]` (`name`, `tone`, `values[]` with `null` gaps, `tips[]`), `yUnit`, `every`, `note` |
 | `cols` | side-by-side panels | `cols`, `blocks[]` |
@@ -51,6 +51,28 @@ Give rates their denominators as ratios, so the page shows `33/36` beside 91.7%.
 Give every `timeline`, `dots` and `heatmap` mark a `tip` with its exact value and unit; the model-drawn blocks write their own.
 Use `blind` or a `null` status for periods without signal instead of coloring them as failures.
 Keep the thesis to what the measurements support, and put projections in bets, labeled as targets, each with a pre-mortem.
+
+## Decisions, feedback and ratings
+
+`viz brief -o` stamps the page with its author ([page_author.py](../../../hooks/page_author.py)), and `open`, a page Write and any script that writes a page do the same.
+Where the feedback listener runs, the stamp has a feedback box, a 1 to 10 rating, and buttons on each decision; elsewhere it names the author and how to reach it.
+
+A decision's `state` says what happens if the reader does nothing:
+
+- `needs-yes`: nothing happens. Use it for anything that cannot be undone, spends money or is reserved to the reader. The page shows **Yes** and **No / change it**.
+- `doing`: you have already started, and the work is reversible. The page shows **Stop** and **No / change it**. A page never starts work and never counts down to it.
+
+The answer reaches your session as `[page feedback <id>] <page>` with the decision and recommendation quoted word for word, so write a `rec` that can stand alone as an instruction.
+A message that says an automated browser clicked is not the reader's answer.
+A hand-written page gets the same buttons on any element with `data-decision="<title>"`, `data-rec="<recommendation>"` and `data-state`.
+
+Ratings are in `~/.local/state/page-author/ratings.jsonl`, one JSON object per line, the last line for a page being its current rating:
+
+```json
+{"at": "2026-12-22T20:31:07Z", "page": "/abs/path/page.html", "session": "<author session id>", "name": "<author name>", "rating": 7, "auto": false}
+```
+
+`auto` is true when an automated browser clicked; leave those out. Answers are beside it in `answers.jsonl`.
 
 ## Judge the result
 

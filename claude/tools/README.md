@@ -20,6 +20,12 @@ Claude settings put `~/bin` before Homebrew. The wrapper resolves its symlink to
 load adjacent routing helpers, using Node from PATH or the managed nvm default
 and Python for read-only session lookup. Existing brokers and running lanes keep their current processes.
 
+## open
+
+`~/bin/open` stamps each page under `~/reviews` it is given with its author (`hooks/page_author.py`), then runs the system's `open` with the same arguments.
+A page one command writes and opens so shows its author and feedback box in the first tab.
+It starts Python only when an argument names an `.htm(l)` file; `/usr/bin/open` skips it.
+
 ## journeys-env
 
 Run a command with an agent app's journey test identities loaded from the host's dotenvx vault, and nothing else from it.

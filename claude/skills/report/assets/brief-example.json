@@ -82,7 +82,8 @@
       { "type": "lines", "title": "Gap closed per week", "labels": ["09-21", "09-28", "10-05"], "yUnit": "%",
         "series": [ { "name": "gap closed", "tone": "accent", "values": [null, 12.5, 31], "tips": ["week of 09-21: no readings", "week of 09-28: 12.5% of the starting gap", "week of 10-05: 31% of the starting gap"] } ] } ] },
     { "key": "§10 you", "title": "Your decisions", "blocks": [ { "type": "decisions", "items": [
-      { "title": "Renew the fraud vendor at +30%, or run a 2-week bake-off", "text": "Switching costs about 3 engineer-weeks.", "rec": "<b>Recommendation:</b> run the bake-off; the renewal deadline allows it." } ] } ] }
+      { "title": "Renew the fraud vendor at +30%, or run a 2-week bake-off", "text": "Switching costs about 3 engineer-weeks.", "rec": "<b>Recommendation:</b> run the bake-off; the renewal deadline allows it.", "state": "needs-yes" },
+      { "title": "Canary every deploy for 10 minutes", "text": "One config line turns it off again.", "rec": "<b>Recommendation:</b> keep it on until change failure rate is under 10%.", "state": "doing" } ] } ] }
   ],
   "method": "Synthetic example. A real brief lists each source, the exact query, the window, the population size and exclusions.",
   "caveats": "Synthetic numbers. In a real brief, name what was not inspected and why."

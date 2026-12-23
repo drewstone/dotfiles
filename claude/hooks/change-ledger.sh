@@ -7,6 +7,8 @@
 # The harness is the first argument (Codex's hooks.json says `change-ledger.sh codex`), else CHANGE_LEDGER_HARNESS, else claude-code.
 export CHANGE_LEDGER_HARNESS=${1:-${CHANGE_LEDGER_HARNESS:-claude-code}}
 IN=$(cat)
+# A page a script wrote gets its author's stamp here: this is the one hook that follows each call in Claude and in Codex.
+case "$IN" in *.htm*) printf '%s' "$IN" | python3 "${0%/*}/page_author.py" --post-tool-use >/dev/null 2>&1 ;; esac
 key=
 if [[ $IN =~ \"session_id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9._-]+)\" ]]; then
   key=${BASH_REMATCH[1]}

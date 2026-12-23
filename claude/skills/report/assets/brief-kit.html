@@ -104,6 +104,7 @@ td { padding: 11px 10px; border-bottom: 1px solid var(--rule); vertical-align: t
 .bet .target { font-family: var(--mono); font-size: 13px; background: var(--accent-wash); border-radius: 6px; padding: 8px 10px; }
 .dec { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; }
 .dec .n { font-family: var(--display); font-weight: 800; font-stretch: 120%; font-size: 30px; color: var(--accent); line-height: 1; grid-row: span 3; }
+.dec > :not(.n) { grid-column: 2; }
 .dec p { color: var(--ink-2); font-size: 14px; }
 .dec .rec b { color: var(--good-ink); }
 .foot { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--rule-2); font-size: 13px; color: var(--muted); display: grid; gap: 8px; }
@@ -394,7 +395,10 @@ details.data table { margin-top: 6px; font-size: 13px; }
     if (x.tag) h('span', 'tag', p, x.tag); h('h3', '', p, x.title); [['Evidence', x.why], ['Build', x.build], ['Pre-mortem', x.premortem]].forEach(([k, v]) => { if (!v) return; const kv = h('div', 'kv', p); h('b', '', kv, k); h('span', '', kv, v); });
     if (x.target) h('div', 'target', p, x.target); }); };
 
-  R.decisions = (parent, b) => { const g = h('div', 'board', parent); (b.items || []).forEach((x, i) => { const p = h('div', 'panel dec', g); h('span', 'n', p, i + 1); h('h3', '', p, x.title); if (x.text) h('p', '', p, x.text); if (x.rec) html('p', 'rec', p, x.rec); }); };
+  R.decisions = (parent, b) => { const g = h('div', 'board', parent); (b.items || []).forEach((x, i) => { const p = h('div', 'panel dec', g); h('span', 'n', p, i + 1); h('h3', '', p, x.title); if (x.text) h('p', '', p, x.text); if (x.rec) html('p', 'rec', p, x.rec);
+    // The page's stamp (dotfiles claude/hooks/page_author.js) puts Yes, No and Stop buttons on what carries data-decision; without its box, say the state here.
+    Object.assign(p.dataset, { decision: x.title, rec: x.rec ? p.querySelector('.rec').textContent : '', state: x.state || 'needs-yes' });
+    if (!document.getElementById('pa-send')) h('p', '', p, x.state === 'doing' ? 'I am doing this now.' : 'This waits for your yes.'); }); };
 
   // Options for a page that lives on a screen: a fixed theme, the full width, and a reload when its data may change.
   if (S.theme === 'dark' || S.theme === 'light') document.documentElement.setAttribute('data-theme', S.theme);
@@ -413,6 +417,7 @@ details.data table { margin-top: 6px; font-size: 13px; }
     if (S.stats && S.stats.length) { const st = h('div', 'strip', mast); st.style.setProperty('--n', Math.min(S.stats.length, 5)); S.stats.forEach(x => { const d = h('div', '', st); h('span', 'v' + (x.tone ? ' tone-' + x.tone : ''), d, x.v); h('span', 'l', d, x.l); }); }
     (S.sections || []).forEach(sec => { const el = h('section', '', root); if (sec.id) el.id = sec.id; const sh = h('div', 'sh', el); h('span', 'k', sh, sec.key || ''); h('h2', '', sh, sec.title); if (sec.lede) h('p', '', sh, sec.lede); (sec.blocks || []).forEach(b => block(el, b)); });
     if (S.method || S.caveats) { const f = h('footer', 'foot', root); if (S.method) html('p', '', f, '<b>Method.</b> ' + S.method); if (S.caveats) html('p', '', f, '<b>Caveats.</b> ' + S.caveats); }
+    document.dispatchEvent(new Event('page-drawn'));
   }
   draw();
   let pending;

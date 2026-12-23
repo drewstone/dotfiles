@@ -1,0 +1,10 @@
+#!/bin/sh
+# open: the system's own `open`, after hooks/page_author.py stamps each review page it is given, so a page shows its author
+# and feedback box in the first tab even when the same command wrote it. Every argument passes through unchanged.
+case "$*" in *.htm*) python3 "$HOME/.claude/hooks/page_author.py" "$@" >/dev/null 2>&1 ;; esac
+IFS=:
+for dir in $PATH; do
+  if [ -x "$dir/open" ] && [ ! "$dir/open" -ef "$0" ]; then exec "$dir/open" "$@"; fi
+done
+echo "open: no system open on PATH" >&2
+exit 127
