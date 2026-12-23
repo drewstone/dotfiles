@@ -4,24 +4,38 @@ The kit serves the `status` and `measure` [page jobs](page-jobs.md); name the jo
 Write a JSON spec, check it with `viz brief <spec.json> --check`, look once, and build the page with `viz brief <spec.json> -o ~/reviews/<YYYY-MM-DD>-<slug>.html`; give its absolute path and `open` it. Never publish it as a claude.ai artifact.
 A one-fact answer stays a sentence.
 
+## The bar and the last three lessons
+
+The bar is the last `rating` in [the record](#decisions-feedback-and-ratings). Read it, and the feedback that came with it, before you start; the page you write has to beat it.
+
+1. A headline that filled a third of the first screen pushed the answer and the decisions out of it. The thesis is one sentence of at most 110 characters, and the kit refuses a longer one.
+2. Decisions at the bottom were missed. The kit draws them beside the answer, wherever the spec puts them.
+3. Eleven open sections of equal weight had no main picture. The first section is that picture, and the rest fold to one finding and one number each.
+
+Replace the oldest lesson when a rating or a comment teaches a new one.
+
 Draw every comparison, series, breakdown, distribution and timeline as a chart block; keep `table` for values a reader looks up, and cut the prose a chart already says.
 The page hook ([page_split.py](../../../hooks/page_split.py)) owns the prose ceiling and chart floor, refuses a page Write past either with its measured split, and stamps the split on every page.
 
 Start from [the example spec](../assets/brief-example.json), which uses every block.
 The renderer is [brief-kit.html](../assets/brief-kit.html); extend it there instead of hand-writing charts in a page.
 `viz brief` attaches each chart's computed model and fills the renderer, so a spec pasted into the renderer by hand draws empty charts; a top-level `description` becomes the page's description.
+The page reads in this order: the answer and its decisions, the first section open as the main picture, then each other section as a closed row. `wide` pages keep every section open.
 It draws each chart at its panel's real width, so labels stay legible on a phone, and takes every color from a theme token, so both themes read.
 
 ## Spec
 
-Top level: `title` (a name, two to four words), `eyebrow` (window, owner, freshness), `thesis` and optional `thesisAlert` (the sentence the data supports, and its sharpest consequence), `decision` (the call the brief makes, in one plain sentence), `dek`, `hill` (`metric`, `baseline`, `now`, `target`, `owner`), `stats` (`v`, `l`, `tone` of `bad`/`ok`/`warn`), `learned` (each a mistake, its durable fix with its PR, and its status, as plain text: strings, or `text` with a status `tone`), `sections`, `method`, `caveats`.
+Top level: `title` (a name, two to four words), `eyebrow` (window, owner, freshness), `thesis` (the answer in one sentence of at most 110 characters, drawn as the title), optional `thesisAlert` (its sharpest consequence), `decision` (the call the brief makes, in one plain sentence), `dek`, `hill` (`metric`, `baseline`, `now`, `target`, `owner`), `stats` (`v`, `l`, `tone` of `bad`/`ok`/`warn`), `learned` (each a mistake, its durable fix with its PR, and its status, as plain text: strings, or `text` with a status `tone`), `sections`, `method`, `caveats`.
 A page that lives on a screen (a wall) may also set `theme` (`dark` or `light`), `wide` (the full window width instead of one reading column) and `refresh` (seconds until it reloads itself).
 
-Each section has `key`, `title`, `lede` and `blocks`.
+Each section has `key`, `title`, `lede` and `blocks`, an optional `value` (the one number shown on its closed row) and an optional `id`.
+A section title states the finding ("Card payments held while Apple Pay fell"), because it is often all that is read.
+When the subject is a path that work, money or a request takes, make the first section a `flow`: a stop with a `section` opens the section of that `id` in place.
 Status tones are `good`, `warn`, `serious`, `crit`, `blind` (no signal) and `accent`; tiles and stats color their numbers with `bad`, `ok` or `warn`.
 
 | Block | Shows | Fields |
 |---|---|---|
+| `flow` | a path of 2 to 6 stops, with the blocked ones filled | `items[]`: `title`, `value`, `text`, `flag` (such as "Runs out first"), `tone`, `icon` (`person`, `folder`, `test`, `ship`, `group`, `clock`, `money`, `server`; else its number), `section` (the `id` it opens) |
 | `board` | open problems, worst first | `rows[]`: `tone`, `chip`, `when`, `title`, `text`, `owner`, `next` |
 | `tiles` | scorecard against tiers | `items[]`: `name`, `value`, `unit`, `tiers[]`, `on` (index), `fine`, `tone` |
 | `grouped` | several series per category, against a target | `rows[]`: `label`, optional `note` (such as `n=7`), one cell per series: a number, `null`, or a ratio `"33/36"`; `series[]` (`key`, `label`, at most 3), `unit`, `target`, `targetLabel`, `labels` (`all` or `none`) |
@@ -66,17 +80,19 @@ The answer reaches your session as `[page feedback <id>] <page>` with the decisi
 A message that says an automated browser clicked is not the reader's answer.
 A hand-written page gets the same buttons on any element with `data-decision="<title>"`, `data-rec="<recommendation>"` and `data-state`.
 
-Ratings are in `~/.local/state/page-author/ratings.jsonl`, one JSON object per line, the last line for a page being its current rating:
+Ratings are in `~/.local/state/page-author/ratings.jsonl`, one JSON object per line. The last line with a `rating` for a page is its current rating:
 
 ```json
 {"at": "2026-12-22T20:31:07Z", "page": "/abs/path/page.html", "session": "<author session id>", "name": "<author name>", "rating": 7, "auto": false}
 ```
 
 `auto` is true when an automated browser clicked; leave those out. Answers are beside it in `answers.jsonl`.
+`brief-judge` adds its own score of a page to the same file as `judge` and `of`, with no `rating`, so one file shows whether the two agree.
 
 ## Judge the result
 
-Score the rendered page with the independent judge before it reaches the reader:
+Look at the page yourself in light and dark, at 1440 and 390 px wide.
+`brief-judge` finds a missing owner, source, baseline or target. It does not predict whether the reader will like the page: checked against the reactions one reader gave to 21 report pages, its rubric ranked them worse than chance. Use its list of gaps, and never report its score as proof that a page is good.
 
 The judge reads the complete embedded JSON and static table rows, including content
 a page renders with JavaScript. `--dump-input` shows the exact evidence supplied.
