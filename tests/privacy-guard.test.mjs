@@ -41,6 +41,20 @@ test("refuses a staged personal detail from the local denylist, case-insensitive
   assert.doesNotMatch(result.stdout + result.stderr, /Fictional/i);
 });
 
+test("refuses a personal detail at the top of a commit larger than a pipe buffer", () => {
+  const result = repoWith(`footer: ${DETAIL}\n` + "ordinary line of public data\n".repeat(20000));
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /personal detail/);
+});
+
+test("scans text that is not UTF-8 instead of reporting a card number", () => {
+  const latin1 = (text) => Buffer.from(text, "latin1");
+  assert.equal(repoWith(latin1("county: Do\u00f1a Ana\n")).status, 0);
+  const result = repoWith(latin1(`county: Do\u00f1a Ana\ncard: ${LUHN_DIGITS}\n`));
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /payment card number/);
+});
+
 test("refuses a Luhn-valid card number in a card shape", () => {
   const result = repoWith("card: " + ["4539", "1488", "0343", "6467"].join(" ") + "\n")  // assembled so this file never holds the shape;
   assert.equal(result.status, 1);

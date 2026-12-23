@@ -67,7 +67,9 @@ added="$(git diff --cached --no-color --no-ext-diff -U0 --diff-filter=ACMR 2>/de
 if [ -n "$added" ]; then
   if [ -s "$privacy_file" ]; then
     patterns="$(grep -v -e '^#' -e '^[[:space:]]*$' "$privacy_file" || true)"
-    if [ -n "$patterns" ] && printf '%s\n' "$added" | grep -q -i -F -f <(printf '%s\n' "$patterns"); then
+    # A here-string, not a pipe: grep -q stops at the first match, and under pipefail the
+    # broken pipe of a large commit would turn that match into a pass.
+    if [ -n "$patterns" ] && grep -q -i -F -f <(printf '%s\n' "$patterns") <<<"$added"; then
       echo "pre-commit: refusing commit: a staged line contains a personal detail listed in $privacy_file." >&2
       echo "  Remove it. Home addresses, personal phone numbers and card numbers never go in a commit." >&2
       exit 1
@@ -95,7 +97,7 @@ def luhn(d):
         if i % 2: n = n * 2 - 9 if n > 4 else n * 2
         t += n
     return t % 10 == 0
-for m in SHAPE.finditer(sys.stdin.read()):
+for m in SHAPE.finditer(sys.stdin.buffer.read().decode("utf-8", "replace")):
     d = re.sub(r"[ -]", "", m.group())
     if d not in TEST and PREFIX.match(d) and len(set(d)) > 2 and luhn(d):
         sys.exit(1)
