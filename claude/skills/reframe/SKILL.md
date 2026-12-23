@@ -11,7 +11,7 @@ Use when the user's words point to different problems, the proposed fix assumes 
 
 ## Start from the material
 
-Anchor the problem in what the user saw and what they want to be possible. Use their actual words, files and code. Separate observation from explanation. Name the competing readings in plain language. What would each make you build? Use the existing artifact or the smallest observation that separates them. Prefer a reversible first step that works under either reading when the answer is still unknown.
+Anchor the problem in what the user saw and what they want to be possible. Use their actual words, files and code. Separate observation from explanation. Name the competing readings in plain language, and [keep a second one](../../../docs/anti-patterns/ai-agent-work.md#thinking) until something rules it out. What would each make you build? Use the existing artifact or the smallest observation that separates them. Prefer a reversible first step that works under either reading when the answer is still unknown.
 
 “Jobs die when I close the tab” might describe a worker that exits on disconnect or a browser that loses the handle to a running job. Look up the same accepted job ID after disconnect. The distinction changes who must own the fix. Restarting the job could duplicate the user's work.
 

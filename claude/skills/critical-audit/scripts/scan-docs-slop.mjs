@@ -34,6 +34,8 @@ const extensions = new Set(['.md', '.mdx', '.txt'])
 const boundarySeparationContext =
   /\b(raw protocol|protocol fallback|without implying any protocol guarantee|chain\/indexer|live operator|operator endpoint|product\/API-key|hosted app owns|protocol page owns|generic protocol route|raw service state)\b/i
 
+// The word rules below are house style. Counted on public pull requests, docs and posts, these words are as common in
+// people's text as in agents', so a match says the sentence can be better, never who wrote it.
 const rules = [
   {
     id: 'boundary-hosted-protocol',
@@ -64,7 +66,7 @@ const rules = [
     id: 'throat-clearing',
     severity: 'medium',
     pattern:
-      /\b(here'?s what|here'?s why|here'?s the|at its core|it'?s worth noting|let'?s dive|let'?s unpack|the bottom line|make no mistake)\b/i,
+      /\b(here'?s what|here'?s why|here'?s the|at its core|it'?s worth noting|let'?s dive|let'?s unpack|the bottom line|make no mistake|let me be clear|at the end of the day|when it comes to|in today'?s world|going forward|in conclusion|what most people (?:get wrong|miss))\b/i,
     message: 'Throat-clearing phrase. Cut to the fact or instruction.',
   },
   {
@@ -78,8 +80,8 @@ const rules = [
     id: 'jargon',
     severity: 'medium',
     pattern:
-      /\b(landscape|paradigm|synergy|holistic|delve|unlock|showcase|leverage)\b/i,
-    message: 'Likely AI/business jargon. Replace with plain technical language.',
+      /\b(landscape|paradigm|synergy|holistic|delve|unlock|showcase|leverage|foster|utilize|facilitate|empower|streamline|tapestry|multifaceted|meticulous|intricate|paramount|transformative|elevate|embark|supercharge|ever-evolving|testament|pivotal|myriad)\b/i,
+    message: 'Stock word. Use the plain word the sentence was avoiding.',
   },
   {
     id: 'negative-parallelism',
@@ -94,14 +96,92 @@ const rules = [
     pattern: /—/,
     message: 'Em dash in prose. Replace with a period, comma, colon, or rewrite.',
   },
+]
+
+// Checks on a whole file, for text of 60 words or more. The cut points pick drafts to reread; they are not targets for a
+// writer. docs/anti-patterns/ai-agent-work.md#where-the-numbers-come-from says how often each one is wrong.
+const countRules = [
   {
-    id: 'weak-softener',
-    severity: 'low',
-    pattern:
-      /\b(just|simply|actually|basically|really|very|extremely|generally|typically|easily)\b/i,
-    message: 'Softener or filler. Keep only if it changes technical meaning.',
+    id: 'packed-prose',
+    severity: 'medium',
+    pattern: /\b(of|to|that|which|it|is|was|be|this|there)\b/gi,
+    withoutCode: true,
+    flagged: (perThousand) => perThousand <= 60,
+    worst: (a, b) => a - b,
+    message:
+      'Packed prose: the small words that join a sentence are missing. Rewrite what you have to read twice as whole sentences, starting here. Adding words to pass does not help.',
+  },
+  {
+    id: 'absolutes',
+    severity: 'medium',
+    pattern: /\b(every|never|nothing|nobody|no one|only|exactly|always|none)\b/gi,
+    flagged: (perThousand) => perThousand > 12,
+    worst: (a, b) => b - a,
+    message:
+      'Many absolutes. Look for one exception to each "every", "never", "always" and "nothing", starting here, and name it if it exists.',
+  },
+  {
+    id: 'heavy-bold',
+    severity: 'medium',
+    pattern: /\*\*[^*\n]{2,80}\*\*/g,
+    flagged: (perThousand) => perThousand > 20,
+    worst: (a, b) => b - a,
+    message: 'Heavy bold. Put the point where the sentence starts and keep bold for the few things a reader scans for.',
   },
 ]
+
+const wordCount = (text) => (text.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length
+
+/** Prose only, with line numbers kept: front matter, comments, code blocks, quotes, tables and link targets go. */
+function proseOf(text) {
+  const blank = (match) => match.replace(/[^\n]/g, ' ')
+  return text
+    .replace(/\r/g, '')
+    .replace(/^---\n[\s\S]*?\n---\n/, blank)
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/^[ \t]*(```|~~~)[\s\S]*?(?:^[ \t]*\1|$(?![\s\S]))/gm, blank)
+    .replace(/!\[[^\]\n]*\]\([^)\n]*\)/g, ' ')
+    .replace(/\[([^\]\n]+)\]\([^)\n]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/<[^>\n]{1,200}>/g, ' ')
+    .replace(/^[ \t]*(>|\||import |export ).*$/gm, '')
+}
+
+const withoutCode = (text) =>
+  text.replace(/`[^`\n]*`/g, ' ').replace(/\S*[_/#@\d]\S*|\b\w*[a-z][A-Z]\w*\b/g, ' ')
+
+function countFindings(file, text) {
+  const prose = proseOf(text)
+  if (wordCount(prose) < 60) return []
+
+  const paragraphs = []
+  prose.split('\n').forEach((line, index, lines) => {
+    if (line.trim() === '') return
+    if (index === 0 || lines[index - 1].trim() === '') paragraphs.push({ line: index + 1, text: '' })
+    paragraphs.at(-1).text += `${line}\n`
+  })
+  const long = paragraphs.filter((paragraph) => wordCount(paragraph.text) >= 20)
+  const rate = (rule, part) => {
+    const read = rule.withoutCode ? withoutCode(part) : part
+    return ((read.match(rule.pattern) ?? []).length * 1000) / Math.max(1, wordCount(read))
+  }
+
+  return countRules
+    .filter((rule) => rule.flagged(rate(rule, prose)))
+    .map((rule) => {
+      const [start] = (long.length > 0 ? long : paragraphs).toSorted((a, b) =>
+        rule.worst(rate(rule, a.text), rate(rule, b.text)),
+      )
+      return {
+        file,
+        line: start.line,
+        severity: rule.severity,
+        rule: rule.id,
+        message: rule.message,
+        text: text.split(/\r?\n/)[start.line - 1].trim(),
+      }
+    })
+}
 
 function walk(target) {
   const absolute = path.resolve(target)
@@ -126,8 +206,9 @@ function walk(target) {
 }
 
 function scanFile(file) {
-  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
-  const findings = []
+  const text = fs.readFileSync(file, 'utf8')
+  const lines = text.split(/\r?\n/)
+  const findings = countFindings(file, text)
   let inFence = false
 
   lines.forEach((line, index) => {

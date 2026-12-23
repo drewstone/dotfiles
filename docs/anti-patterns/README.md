@@ -7,13 +7,13 @@ The rule: when working on public writing, research, marketing pages, product UI,
 ## Files
 
 - `principles.md` - scoped failure taxonomy and removal tests.
-- `copywriting.md` - prose, labels, headings, UX copy, and marketing language failures.
+- `copywriting.md` - labels, headings, UX copy, and marketing language failures, and house style for sentences.
 - `blog-and-research.md` - blog posts, research notes, comparison posts, and technical arguments.
 - `blog-discovery.md` - SEO, answer-engine, and generative-search discovery failures.
 - `marketing-pages.md` - public pages, homepages, product pages, landing pages, and CTAs.
 - [Product design](product-design.md) - UI structure, cards, labels, visual systems, and product proof.
 - [UI evidence](ui-evidence.md) - before and after screenshots, interaction videos, and reviewable PR proof.
-- `ai-agent-work.md` - how agents should operate when doing design or writing.
+- [Agent writing, thinking and brainstorming](ai-agent-work.md) - the habits that held up when counted, and what to do instead.
 - [Decks](decks.md) - deck, slide and talk failures: titles, counts, forms, density, candor and review process.
 - `source-quality.md` - source ranking, reference extraction, and anti-reference-theater rules.
 - `review-gates.md` - accept/reject gates for copy, design, blog, research, AI products, and source use.

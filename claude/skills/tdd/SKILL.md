@@ -18,7 +18,7 @@ When the feature has a measurable outcome (latency, accuracy, throughput), [set 
 
 A seam is the public interface where behavior is observed without reaching inside.
 Before writing tests, list the seams under test and state them to the user, then proceed; settle an undecided interface with `/codebase-design` first.
-Use `CONTEXT.md` terms in test names.
+Take the words in test names from `CONTEXT.md`.
 
 ## Run the loop
 
