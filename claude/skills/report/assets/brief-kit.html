@@ -28,6 +28,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--b
 @media (max-width: 900px) { .wrap { padding-inline: 16px; } }
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
 p { margin: 0; max-width: 68ch; }
+.panel p + p { margin-top: 10px; }
 code, .mono { font-family: var(--mono); font-size: 0.86em; }
 code { background: var(--accent-wash); color: var(--accent-ink); padding: 1px 5px; border-radius: 4px; }
 a { color: var(--accent-ink); }
@@ -425,7 +426,7 @@ details.data table { margin-top: 6px; font-size: 13px; }
       const flush = () => { if (run.length > 1) s('polyline', { points: run.join(' '), fill: 'none', stroke: tone(x.tone), 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, g); run = []; };
       x.values.forEach((v, i) => { if (!Number.isFinite(v)) { flush(); return; } run.push(`${X(i)},${Y(v)}`);
         tipOn(s('circle', { cx: X(i), cy: Y(v), r: 4.5, fill: tone(x.tone), stroke: css('--surface'), 'stroke-width': 2 }, g), (x.tips || [])[i] || `${labels[i]} · ${v}${b.yUnit || ''}`);
-        if (b.series.length === 1 && (i === 0 || i === x.values.length - 1 || v === top || v === bot)) s('text', { x: X(i) + (i === 0 ? 7 : 0), y: Y(v) + (x.values[i + 1] > v && v !== top ? 19 : -10), 'text-anchor': i === 0 ? 'start' : i === x.values.length - 1 ? 'end' : 'middle', class: 'lbl-b' }, g, `${v}${b.yUnit || ''}`); });
+        if (b.series.length === 1 && (i === 0 || i === x.values.length - 1 || v === top || v === bot)) s('text', { x: X(i) + (i === 0 ? 7 : 0), y: Y(v) + (x.values[i + 1] > v && v !== top && Y(v) + 21 < H - B ? 19 : -10), 'text-anchor': i === 0 ? 'start' : i === x.values.length - 1 ? 'end' : 'middle', class: 'lbl-b' }, g, `${v}${b.yUnit || ''}`); });
       flush(); });
     if ((b.series || []).length > 1) legend(p, b.series.map(x => [x.name, x.tone])); if (b.note) R.callout(p, { html: b.note }); };
 
