@@ -177,15 +177,18 @@ def pre_tool_use(payload):
 
 def post_tool_use(payload):
     """Stamp the pages this call wrote: each one its command names, or its output when that names at most three (a listing
-    names many), that changed during the call. A page the call only read keeps its bytes."""
+    names many), or whose folder ~/reviews/<page>/ the command or its directory names (a build run there), that changed
+    during the call. A page the call only read keeps its bytes."""
     if os.environ.get("CHANGE_LEDGER_HARNESS") == "codex" and payload.get("session_id"):
         os.environ.setdefault("CODEX_THREAD_ID", payload["session_id"])
     said, printed = (json.dumps(payload.get(k), ensure_ascii=False).replace("\\n", "\n") for k in ("tool_input", "tool_response"))
     listed = set(PAGE_NAME.findall(printed))
     pages = Path(os.path.expanduser(os.environ.get("PAGE_AUTHOR_DIR") or "~/reviews"))
     since = time.time() - max(FRESH_S, float(payload.get("duration_ms") or 0) / 1000 + 5)
+    where = f"{said} {payload.get('cwd')}"
+    built = {str(p) for p in pages.glob("*.htm*") if re.search(rf"/{re.escape(f'{pages.name}/{p.stem}')}(?![\w.-])", where)}
     os.chdir(payload.get("cwd") or ".")
-    for word in set(PAGE_NAME.findall(said)) | (listed if len(listed) <= 3 else set()):
+    for word in set(PAGE_NAME.findall(said)) | (listed if len(listed) <= 3 else set()) | built:
         for page in {page_path(word), pages / page_path(word).name}:  # "$DIR/x.html": the variable is gone by now
             if is_page(page) and page.is_file() and page.stat().st_mtime >= since:
                 stamp_file(str(page))
