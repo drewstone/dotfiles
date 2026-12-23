@@ -1065,7 +1065,7 @@ test("host-blast: refuses host-level verbs in command position and every command
 
 test("empty-var-rm: an rm whose target an empty variable turns into /, a top-level path or home is refused with the mktemp idiom (12-16, three lanes)", () => {
   for (const command of [
-    // The 12-16 replay (op-devplatform; blocked-egress and bench-zeros ran the same shape): Claude Code held each at a menu.
+    // The 12-16 replay (three lanes ran the same shape): Claude Code held each at a menu.
     'for v in 156.0.1 120.0.1; do rm -rf $B/t/*; (cd $B/co && TMPDIR=$B/t bash -c "source $B/lines.sh"); done',
     'rm -rf "$B"/t/*', "rm -rf ${B}/t", "rm -fr $OUT/", "rm -r -f -- $W/*", "rm --recursive $DIR/cache", "rm -f $LOGS/*.log",
     'T=$(mktemp -d); rm -rf "$T"/*', 'rm -rf "$(dirname "$f")"/*', 'rm -rf "$HOME/$SUB"', "rm -rf ~/$SUB", "rm -rf ${B:+x}/t",
