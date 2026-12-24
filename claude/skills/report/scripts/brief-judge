@@ -341,7 +341,7 @@ def build_prompt(text, structure, context, anchors):
 def judge_command(model):
     cmd = ["claude", "-p", "--model", model, "--output-format", "json",
            "--json-schema", json.dumps(SCHEMA), "--system-prompt", SYSTEM,
-           "--tools", "", "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence"]
+           "--tools", "", "--setting-sources", "", "--settings", '{"switchModelsOnFlag": false}', "--strict-mcp-config", "--no-session-persistence"]
     env_file = pathlib.Path(os.environ.get("DOTFILES_PRIVATE") or pathlib.Path.home() / ".local/share/dotfiles-private") / "claude/config/brief-judge.env"
     layer = dict(l.split("=", 1) for l in (env_file.read_text().splitlines() if env_file.is_file() else []) if re.match(r"[A-Z_]+=", l))
     return os.environ.get("BRIEF_JUDGE_WRAPPER", layer.get("BRIEF_JUDGE_WRAPPER", "")).split() + cmd

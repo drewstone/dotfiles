@@ -110,7 +110,7 @@ def agent_env():
 
 def call_agent(model, skill, task):
     cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--system-prompt", SYSTEM.format(skill=skill),
-           "--tools", "", "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence"]
+           "--tools", "", "--setting-sources", "", "--settings", '{"switchModelsOnFlag": false}', "--strict-mcp-config", "--no-session-persistence"]
     with tempfile.TemporaryDirectory(prefix="ambition-agent-") as cwd:
         proc = subprocess.run(cmd, input=task, capture_output=True, text=True, env=agent_env(), cwd=cwd, timeout=900)
     if proc.returncode != 0:
@@ -127,7 +127,7 @@ def call_agent_tools(model, skill, task, cwd, location):
     cmd = ["claude", "-p", "--model", model, "--output-format", "stream-json", "--verbose", "--system-prompt", system,
            "--tools", ",".join(SEARCH_TOOLS), "--allowedTools", "WebSearch", "WebFetch", "--restricted",
            "--permission-prompts", "none",
-           "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence"]
+           "--setting-sources", "", "--settings", '{"switchModelsOnFlag": false}', "--strict-mcp-config", "--no-session-persistence"]
     proc = subprocess.run(cmd, input=task, capture_output=True, text=True, env=agent_env(), cwd=cwd, timeout=1800)
     events = [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
     result = next((e for e in reversed(events) if e.get("type") == "result"), None)
