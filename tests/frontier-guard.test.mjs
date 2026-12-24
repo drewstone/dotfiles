@@ -31,6 +31,7 @@ test("a session moved below the frontier is stopped, and one that was not is lef
     ["model missing from the event", [...had, reply("claude-opus-5")], {}, true],
     ["a helper that fell to an older Opus", had, { model: "claude-opus-4-8", agent_id: "a1" }, true],
     ["on the frontier", [notice, ...had], { model: "claude-opus-5-6[1m]" }, false],
+    ["put back on the frontier after a lower reply", [...had, reply("claude-haiku-5-5")], { model: "claude-opus-5-6" }, false],
     ["on a later model", had, { model: "claude-opus-6" }, false],
     ["a helper given a small model", had, { model: "claude-haiku-5-5", agent_id: "a1" }, false],
     ["started on a small model", [reply("claude-haiku-5-5")], { model: "claude-haiku-5-5" }, false],
@@ -40,5 +41,4 @@ test("a session moved below the frontier is stopped, and one that was not is lef
     assert.equal(log.split("\n").length - 1, stops ? 1 : 0, name);
     if (stops) { assert.equal(out.continue, false, name); assert.equal(out.hookSpecificOutput.permissionDecision, "deny", name); }
   }
-  assert.equal(run([...had, notice], { hook_event_name: "UserPromptSubmit", model: "claude-opus-4-8" }).out.decision, "block");
 });

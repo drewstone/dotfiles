@@ -3,9 +3,9 @@
 
 A safeguard flag, an overload fallback or an answered dialog can move a session to an older model, and the settings that
 should prevent it can be changed by one keypress. So this looks at the model that is really answering:
-  PreToolUse        refuses the tool call and ends the turn
-  UserPromptSubmit  refuses the prompt until the model is back
-  Stop              labels an answer that used no tool
+  PreToolUse  refuses the tool call and ends the turn
+  Stop        labels an answer that used no tool
+Not UserPromptSubmit: it carries no model, and judging by the last reply locked out a session already put back on the frontier.
 Moved means: the conversation holds a reply from a frontier model, or Claude Code's own notice of a switch. A session that
 somebody started on another model, and a helper given a smaller one, are not moved and pass. An older Opus or Fable in a
 helper never passes when its lead is on the frontier, because nobody picks one.
@@ -78,8 +78,6 @@ def main():
     if kind == "PreToolUse":
         out = {"continue": False, "stopReason": f"{why} {fix}", "hookSpecificOutput": {
             "hookEventName": kind, "permissionDecision": "deny", "permissionDecisionReason": f"{why} Do nothing more. {fix}"}}
-    elif kind == "UserPromptSubmit":
-        out = {"decision": "block", "reason": f"{why} {fix}"}
     else:
         out = {"systemMessage": f"{why} {fix}"}
     print(json.dumps(out))

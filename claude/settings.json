@@ -53,15 +53,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/frontier_guard.py",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "f=\"$HOME/.hindsight/coding-agents/dist/claude-hook.js\"; [ -f \"$f\" ] || exit 0; exec node \"$f\"",
             "timeout": 30
           }
