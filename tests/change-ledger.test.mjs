@@ -134,9 +134,16 @@ test('codex-trust-managed installs both hooks into a Codex home and trusts each,
   const guard = new URL('../claude/hooks/process_guard.py', import.meta.url).pathname
   const trust = new URL('../claude/hooks/codex-trust-managed.py', import.meta.url).pathname
   const env = { ...process.env, CODEX_HOME: home, PATH: `${dirname(realCodex)}:${process.env.PATH}` }
-  const run = () => spawnSync('python3', [trust, home, guard, HOOK], { env, encoding: 'utf8' })
+  // On a loaded host Codex can outlast the tool's 12 s, and it then says "retry next pass" and exits 0. This makes those passes.
+  const run = () => {
+    for (let pass = 1; ; pass++) {
+      const r = spawnSync('python3', [trust, home, guard, HOOK], { env, encoding: 'utf8' })
+      if (pass === 5 || !r.stderr.includes('retry next pass')) return r
+    }
+  }
   const first = run()
   assert.equal(first.status, 0, first.stderr)
+  assert.doesNotMatch(first.stderr, /retry next pass/)
   const hooks = JSON.parse(readFileSync(join(home, 'hooks.json'), 'utf8')).hooks
   assert.equal(hooks.PreToolUse[0].hooks[0].command, guard)
   assert.equal(hooks.PostToolUse[0].hooks[0].command, `${HOOK} codex`)
