@@ -22,8 +22,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 import classify  # noqa: E402  the census owns the classification, so this hook and the census count alike
 
 
-def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True)
+def git(*args, stdin=None):
+    return subprocess.run(["git", *args], input=stdin, capture_output=True, text=True)
 
 
 history = classify.history
@@ -40,12 +40,16 @@ def main():
         i += 3 if kind == "R" else 2
     staged = set(git("ls-files", "--cached", "-z").stdout.split("\0"))
     gone = [p for p in gone if p not in staged and "/" in p]
+    if not gone:
+        return 0
+    # One search for every path: a search per path took 32 minutes on a commit that deleted 1,689 files.
+    hits = git("grep", "--cached", "-n", "-F", "-f", "-", "--", "*.md", stdin="\n".join(gone)).stdout.splitlines()
+    hits = [hit for hit in hits if not history(hit.split(":", 1)[0])]
     stale = []
     for path in gone:
         # The whole path, not the tail of a longer one: deleting lib/x.ts says nothing about pkg/lib/x.ts.
         whole = re.compile(r"(?<![\w./-])" + re.escape(path) + r"(?![\w/-]|\.\w)")
-        hits = git("grep", "--cached", "-n", "-F", path, "--", "*.md").stdout.splitlines()
-        stale += [(path, hit) for hit in hits if not history(hit.split(":", 1)[0]) and whole.search(hit.split(":", 2)[2])]
+        stale += [(path, hit) for hit in hits if path in hit and whole.search(hit.split(":", 2)[2])]
     if not stale:
         return 0
     sys.stderr.write("doc-ref-ratchet: refusing commit: a doc still names a file this commit moves or deletes.\n")
