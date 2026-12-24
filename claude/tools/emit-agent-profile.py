@@ -2,11 +2,13 @@
 """Emit the default claude-code AgentProfile, every resource a GitHub ref pinned to one pushed commit.
 
 Its name is PROFILE_NAME in the private layer's claude/config/emit-agent-profile.env, default dotfiles-default.
-A version promoted in the local learned store keeps its mounted skills on each new base (see learned_version)."""
+A version promoted in the local learned store keeps its mounted skills on each new base (see learned_version).
+--into FILE refreshes the setup inside another AgentProfile, such as a Lab play root, in the form a sandbox runs (see portable)."""
 import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -19,13 +21,24 @@ NAME = next((line[13:].strip().strip("'\"") for line in (CONFIG.read_text().spli
 SKILLS = ["be-ambitious", "codebase-design", "converge", "critical-audit", "diagnose", "evolve", "finalize",
           "harden", "reflect", "simplify", "tdd", "verify", "writing-for-agents"]
 HOOKS = ["secret_scan.py", "process_guard.py"]  # wired as settings.json wires them; process_guard's rule modules mount beside it
+HOST_DOCS = ("# RTK", "# Claude Code")  # instruction files about this machine's own installation
+PORTABLE = ("The rules below come from the owner's own machines. This computer has none of their fleet, accounts, build hosts or pull requests. "
+            "Where a rule needs one, follow its intent with what you have. The goal, the commission and its limits come first.")
+HOST_LINE = re.compile(r"private layer|DOTFILES_PRIVATE|skill-run-log")
+HOST_SECTIONS = ("Read when relevant", "Log the run")  # links to files, and a command, that only a checkout has
+HOST_HOOK = "process_guard"  # its rules protect the Mac, the build hosts and GitHub
 PERMISSIONS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "WebSearch"]
 
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-parser.add_argument("--out", required=True, help="Output JSON path")
+parser.add_argument("--out", help="Output JSON path; with --into, default that file")
+parser.add_argument("--into", help="AgentProfile JSON to refresh: its instructions, skills, files and hooks become this setup's, inline; its other fields stay")
+parser.add_argument("--from", dest="source", help="Take the setup from this AgentProfile JSON instead of this repository; needs --into")
+parser.add_argument("--skip", action="append", default=[], metavar="SKILL", help="With --into: leave this skill out; repeatable")
 parser.add_argument("--ref", default="origin/main", help="Pushed dotfiles commit the resources pin to")
 parser.add_argument("--learned", help="Learned store whose promoted version to carry; default ~/.config/agent-profiles/learned/<name>")
 args = parser.parse_args()
+if not (args.out or args.into) or ((args.source or args.skip) and not args.into):
+    parser.error("name --out or --into; --from and --skip need --into")
 repo = Path(__file__).resolve().parents[2]
 git = lambda *argv: subprocess.run(["git", "-C", str(repo), *argv], check=True, capture_output=True, text=True).stdout
 sha = git("rev-parse", f"{args.ref}^{{commit}}").strip()
@@ -131,4 +144,65 @@ if learned is not None:
     if carried:
         profile["extensions"] = {NAME: {"resourceProvenance": [record for _, records, _ in carried for record in records]}}
 
-Path(args.out).expanduser().write_text(json.dumps(profile, indent=2) + "\n")
+
+def portable(setup, skip):
+    """The setup's instructions, skills, files and hooks for a sandbox that has only the profile.
+
+    Refs become inline bytes. Documents, lines, sections and hooks about this machine go, a sentence that points at a
+    skill left out goes with it, and a link to a file the sandbox lacks keeps its words only.
+    """
+    def content(resource):
+        if resource["kind"] == "inline":
+            return resource["content"]
+        if resource["kind"] != "github" or resource["repository"] != REPOSITORY:
+            raise SystemExit(f"emit-agent-profile: {resource.get('path')} is not inline and not in {REPOSITORY}")
+        return git("show", f"{resource['ref']}:{resource['path']}")
+
+    resources = setup.get("resources", {})
+    kept = [skill for skill in resources.get("skills", []) if skill["name"] not in skip]
+    names = {skill["name"] for skill in kept}
+
+    def trimmed(text):
+        for title in HOST_SECTIONS:
+            text = re.sub(rf"^## {title}\n.*?(?=^## |\Z)", "", text, flags=re.M | re.S)
+        return "\n".join(line for line in text.splitlines() if not HOST_LINE.search(line)).strip() + "\n"
+
+    def words(text):
+        lost = lambda sentence: any(name not in names for name in re.findall(r"\]\(skills/([\w-]+)/", sentence))
+        lines = [" ".join(part for part in re.split(r"(?<=[.!?]) ", line) if not lost(part)) for line in trimmed(text).splitlines()]
+        named = re.sub(r"\[([^\]]+)\]\(skills/([\w-]+)/[^)]*\)", r"\1 (/\2)", "\n".join(lines))
+        return re.sub(r"\[([^\]]+)\]\((?!https?:|#)[^)]*\)", r"\1", named).strip()
+
+    def mounted(path):
+        skill = re.match(r"\.claude/skills/([^/]+)/", path)
+        return HOST_HOOK not in path and (skill is None or skill[1] in names)
+
+    def file(mount):
+        text = content(mount["resource"])
+        return {**mount, "resource": {"kind": "inline", "name": mount["path"], "content": trimmed(text) if mount["path"].endswith(".md") else text}}
+
+    own = [*setup.get("prompt", {}).get("instructions", []), resources.get("instructions")]
+    out = {"resources": {
+        "instructions": "\n\n".join([PORTABLE, *(words(text) for text in own if text and not text.startswith(HOST_DOCS))]),
+        "skills": [{"kind": "inline", "name": skill["name"], "content": trimmed(content(skill))} for skill in kept],
+        "files": [file(mount) for mount in resources.get("files", []) if mounted(mount["path"])],
+        "failOnError": True,
+    }}
+    hooks = {event: [hook for hook in group if HOST_HOOK not in hook["command"]] for event, group in setup.get("hooks", {}).items()}
+    return {**out, "hooks": {event: group for event, group in hooks.items() if group}}
+
+
+if args.into:
+    into = Path(args.into).expanduser()
+    root = json.loads(into.read_text())
+    root.update(portable(json.loads(Path(args.source).expanduser().read_text()) if args.source else profile, args.skip))
+    model = root.get("model", {}).get("default", "")
+    if root.get("harness") == "claude-code" and model.startswith("claude-"):
+        # One model for the session, the helpers Claude Code starts and its background calls:
+        # https://code.claude.com/docs/en/model-config#restrict-model-selection
+        settings = {"availableModels": [model], "enforceAvailableModels": True, "env": {
+            "CLAUDE_CODE_SUBAGENT_MODEL": model, "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1", "ANTHROPIC_DEFAULT_HAIKU_MODEL": model}}
+        root["resources"]["files"].append({"path": ".claude/settings.local.json", "resource": {
+            "kind": "inline", "name": ".claude/settings.local.json", "content": json.dumps(settings) + "\n"}})
+    profile = root
+Path(args.out or args.into).expanduser().write_text(json.dumps(profile, indent=2, ensure_ascii=not args.into) + "\n")
