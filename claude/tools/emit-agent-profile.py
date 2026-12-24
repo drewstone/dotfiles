@@ -198,8 +198,10 @@ if args.into:
     root.update(portable(json.loads(Path(args.source).expanduser().read_text()) if args.source else profile, args.skip))
     model = root.get("model", {}).get("default", "")
     if root.get("harness") == "claude-code" and model.startswith("claude-"):
-        # Claude Code's helpers otherwise take any model the agent names, or their own default.
-        settings = {"env": {"CLAUDE_CODE_SUBAGENT_MODEL": model, "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"}}
+        # One model for the session, the helpers Claude Code starts and its background calls:
+        # https://code.claude.com/docs/en/model-config#restrict-model-selection
+        settings = {"availableModels": [model], "enforceAvailableModels": True, "env": {
+            "CLAUDE_CODE_SUBAGENT_MODEL": model, "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1", "ANTHROPIC_DEFAULT_HAIKU_MODEL": model}}
         root["resources"]["files"].append({"path": ".claude/settings.local.json", "resource": {
             "kind": "inline", "name": ".claude/settings.local.json", "content": json.dumps(settings) + "\n"}})
     profile = root

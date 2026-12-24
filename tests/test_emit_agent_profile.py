@@ -157,7 +157,10 @@ class LearnedVersion(unittest.TestCase):
         self.assertNotIn('process_guard', first)
         self.assertNotIn('](', resources['instructions'])
         settings = json.loads(next(f for f in resources['files'] if f['path'] == '.claude/settings.local.json')['resource']['content'])
-        self.assertEqual(settings['env'], {'CLAUDE_CODE_SUBAGENT_MODEL': 'claude-opus-5-6', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE': '1'})
+        self.assertEqual(settings['availableModels'], ['claude-opus-5-6'])
+        self.assertIs(settings['enforceAvailableModels'], True)
+        self.assertEqual(settings['env'], {'CLAUDE_CODE_SUBAGENT_MODEL': 'claude-opus-5-6', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE': '1',
+                                           'ANTHROPIC_DEFAULT_HAIKU_MODEL': 'claude-opus-5-6'})
         run()
         self.assertEqual(path.read_text(), first)
 
