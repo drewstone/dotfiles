@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# directive — control surface for the per-response interaction directive.
+# directive — control surface for the interaction directive.
 #
-# The directive is the response-shaping layer injected into every agent turn by
-# hooks/inject-directive.sh. This CLI switches the active variant, enables A/B
-# rotation, scaffolds new variants, and tails the assignment log.
+# hooks/inject-directive.sh puts the active variant into each new context window. This CLI switches the active variant
+# and scaffolds new ones.
 #
 # Source of truth lives in checkouts (so changes sync to every machine): this CLI reads the
 # variants install.sh links into ~/.claude/directives, from dotfiles and the optional private layer,
@@ -15,7 +14,6 @@ DOTFILES_DIR="${CLAUDE_DOTFILES_DIR:-$HOME/dotfiles/claude}"
 DIR="$HOME/.claude/directives"
 VARIANTS="$DIR/variants"
 ACTIVE_FILE="$(readlink -f "$DIR/active" 2>/dev/null || echo "$DIR/active")"
-LOG="$HOME/.claude/directives-log.jsonl"
 
 die() { echo "directive: $*" >&2; exit 1; }
 [ -d "$VARIANTS" ] || die "no directives dir at $DIR (run install.sh?)"
@@ -35,9 +33,6 @@ case "$cmd" in
   status|"")
     cur="$(current)"
     echo "active: ${cur:-<none>}"
-    if [ "${cur#rotate:}" != "$cur" ]; then
-      echo "  (A/B rotation across ${cur#rotate:})"
-    fi
     echo "variants:"
     while read -r v; do
       [ -n "$v" ] || continue
@@ -54,8 +49,6 @@ case "$cmd" in
   show)
     cur="$(current)"
     slug="${1:-$cur}"
-    # If active is a rotation spec and no slug given, show the first in the pool.
-    if [ "${slug#rotate:}" != "$slug" ]; then slug="${slug#rotate:}"; slug="${slug%%,*}"; fi
     file="$VARIANTS/$slug.md"
     [ -f "$file" ] || die "no variant '$slug'"
     echo "=== $slug ==="
@@ -68,17 +61,6 @@ case "$cmd" in
     [ -f "$VARIANTS/$slug.md" ] || die "no variant '$slug' (have: $(list_variants | paste -sd, -))"
     printf '%s\n' "$slug" > "$ACTIVE_FILE"
     echo "active -> $slug"
-    ;;
-
-  rotate)
-    [ $# -ge 1 ] || die "usage: directive rotate <slug,slug,...>"
-    spec="$1"
-    IFS=',' read -ra pool <<< "$spec"
-    for s in "${pool[@]}"; do
-      [ -f "$VARIANTS/$s.md" ] || die "no variant '$s'"
-    done
-    printf 'rotate:%s\n' "$spec" > "$ACTIVE_FILE"
-    echo "active -> rotate:$spec (deterministic per-session A/B)"
     ;;
 
   new)
@@ -98,16 +80,10 @@ rules apply (those live in CLAUDE.md).
 ## Close
 EOF
     ln -s "$file" "$VARIANTS/$slug.md"
-    echo "created $file — edit it, then: directive rotate $(current | sed 's/^rotate://'),$slug"
-    ;;
-
-  log)
-    n="${1:-20}"
-    [ -f "$LOG" ] || die "no log yet at $LOG"
-    tail -n "$n" "$LOG"
+    echo "created $file — edit it, then: directive set $slug"
     ;;
 
   *)
-    die "unknown command '$cmd' (status|list|show|set|rotate|new|log)"
+    die "unknown command '$cmd' (status|list|show|set|new)"
     ;;
 esac

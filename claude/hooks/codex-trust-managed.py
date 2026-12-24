@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install and trust the hooks this dotfiles tree owns in one Codex home: process_guard.py before each tool call, and the change ledger after it."""
+"""Install and trust process_guard.py, the hook this dotfiles tree owns, in one Codex home: it runs before each tool call."""
 import fcntl
 import json
 import os
@@ -26,9 +26,9 @@ def find_codex():
     return str(installed) if installed.is_file() and os.access(installed, os.X_OK) else None
 
 
-def installed_hook(response, path, guard, event_name='preToolUse'):
+def installed_hook(response, path, guard):
     hooks = [hook for data in response['result']['data'] for hook in data['hooks']
-             if hook.get('eventName') == event_name
+             if hook.get('eventName') == 'preToolUse'
              and hook.get('handlerType') == 'command'
              and hook.get('command') == guard
              and hook.get('timeoutSec') == 10]
@@ -39,11 +39,11 @@ def installed_hook(response, path, guard, event_name='preToolUse'):
     if not matches:
         matches = [hook for hook in hooks if hook.get('sourcePath') == str(path.resolve())]
     if len(matches) != 1:
-        raise RuntimeError(f'expected one installed {event_name} hook {guard} in {path}; found {len(matches)}')
+        raise RuntimeError(f'expected one installed preToolUse hook {guard} in {path}; found {len(matches)}')
     return matches[0]
 
 
-def hook_hash(home, path, guard, event_name='preToolUse'):
+def hook_hash(home, path, guard):
     codex = find_codex()
     if not codex:
         raise RuntimeError('codex is unavailable; hook trust is pending')
@@ -76,7 +76,7 @@ def hook_hash(home, path, guard, event_name='preToolUse'):
                     continue
                 if response.get('error'):
                     raise RuntimeError('Codex hooks/list failed')
-                hook = installed_hook(response, path, guard, event_name)
+                hook = installed_hook(response, path, guard)
                 return hook['key'], hook['currentHash']
         raise TrustPending('Codex hooks/list did not answer within 12 seconds')
     finally:
@@ -85,30 +85,23 @@ def hook_hash(home, path, guard, event_name='preToolUse'):
         proc.wait()
 
 
-def specs_for(guard, ledger=None):
-    """The hooks this tree installs. The ledger hook is told its harness on the command line: Codex runs the command as written."""
-    return [
-        {'event': 'PreToolUse', 'eventName': 'preToolUse', 'command': guard, 'replaces': os.path.dirname(guard) + '/'},
-    ] + ([{'event': 'PostToolUse', 'eventName': 'postToolUse', 'command': f'{ledger} codex', 'replaces': None}] if ledger else [])
-
-
-def write_hooks_json(path, specs):
+def write_hooks_json(path, guard):
     try:
         config = json.loads(path.read_text())
     except FileNotFoundError:
         config = {}
-    changed = False
-    for spec in specs:
-        groups = config.setdefault('hooks', {}).setdefault(spec['event'], [])
-        # The guards installed earlier sit beside process_guard.py, and it replaced them.
-        beside = spec['replaces']
-        kept = [g for g in groups if not beside or not any(h.get('command', '').startswith(beside) and h['command'] != spec['command'] for h in g.get('hooks', []))]
-        if not any(h.get('command') == spec['command'] for group in kept for h in group.get('hooks', [])):
-            kept.append({'hooks': [{'type': 'command', 'command': spec['command'], 'timeout': 10}]})
-        if kept != groups:
-            config['hooks'][spec['event']] = kept
-            changed = True
-    if not changed:
+    hooks = config.setdefault('hooks', {})
+    before = json.dumps(hooks)
+    # The guards installed earlier sit beside process_guard.py, and it replaced them.
+    beside = os.path.dirname(guard) + '/'
+    kept = [g for g in hooks.get('PreToolUse', []) if not any(h.get('command', '').startswith(beside) and h['command'] != guard for h in g.get('hooks', []))]
+    if not any(h.get('command') == guard for group in kept for h in group.get('hooks', [])):
+        kept.append({'hooks': [{'type': 'command', 'command': guard, 'timeout': 10}]})
+    hooks['PreToolUse'] = kept
+    # The change ledger this tree once ran after each call is gone.
+    if 'PostToolUse' in hooks:
+        hooks['PostToolUse'] = [g for g in hooks['PostToolUse'] if not any(h.get('command') == beside + 'change-ledger.sh codex' for h in g.get('hooks', []))]
+    if json.dumps(hooks) == before:
         return
     target = path.resolve() if path.is_symlink() else path
     tmp = target.with_name(target.name + '.tmp')
@@ -147,18 +140,15 @@ def trust(home, path, name, key, current_hash):
         print(f'  CODEX {path}: {name} trusted')
 
 
-def install(home, guard, ledger=None):
+def install(home, guard):
     path = home / 'hooks.json'
-    specs = specs_for(guard, ledger)
-    write_hooks_json(path, specs)
-    for spec in specs:
-        key, current_hash = hook_hash(home, path, spec['command'], spec['eventName'])
-        trust(home, path, Path(spec['command'].split(' ')[0]).name, key, current_hash)
+    write_hooks_json(path, guard)
+    trust(home, path, Path(guard).name, *hook_hash(home, path, guard))
 
 
 if __name__ == '__main__':
     try:
-        install(Path(sys.argv[1]), sys.argv[2], *sys.argv[3:4])
+        install(Path(sys.argv[1]), sys.argv[2])
     except TrustPending as error:
         # A slow app-server under host load is not a broken install; the next pass retries.
         print(f'  CODEX hook trust pending (retry next pass): {error}', file=sys.stderr)

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -S
 """PostToolUse scanner: warn when a tool call put a live-looking credential into the transcript.
 
 The output has already reached the model when this runs, so the hook cannot hide it.
@@ -16,26 +16,29 @@ character) are skipped.
 `process_guard.py` imports `redact()` from here so its log never stores a key either.
 Fail-open: any parse error exits 0 with no output.
 """
-import datetime
-import hashlib
 import json
-import math
 import os
 import re
 import sys
-from collections import Counter
+from functools import cache  # hashlib, math and datetime load where a credential was found: loading OpenSSL costs 40 ms
 
 STORE = ("Store the replacement straight into its vault slot so the value never reaches output: "
          "dotenvx set <NAME> \"$(<command that prints the new key>)\" -f <vault file>")
 
 
-def guard_config(key, default=None):
-    """The operator's value for key in ~/.claude/guard-config.json, or default when the file or key is absent."""
+@cache
+def _guard_config():
     try:
         with open(os.path.expanduser("~/.claude/guard-config.json")) as fh:
-            return json.load(fh).get(key, default)
-    except (OSError, ValueError, AttributeError):
-        return default
+            config = json.load(fh)
+        return config if isinstance(config, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def guard_config(key, default=None):
+    """The operator's value for key in ~/.claude/guard-config.json, read once a process, or default when the file or key is absent."""
+    return _guard_config().get(key, default)
 
 
 def operator_shapes():
@@ -84,20 +87,24 @@ SHAPES = operator_shapes() + [
      "Send /revoke to @BotFather for that bot, then store the new token in its vault slot. " + STORE),
 ]
 
-COMPILED = [
-    (kind, re.compile(r"(?<![A-Za-z0-9_])(" + prefix + r")(" + body + r")(?![A-Za-z0-9_-])"), rotation)
-    for kind, prefix, body, rotation in SHAPES
-]
+
+@cache
+def compiled():
+    return [(kind, re.compile(r"(?<![A-Za-z0-9_])(" + prefix + r")(" + body + r")(?![A-Za-z0-9_-])"), rotation)
+            for kind, prefix, body, rotation in SHAPES]
+
 
 PLACEHOLDER = re.compile(r"example|fake|dummy|sample|placeholder|redact|fixture|test|your|secret|xxxx|0000|1234|abcd", re.I)
 
 # For logs and ledgers: every scanner shape, plus any long mixed-case run with digits, the
 # look of an unknown key. Paths and hex commit ids stay readable.
-OPAQUE = re.compile(r"(?<![A-Za-z0-9_/.-])(?=[A-Za-z0-9+_-]*[a-z])(?=[A-Za-z0-9+_-]*[A-Z])(?=[A-Za-z0-9+_-]*[0-9])"
+OPAQUE = (r"(?<![A-Za-z0-9_/.-])(?=[A-Za-z0-9+_-]*[a-z])(?=[A-Za-z0-9+_-]*[A-Z])(?=[A-Za-z0-9+_-]*[0-9])"
                     r"[A-Za-z0-9+_-]{32,}={0,2}(?![A-Za-z0-9+_/-])")
 
 
 def entropy(s):
+    import math
+    from collections import Counter
     counts, n = Counter(s), len(s)
     return -sum(c / n * math.log2(c / n) for c in counts.values())
 
@@ -115,19 +122,19 @@ def plausible(body):
 
 def find_secrets(text):
     """Yield (kind, token, rotation) for each live-looking credential in text."""
-    for kind, pattern, rotation in COMPILED:
+    for kind, pattern, rotation in compiled():
         for m in pattern.finditer(text):
             if plausible(m.group(2)):
                 yield kind, m.group(0), rotation
 
 
 # Any run after a known prefix, even a fragment too short to be a whole key.
-PREFIXES = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(prefix for _, prefix, _, _ in SHAPES) + r")[A-Za-z0-9+/=_-]{6,}")
+PREFIXES = (r"(?<![A-Za-z0-9_])(" + "|".join(prefix for _, prefix, _, _ in SHAPES) + r")[A-Za-z0-9+/=_-]{6,}")
 
 
 def redact(text):
-    text = PREFIXES.sub(lambda m: m.group(1) + "<REDACTED>", text)
-    return OPAQUE.sub("<REDACTED>", text)
+    text = re.sub(PREFIXES, lambda m: m.group(1) + "<REDACTED>", text)
+    return re.sub(OPAQUE, "<REDACTED>", text)
 
 
 def strings(value):
@@ -155,6 +162,7 @@ def scan(payload):
     for source, value in sources:
         for text in strings(value):
             for kind, token, rotation in find_secrets(text):
+                import hashlib
                 digest = hashlib.sha256(token.encode()).hexdigest()
                 found.setdefault(digest, {"kind": kind, "sha256": digest, "length": len(token),
                                           "source": source, "rotation": rotation.replace("{sha256}", digest)})
@@ -174,6 +182,7 @@ def message(findings, tool):
 
 
 def record(payload, findings):
+    import datetime
     path = ledger_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

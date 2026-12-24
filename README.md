@@ -34,7 +34,7 @@ it rewrites published history, and no flag lifts this; [...] push new commits:
 
 Each of these is refused with no configuration.
 
-[`claude/hooks/process_guard.py`](claude/hooks/process_guard.py) is the one guard for Bash, Write, Edit, Monitor and browser calls.
+[`claude/hooks/process_guard.py`](claude/hooks/process_guard.py) is the one guard for Bash, Write, Edit, Read, Grep and browser calls; `guard.pl` runs in front of it on file calls and passes the ones no rule can match without starting Python.
 Each rule replays a command an agent ran while its instructions said not to; the docstring at the top of the file lists every rule, and [`tests/process-guard.test.mjs`](tests/process-guard.test.mjs) replays them.
 Every refusal names the allowed command, and each refusal and override is one line of `~/.claude/logs/process-guard.log`.
 The same file guards Codex, which the installer configures to trust it, and OpenCode through [`claude/opencode-plugins/process-guard.js`](claude/opencode-plugins/process-guard.js).
@@ -43,7 +43,7 @@ Rules that need your names, such as hosts, secret stores or calls that must go t
 To use only the guard in Claude Code, copy the hooks:
 
 ```bash
-mkdir -p ~/.claude/hooks && cp claude/hooks/*.py ~/.claude/hooks/
+mkdir -p ~/.claude/hooks && cp claude/hooks/*.p[yl] ~/.claude/hooks/
 ```
 
 and register it in `~/.claude/settings.json`:
@@ -57,19 +57,14 @@ and register it in `~/.claude/settings.json`:
 }
 ```
 
-For Codex, `python3 claude/hooks/codex-trust-managed.py ~/.codex ~/.claude/hooks/process_guard.py ~/.claude/hooks/change-ledger.sh` adds the same guard (before each tool call) and the change ledger (`change-ledger.sh codex`, after it) to `~/.codex/hooks.json` and trusts both; `install.sh` does this for `~/.codex` and each account home under `~/.config/agent-accounts/codex`.
+For Codex, `python3 claude/hooks/codex-trust-managed.py ~/.codex ~/.claude/hooks/process_guard.py` adds the same guard to `~/.codex/hooks.json` and trusts it; `install.sh` does this for `~/.codex` and each account home under `~/.config/agent-accounts/codex`.
 
 The other hooks, registered in [`claude/settings.json`](claude/settings.json) or called by the guard:
 
 - `secret_scan.py`, after Bash, Read and Grep calls, warns when output holds a live-looking credential and gives that key's rotation steps; it logs only the kind, length and SHA-256.
 - `agent-cap-guard.py`, before Agent and Workflow calls, caps live subagents and tells a refused subagent to do the work itself.
-- `blocked_guard.py`, at Stop, sends back once a final message that asks you for a password or key, so the agent searches the vault first, or that waits for your "go" on something it can undo, so the agent acts and reports.
-- `page_author.py` stamps each HTML page an agent writes under `~/reviews` with the agent that wrote it, from the Write hook, from `change-ledger.sh` after a script wrote one, from [`claude/tools/open`](claude/tools/README.md#open) and from any program that runs `page_author.py <page>`. `page_feedback.py` takes what you type, and the decisions you answer with a button, to that session, tries again until the session has read it, and gives it to the next one started in its directory when it ended first. The page shows each note as saved, delivered, read and answered; the agent answers with [`page-reply`](claude/tools/README.md#page-reply). It keeps your 1 to 10 ratings in `~/.local/state/page-author/ratings.jsonl`. guard-config's `page_author` (`lane_env`, `reach`) names agents that run in lanes.
-- `merge_check.py`, before `gh pr merge`, warns when the PR's head commit is red or pending.
-- `inject-directive.sh`, at SessionStart, adds the active response-style directive from [`claude/directives`](claude/directives/README.md), rotating variants per session to compare them.
-- `rtk-rewrite.sh`, before Bash, routes supported commands through `rtk` for shorter output.
-- `change-ledger.sh`, after Bash calls, appends a row to `~/.local/state/change-ledger/changes.jsonl` for each `git commit`, `gh pr create` and `gh pr merge` (session, subagent, tool call, repository, commit or pull request); a session's first call also writes an `observed` row, so a session with no change rows is known to have made none. It writes no command text and no attribution. Codex runs the same script after each tool call (`change-ledger.sh codex` in its `hooks.json`) and its rows say `codex`; a command run by a Codex code-mode script carries its own `exec-` id, which the session's rollout maps back to the script call.
-- `skill-run-settle.sh`, at SessionEnd, records your corrections after each skill run in the skill ledger.
+- `page_author.py` stamps each HTML page an agent writes under `~/reviews` with the agent that wrote it, from the Write hook, from [`claude/tools/open`](claude/tools/README.md#open) and from any program that runs `page_author.py <page>`. `page_feedback.py` takes what you type, and the decisions you answer with a button, to that session, tries again until the session has read it, and gives it to the next one started in its directory when it ended first. The page shows each note as saved, delivered, read and answered; the agent answers with [`page-reply`](claude/tools/README.md#page-reply). It keeps your 1 to 10 ratings in `~/.local/state/page-author/ratings.jsonl`. guard-config's `page_author` (`lane_env`, `reach`) names agents that run in lanes.
+- `inject-directive.sh`, at SessionStart, adds the active response-style directive from [`claude/directives`](claude/directives/README.md).
 
 ## What is where
 
@@ -87,7 +82,6 @@ The other hooks, registered in [`claude/settings.json`](claude/settings.json) or
 
 - macOS or Linux, with Bash, Git, Python 3.11 or later and Node 22 or later.
 - Claude Code, Codex or OpenCode; each one you use gets the shared rules and the guard.
-- `jq` for several hooks, which skip their work without it, and [`rtk`](https://github.com/rtk-ai/rtk) for `rtk-rewrite.sh`.
 - `host/` and `tmux-heal` need Linux with systemd; `host/provision.sh` targets Ubuntu 24.04 on x86_64.
 
 ## Install
@@ -195,7 +189,7 @@ It cannot revive processes, pane splits, scrollback or unsaved work.
 
 Shared behavior goes in `claude/AGENTS.md`, Claude-only behavior in `claude/CLAUDE.md`, and any host, account or private name in the private layer.
 Changes land as pull requests with the global Git hooks on.
-There is no CI: `npm test` runs the integration suite, and `node --test tests/<name>.test.mjs` runs one file, such as `tests/process-guard.test.mjs` after a guard change.
+There is no CI: `npm test` runs the suite, and `node --test tests/<name>.test.mjs` runs one file, such as `tests/process-guard.test.mjs` after a guard change.
 
 ## Uninstall
 

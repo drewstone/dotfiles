@@ -43,7 +43,6 @@ At a commit `loc-ratchet` prints the production lines the change adds, as a repo
 `prod_lines` counts code in lines of `tokensPerLine` tokens; a token is a word or one punctuation character, and comments, Python docstrings and blank lines are not code. File and function limits count physical lines.
 `loc-ratchet <merge-base>..<head>`, run by whatever merges a pull request, reports a new or growing logic file above the configured file size. Both commit and merge checks accept that change.
 A commit and the merge print a warning with the count and each file:line of added production lines over `lineLimit` characters, unless one URL or hash is the excess; it never refuses.
-[The qualification](../../tests/census-merge.integration.py) runs the commit hook and the merge check against a temporary repository.
 
 ## Integrity
 

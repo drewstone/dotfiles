@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -S
-"""The one PreToolUse Bash guard (also on Monitor, Write/Edit, Read/Grep and browser calls) for the rules agent briefs kept failing to hold.
+"""The one PreToolUse Bash guard (also on Write/Edit, Read/Grep and browser calls) for the rules agent briefs kept failing to hold.
 
 Each rule below replays a command agents actually ran while their briefs said not to:
 
@@ -48,10 +48,6 @@ Each rule below replays a command agents actually ran while their briefs said no
                 `node -e`), the Read tool, or the Grep tool printing content. The tool that uses the file, a script given its
                 path, `KEY=$(cat f) cmd`, hashes, sizes and names (`jq keys`, `grep -o '^NAME='`) pass. The Read and Grep
                 hook runs `process_guard.py --read`, which loads the rest of the guard only for a hit. Override: env-dump's.
-  ledger-write  a shell write (`>>`, `tee -a`, `>`) into a file matching `ledgers`, a regex, around the checked append
-                `ledger_hint` names. Override: CC_ALLOW_LEDGER_WRITE=1 in the command, for a repair the owner approved.
-  tail-sleep    `tail -f /dev/null` as a command, usually `read -t N < <(tail -f /dev/null)` as a sleep. Under
-                the Mac's bash 3.2 the read can outlive its timeout and each poll leaks a tail. Override: CC_ALLOW_TAIL_SLEEP=1 on the tail command itself.
   refused-call  a call matching an operator rule in `refused_calls` (a purchase API, say), made outside its owning tool; no flag
                 lifts it; the owner runs it by hand. override-grant: a CC_ALLOW_* handed to a child (process_guard_calls.py, both).
   broad-scan    grep -r, rg, find, fd or du rooted at /, /home, /mnt, the home or a sprawling tree under it (and guard-config
@@ -72,15 +68,8 @@ Each rule below replays a command agents actually ran while their briefs said no
                 path or the home directory (`rm -rf $B/t/*` in a loop, three lanes on 12-16). Claude Code holds these at a menu only a
                 person answers; the refusal names the fix instead: a fresh `T=$(mktemp -d)` per run, `rm -rf "$T"` after, or one
                 literal absolute path per rm. ${B:?}, a literal assignment in the command and a for list of literals pass. No override.
-  subagent-monitor  the Monitor tool in a subagent: each event wakes it and re-reads its context. A subagent's Bash call with
-                run_in_background runs in the foreground with the 10-minute cap instead (updatedInput).
-  memory-budget  a Write or Edit that grows a project MEMORY.md (~/.claude/projects/*/memory) past guard-config
-                `memory_budget_tokens` (bytes/4, as `census` counts); the denial names MEMORY-archive.md (process_guard_calls.py).
   Private rules: each file in guard-config `rule_modules` defines process_guard_rule(command, payload) -> None or (rule,
                 summary, reason); a module that fails to load or raises is logged and skipped.
-Warnings, which never block: a sleep loop that prints nothing before it can be killed at its timeout, or that polls `npm
-view` (scored in claude/analysis/wait-loss), and merge_check's red-head check before `gh pr merge`.
-
 A wrapper's command (`sudo`, `timeout`, `npx`, `corepack`, `uv run`, `dotenvx run --`, `docker exec <container>`: WRAPPERS) is the command.
 Commands inside `ssh host '...'`, `bash -c`, `eval`, heredocs fed to a shell and `<runner> ... -- <command>` (a command named
 in `remote_runners`) are parsed too (an admin merge on another host has the same effect); the build rules skip remote
@@ -110,13 +99,12 @@ if __name__ == "__main__" and sys.argv[1:] == ["--read"]:  # a Read or Grep call
     if not rule_credential_tool(READ):
         sys.exit(0)
 from secret_scan import guard_config, redact  # noqa: E402
-from process_guard_waits import foreground, rule_subagent_monitor, rule_tail_sleep, wait_notes  # noqa: E402
 from process_guard_host import host_blast_command, rule_broad_scan, rule_empty_var_rm, rule_host_blast, rule_visible_ui  # noqa: E402
 from process_guard_git import git_out, rule_shared_stash  # noqa: E402
 from process_guard_builds import rule_no_build_host  # noqa: E402
 from process_guard_github import rule_raw_gh  # noqa: E402
 from process_guard_d1 import rule_prod_d1_read  # noqa: E402
-from process_guard_calls import SESSION_ONLY, rule_grant_file, rule_memory_budget, rule_override_grant, rule_refused_call, rule_refused_page  # noqa: E402
+from process_guard_calls import SESSION_ONLY, rule_grant_file, rule_override_grant, rule_refused_call, rule_refused_page  # noqa: E402
 
 CONFIG = guard_config("process_guard", {})
 HOME = os.path.expanduser("~")
@@ -355,7 +343,7 @@ class Context:
         self.cwd = cwd
         self.remote = remote
         self.host = host  # the ssh host a remote context runs on
-        self.events = [] if events is None else events  # ("secret", what, traced), ("remote-traced-script", ...), ("loop",)
+        self.events = [] if events is None else events  # ("secret", what, traced), ("remote-traced-script", ...)
         self.xtrace = False  # this shell prints each command with its expansions (set -x, bash -x)
         self.git_init = False
         self.scratch_package = False  # a package.json was created here (npm init, > package.json)
@@ -773,8 +761,6 @@ def commands(src, cwd, remote=False, ctx=None):
     for seg in lex(src):
         upstream = ctx.stream_tainted if seg.pipe_in else False
         lead = [w for w in seg.words if w not in ("do", "then", "else", "{", "!", "(")]
-        if lead[:1] in (["for"], ["while"], ["until"]) and ("loop",) not in ctx.events:
-            ctx.events.append(("loop",))
         if len(lead) >= 3 and lead[0] == "for" and lead[2] == "in":
             if any(pattern_source(w, ctx.tainted) for w in lead[3:]):
                 ctx.tainted.add(lead[1])
@@ -1231,19 +1217,6 @@ def rule_kill(cmd):
     return None
 
 
-LEDGER = re.compile(CONFIG["ledgers"]) if CONFIG.get("ledgers") else None
-
-
-def rule_ledger_write(cmd):
-    """A shell write into an append-only ledger skips its checked append (and `>` erases its history)."""
-    hit = LEDGER and next((w for w in cmd.writes if LEDGER.search(w.strip("'\""))), None)
-    if not hit:
-        return None
-    return ("ledger-write", "shell write into a ledger", f"This command writes {hit} from the shell, and a `>` would "
-            "erase its append-only history. To repair a malformed line with the owner's approval, rerun with "
-            f"CC_ALLOW_LEDGER_WRITE=1 (logged). {CONFIG.get('ledger_hint', '')}".rstrip(), "CC_ALLOW_LEDGER_WRITE")
-
-
 def is_mac():
     return (os.environ.get("CC_GUARD_UNAME") or os.uname().sysname) == "Darwin"
 
@@ -1432,21 +1405,20 @@ def private_rules(command, payload):
 
 
 def evaluate_full(payload):
-    """(findings, notes, updated): (rule, summary, reason, override, bypassed) refusals; (text, context_only) notes that let
-    the command run; and the tool input to run instead (a subagent's background call, in the foreground), or None."""
+    """The refusals, each (rule, summary, reason, override, bypassed)."""
     tool, inp = payload.get("tool_name"), payload.get("tool_input") or {}
     if tool in ("Read", "Grep"):
         hit = rule_credential_tool(payload)
-        return [(*hit, os.environ.get(hit[3]) == "1")] if hit else [], [], None
+        return [(*hit, os.environ.get(hit[3]) == "1")] if hit else []
     if tool not in (None, "Bash"):
-        hits = (rule_refused_page(payload), rule_grant_file(payload), rule_subagent_monitor(payload), rule_memory_budget(payload))
-        return [(*h, False) for h in hits if h], [], None
+        hits = (rule_refused_page(payload), rule_grant_file(payload))
+        return [(*h, False) for h in hits if h]
     command = inp.get("command") or ""
     if isinstance(command, list):  # Codex can send argv: judge the script a shell is given
         shell = len(command) >= 3 and os.path.basename(command[0]) in SHELLS and command[1] in ("-c", "-lc", "-ilc")
         command = command[2] if shell else shlex.join(command)
     if not command:
-        return [], [], None
+        return []
     cwd = payload.get("cwd") or None
     findings, seen = [], set()
     root = Context(cwd, False)
@@ -1455,7 +1427,7 @@ def evaluate_full(payload):
     for cmd in cmds:
         for hit in (rule_admin_merge(cmd), rule_force_push(cmd), rule_hooks_bypass(cmd),
                     rule_shared_stash(cmd, payload, git_split, git_dir), rule_mac_build(cmd), rule_no_build_host(cmd, classify_tool), rule_kill(cmd),
-                    rule_ledger_write(cmd), rule_tail_sleep(cmd), rule_raw_gh(cmd), rule_override_grant(cmd),
+                    rule_raw_gh(cmd), rule_override_grant(cmd),
                     rule_prod_d1_read(cmd, read_local, script_text), rule_refused_call(cmd, script_text),
                     rule_broad_scan(cmd, is_mac() and not cmd.remote), rule_visible_ui(cmd, is_mac()), None if vm else rule_host_blast(cmd), rule_empty_var_rm(cmd)):
             if not hit or hit[:2] in seen:
@@ -1471,14 +1443,7 @@ def evaluate_full(payload):
         findings += [(*hit, False)] if hit else []
     for hit in filter(None, (rule_env_dump(root.events), rule_credential_read(root.events))):
         findings.append((*hit, os.environ.get(hit[3]) == "1"))
-    notes = [(w, True) for w in wait_notes(command, inp)]
-    if not findings and re.search(r"\bpr\s+merge\b", command):
-        try:
-            import merge_check
-            notes += [(w, False) for w in merge_check.warnings(cmds, payload)]
-        except Exception as exc:  # a warning tool never blocks or breaks a command
-            notes.append((f"merge-check: could not check the PRs this command merges ({type(exc).__name__}: {exc}).", False))
-    return findings, notes, foreground(payload)
+    return findings
 
 
 def traced_secrets(events):
@@ -1523,10 +1488,10 @@ def log(kind, rule, payload):
 def main():
     try:
         payload = READ if READ is not None else json.loads(sys.stdin.read())
-        findings, notes, updated = evaluate_full(payload)
+        findings = evaluate_full(payload)
     except Exception as exc:  # refuse what no rule can read: failing open let one `$( )` nested 400 deep turn every rule off
-        findings, notes, updated = [("unreadable", "", f"No rule can read this command ({type(exc).__name__}); run its parts as "
-                                     "separate Bash calls.", None, False)] * ("payload" in locals()), [], None
+        findings = [("unreadable", "", f"No rule can read this command ({type(exc).__name__}); run its parts as "
+                                     "separate Bash calls.", None, False)] * ("payload" in locals())
     denied, bypassed = [f for f in findings if not f[4]], [f for f in findings if f[4]]
     for kind, rows in (("BYPASS", bypassed), ("DENY", denied)):
         for rule, *_ in rows:
@@ -1537,8 +1502,7 @@ def main():
                                                  "permissionDecisionReason": reason}}))
         return 0
     shown = [f"process-guard: allowed {', '.join(f'{s} via {o}=1' for _, s, _, o, _ in bypassed)}; logged to {LOG}."] if bypassed else []
-    shown += [text for text, context_only in notes if not context_only]
-    context, spec = [text for text, _ in notes], {"hookEventName": "PreToolUse"}
+    context, spec = [], {"hookEventName": "PreToolUse"}
     try:  # the stamp module loads only for a call naming a page, and nothing in it can fail the call
         spec.update(__import__("page_author").pre_tool_use(payload) if ".htm" in str(payload.get("tool_input")) else {})
     except Exception:
@@ -1548,10 +1512,6 @@ def main():
             context += filter(None, [__import__("page_feedback").pick_up(payload["session_id"])])
     except Exception:
         pass
-    if updated:
-        spec.update(permissionDecision="allow", permissionDecisionReason="process-guard: ran in the foreground", updatedInput=updated)
-        context.insert(0, "process-guard ran this command in the foreground with a 10-minute timeout: subagents never wait "
-                          "in-session on background work.")
     spec.update({"additionalContext": "\n".join(context)} if context else {})
     out = {**({"systemMessage": "\n".join(shown)} if shown else {}), **({"hookSpecificOutput": spec} if len(spec) > 1 else {})}
     print(json.dumps(out) if out else "", end="\n" if out else "")

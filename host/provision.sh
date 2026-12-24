@@ -13,7 +13,7 @@
 #   shell         starship prompt; the Linux console keeps the plain prompt
 #   git           global Git hooks (git/install.sh)
 #   tmux          ~/.tmux.conf, plugins, tmux-heal (tmux/install.sh, install-heal.sh)
-#   agents        Claude Code, Codex, rtk, then claude/install.sh
+#   agents        Claude Code, Codex, then claude/install.sh
 #   traces        mount the drive labelled traces at /mnt/traces
 #   handoff       print the sign-ins and other steps for a person
 #
