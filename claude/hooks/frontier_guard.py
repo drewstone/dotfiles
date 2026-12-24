@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Stop a session that has been moved below the frontier model: the owner's standing order, 24 December 2026.
+
+A safeguard flag, an overload fallback or an answered dialog can move a session to an older model, and the settings that
+should prevent it can be changed by one keypress. So this looks at the model that is really answering:
+  PreToolUse        refuses the tool call and ends the turn
+  UserPromptSubmit  refuses the prompt until the model is back
+  Stop              labels an answer that used no tool
+Moved means: the conversation holds a reply from a frontier model, or Claude Code's own notice of a switch. A session that
+somebody started on another model, and a helper given a smaller one, are not moved and pass. An older Opus or Fable in a
+helper never passes when its lead is on the frontier, because nobody picks one.
+Each stop is one line in ~/.local/state/agent-work/model-stops.jsonl. Bad input passes silently.
+
+It never works around a safeguard: the message says to leave the flagged part closed.
+"""
+import json
+import os
+import re
+import sys
+import time
+
+FLOOR = {"opus": (5, 6), "fable": (5, 2)}  # raise this when a better model ships; newer versions pass by themselves
+NAME = re.compile(r"claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?!\d)")
+LOG = os.path.expanduser("~/.local/state/agent-work/model-stops.jsonl")
+
+
+def frontier(model):
+    """True or False for a model we can place, None for one we cannot."""
+    m = NAME.search(model or "")
+    if not m:
+        return None
+    floor = FLOOR.get(m[1])
+    return floor is not None and (int(m[2]), int(m[3] or 0)) >= floor if m[1] in (*FLOOR, "sonnet", "haiku") else None
+
+
+def history(path):
+    """(had a frontier reply, last model that replied, last switch notice) from a transcript."""
+    had, last, notice = False, "", None
+    try:
+        with open(path, errors="replace") as lines:
+            for line in lines:
+                if '"model"' not in line and "model_refusal_fallback" not in line:
+                    continue
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if row.get("subtype") == "model_refusal_fallback":
+                    notice = {k: row.get(k) for k in ("timestamp", "originalModel", "fallbackModel", "apiRefusalCategory", "requestId")}
+                model = (row.get("message") or {}).get("model") if row.get("type") == "assistant" else None
+                if model and not model.startswith("<"):
+                    had, last = had or bool(frontier(model)), model
+    except OSError:
+        pass
+    return had, last, notice
+
+
+def main():
+    event = json.load(sys.stdin)
+    kind, model, helper = event.get("hook_event_name"), event.get("model") or "", event.get("agent_id")
+    if frontier(model):
+        return
+    had, last, notice = history(event.get("transcript_path") or "")
+    model = model or last
+    if frontier(model) is not False or not (had or notice):
+        return
+    if helper and NAME.search(model)[1] not in FLOOR:
+        return
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    with open(os.open(LOG, os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600), "a") as log:
+        log.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": kind, "model": model,
+                              "session": event.get("session_id"), "helper": helper, "cwd": event.get("cwd"),
+                              "transcript": event.get("transcript_path"), "notice": notice}) + "\n")
+    who = "This helper" if helper else "This session"
+    why = f"{who} is answering on {model}, below the frontier model it was given, so it has been stopped."
+    fix = ("Work done since the switch is unreviewed. To go on: /model claude-opus-5-6, or /clear and hand over from the last commit. "
+           "If a safeguard flagged the work, leave that part closed and carry on with the rest.")
+    if kind == "PreToolUse":
+        out = {"continue": False, "stopReason": f"{why} {fix}", "hookSpecificOutput": {
+            "hookEventName": kind, "permissionDecision": "deny", "permissionDecisionReason": f"{why} Do nothing more. {fix}"}}
+    elif kind == "UserPromptSubmit":
+        out = {"decision": "block", "reason": f"{why} {fix}"}
+    else:
+        out = {"systemMessage": f"{why} {fix}"}
+    print(json.dumps(out))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        sys.exit(0)

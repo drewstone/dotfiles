@@ -16,6 +16,19 @@ def run(base, claude_dir, *extra):
 
 
 class InstallSettingsTest(unittest.TestCase):
+    def test_a_dialog_answer_cannot_turn_automatic_model_switching_back_on(self):
+        """It did on one host on 24 December 2026: the saved answer went into the overlay and outranked the repository."""
+        with tempfile.TemporaryDirectory() as tmp:
+            home, base = Path(tmp) / '.claude', Path(tmp) / 'settings.json'
+            home.mkdir()
+            base.write_text(json.dumps({'switchModelsOnFlag': False}))
+            run(base, home)
+            live = home / 'settings.json'
+            live.write_text(json.dumps({**json.loads(live.read_text()), 'switchModelsOnFlag': True, 'theme': 'dark'}))
+            self.assertEqual(run(base, home).returncode, 0)
+            installed = json.loads(live.read_text())
+            self.assertEqual((installed['switchModelsOnFlag'], installed['theme']), (False, 'dark'))
+
     def test_runtime_writes_survive_the_symlink_migration_and_later_base_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

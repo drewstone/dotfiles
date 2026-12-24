@@ -18,6 +18,10 @@ Usage: install-settings.py --base FILE [--overlay FILE] --claude-dir DIR [--chec
 import argparse, json, os, subprocess, sys, tempfile
 
 
+# Decided for every machine by the owner, 24 December 2026. Claude Code saves these when somebody answers a dialog, and that must not outlive the session.
+PINNED = ('switchModelsOnFlag',)
+
+
 def merge(base, overlay, append=False):
     """Overlay wins key by key. With append (the private layer), a list extends the base's list, so its hooks add to ours."""
     out = dict(base)
@@ -117,7 +121,7 @@ def main():
         else:
             reference = merge(base, overlay)
         patch = diff(reference, live)
-    overlay = accumulate(overlay, patch)
+    overlay = {k: v for k, v in accumulate(overlay, patch).items() if k not in PINNED or k not in base}
     installed = merge(base, overlay)
     # Plugins inherit Claude's environment. Put the managed Codex wrapper before
     # Homebrew even when Claude starts outside the user's interactive shell.
