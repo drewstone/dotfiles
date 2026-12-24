@@ -58,8 +58,8 @@ def history(path):
 def main():
     event = json.load(sys.stdin)
     kind, model, helper = event.get("hook_event_name"), event.get("model") or "", event.get("agent_id")
-    if frontier(model):
-        return
+    if frontier(model) or helper and frontier(model) is False and NAME.search(model)[1] not in FLOOR:
+        return  # before the transcript is read: one passes 300 MB, and a small helper calls tools all day
     had, last, notice = history(event.get("transcript_path") or "")
     model = model or last
     if frontier(model) is not False or not (had or notice):
