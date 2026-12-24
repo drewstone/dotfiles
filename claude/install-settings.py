@@ -123,6 +123,9 @@ def main():
         patch = diff(reference, live)
     overlay = {k: v for k, v in accumulate(overlay, patch).items() if k not in PINNED or k not in base}
     installed = merge(base, overlay)
+    # A hook list the machine saved adds to ours: one saved on 16 November hid each Stop hook added since, a guard among them.
+    if base.get('hooks') and overlay.get('hooks'):
+        installed['hooks'] = merge(base['hooks'], overlay['hooks'], append=True)
     # Plugins inherit Claude's environment. Put the managed Codex wrapper before
     # Homebrew even when Claude starts outside the user's interactive shell.
     env = installed.setdefault('env', {})

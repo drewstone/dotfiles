@@ -102,5 +102,16 @@ class InstallSettingsTest(unittest.TestCase):
                 self.assertEqual(installed['enabledPlugins'], {'a@public': True, 'b@private': True})
             self.assertFalse((home / 'settings.machine.json').exists())
 
+    def test_a_hook_list_the_machine_saved_never_hides_one_of_ours(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home, base = Path(tmp) / '.claude', Path(tmp) / 'base.json'
+            home.mkdir()
+            old, guard, local = ({'hooks': [{'type': 'command', 'command': c}]} for c in ('old', 'guard', 'local'))
+            (home / 'settings.machine.json').write_text(json.dumps({'hooks': {'Stop': [old, local]}}))
+            base.write_text(json.dumps({'hooks': {'Stop': [guard, old]}}))
+            for _ in range(2):
+                self.assertEqual(run(base, home).returncode, 0)
+                self.assertEqual(json.loads((home / 'settings.json').read_text())['hooks'], {'Stop': [guard, old, local]})
+
 if __name__ == '__main__':
     unittest.main()
