@@ -38,6 +38,7 @@ Every metric is better smaller. Floor groups are declared in `GROUPS` in [census
 
 ## Size
 
+[`loc-ratchet`](../hooks/loc-ratchet) prints a change's growth and never refuses it. No hook runs it; a merge tool that still calls it at each merge is why it is here.
 `prod_lines` counts code in lines of `tokensPerLine` tokens; a token is a word or one punctuation character, and comments, Python docstrings and blank lines are not code. File and function limits count physical lines.
 
 ## Integrity

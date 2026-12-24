@@ -1,4 +1,4 @@
-"""Classification for the census; patterns.json owns the definitions."""
+"""Classification shared by census and the ratchets; patterns.json owns the definitions."""
 import io
 import json
 import os
@@ -22,6 +22,7 @@ SHEBANG = re.compile(_P["shebang"])
 WINDOW = _P["window"]
 FILE_LIMIT = _P["fileLimit"]
 TOKENS_PER_LINE = _P["tokensPerLine"]
+LINE_LIMIT = _P["lineLimit"]
 FUNCTION_LIMIT = _P["functionLimit"]
 CLASS_MEMBERS = _P["classMembers"]
 FILE_HUG = tuple(_P["fileHug"])
@@ -93,6 +94,7 @@ STYLES = {
                     r'''|"(?:\\.|[^"\\])*"?|'[^']*'?|`(?:\\.|[^`\\])*`?|(?P<c>(?:^|(?<=\s))#[^\n]*)''', re.M),
     "--": re.compile(r'''"[^"]*"?|'[^']*'?|(?P<c>--[^\n]*|/\*[\s\S]*?(?:\*/|\Z))'''),
 }
+URL_OR_HASH = re.compile(r"https?://\S+|\b[0-9a-fA-F]{32,}\b|\bsha(?:1|256|384|512)-[A-Za-z0-9+/]+=*")
 
 
 def python_code(text):
@@ -126,16 +128,23 @@ def code(path, data):
 
 
 def tokens(text):
-    """The size unit: words and single punctuation characters, so packing, reflowing and line breaks change nothing."""
+    """The growth unit: words and single punctuation characters, so packing, reflowing and line breaks change nothing."""
     return len(TOKEN.findall(text))
 
 
-def normalized(text, *, locations=False):
-    """Nontrivial normalized lines, optionally paired with physical LF line numbers."""
+def long_lines(old, new):
+    """(line number, length) of each line `new` adds over LINE_LIMIT characters, unless one URL or hash is the excess."""
+    seen = set(old.decode(errors="replace").splitlines()) if old else set()
+    return [(n, len(line)) for n, line in enumerate(new.decode(errors="replace").splitlines(), 1) if len(line) > LINE_LIMIT
+            and line not in seen and len(line) - max(map(len, URL_OR_HASH.findall(line)), default=0) > LINE_LIMIT]
+
+
+def normalized(text, *, locations=False, trivial=False):
+    """Nontrivial normalized lines (every non-blank one with `trivial`), optionally paired with physical LF line numbers."""
     lines, number = [], 1
     for piece in text.splitlines(keepends=True):
         line = re.sub(r"\s+", " ", piece.strip())
-        if line and not TRIVIAL.match(line):
+        if line and (trivial or not TRIVIAL.match(line)):
             lines.append((number, line) if locations else line)
         number += piece.count("\n")
     return lines

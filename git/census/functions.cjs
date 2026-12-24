@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Function and class sizes from TypeScript and Python ASTs, for the census.
+// Function and class sizes from TypeScript and Python ASTs, shared by the ratchet and census.
 //
 // A function is a declaration, method, arrow, function expression, constructor or accessor; its span is the lines from
 // its first token to its last. It is named by declaration, by the variable or property it is assigned to, or by the
@@ -86,5 +86,8 @@ function main([checkout]) {
   return 0;
 }
 
-try { process.exitCode = main(process.argv.slice(2)); }
-catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 2; }
+module.exports = { loadTs, functionSpans, SOURCE, SKIP, LIMIT: P.functionLimit };
+if (require.main === module) {
+  try { process.exitCode = main(process.argv.slice(2)); }
+  catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 2; }
+}

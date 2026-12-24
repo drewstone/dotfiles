@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Logic-file sizes across this host's clones, each at its fetched default branch (60 s cap per fetch), classified by `census files`.
+# Logic-file sizes across this host's clones, each at its fetched default branch (60 s cap per fetch), classified by `census files` exactly as loc-ratchet classifies a commit.
 # Writes <out>/files.tsv (repo, path, lines) and <out>/attr-exempt.tsv (files marked generated or vendored).
 # Usage: census.sh [out-dir]   (default ~/.local/state/agent-work/loc-census)
 set -u

@@ -1,4 +1,4 @@
-"""Python AST spans, for the census."""
+"""Python AST spans, shared by the census and staged function ratchet."""
 import ast
 import json
 import sys

@@ -1,5 +1,5 @@
 {
-  "about": "The one classification every census instrument reads (git/census/README.md). Patterns are regular expressions both Python and JavaScript accept.",
+  "about": "The one classification every census instrument and ratchet reads (git/census/README.md). Patterns are regular expressions both Python and JavaScript accept.",
   "logic": "\\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|astro|svelte|vue|py|rs|go|sh|bash|sql|rb|java|kt|swift|sol)$",
   "shebang": "^#!\\s*/\\S*?(?:/env(?:\\s+-\\S+)*\\s+)?(?:\\S*/)?(python[0-9.]*|bash|sh|zsh|dash|node|deno|bun|ruby|perl|tsx|ts-node)(\\s|$)",
   "workflow": "(^|/)\\.github/workflows/[^/]+\\.ya?ml$",
@@ -20,6 +20,7 @@
   "window": 10,
   "fileLimit": 1000,
   "tokensPerLine": 8,
+  "lineLimit": 160,
   "functionLimit": 300,
   "classMembers": 40,
   "fileHug": [951, 1000],
