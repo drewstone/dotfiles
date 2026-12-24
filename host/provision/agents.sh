@@ -1,8 +1,7 @@
 # shellcheck shell=bash
-# agents: the Claude Code and Codex CLIs and their daily updater, rtk (the Claude hooks call it), then
+# agents: the Claude Code and Codex CLIs and their daily updater, then
 # claude/install.sh with ~/.local/bin on PATH so its plugin sync finds claude.
 
-RTK_VERSION=0.30.1
 # Trust covers every folder below these. Only folders this user owns: in a
 # world-writable one such as /tmp, another account could plant hooks or an
 # .mcp.json that would then run without the trust prompt. The private layer's
@@ -22,24 +21,6 @@ install_claude() {
 install_codex() {
   fetch https://chatgpt.com/codex/install.sh "$WORK/codex-install.sh" &&
     quiet env CODEX_NON_INTERACTIVE=1 sh "$WORK/codex-install.sh"
-}
-
-rtk_ok() {
-  [ -x "$HOME/.local/bin/rtk" ] && [ "$("$HOME/.local/bin/rtk" --version 2>/dev/null)" = "rtk $RTK_VERSION" ]
-}
-
-# rtk is pinned: the hook tests in this repository run against this version.
-install_rtk() {
-  local base="https://github.com/rtk-ai/rtk/releases/download/v$RTK_VERSION"
-  local asset=rtk-x86_64-unknown-linux-musl.tar.gz want
-  fetch "$base/$asset" "$WORK/$asset" && fetch "$base/checksums.txt" "$WORK/rtk-checksums.txt" || return 1
-  want="$(awk -v a="$asset" '$2 == a || $2 == "*" a { print $1 }' "$WORK/rtk-checksums.txt")"
-  if [ -z "$want" ] || ! sha256_ok "$WORK/$asset" "$want"; then
-    printf '%s does not match the release checksum\n' "$asset" >&2
-    return 1
-  fi
-  mkdir -p "$WORK/rtk" && tar -xzf "$WORK/$asset" -C "$WORK/rtk" &&
-    install -D -m 0755 "$(find "$WORK/rtk" -type f -name rtk | head -1)" "$HOME/.local/bin/rtk"
 }
 
 # claude_links_current: every shared file claude/install.sh links points into this checkout or the private layer.
@@ -187,11 +168,10 @@ install_cli_updater() {
 }
 
 module_agents() {
-  section "agents: Claude Code, Codex, rtk, claude/install.sh"
+  section "agents: Claude Code, Codex, claude/install.sh"
   ensure "Claude Code native install in ~/.local/bin" claude_ok -- install_claude
   ensure "Codex standalone install in ~/.local/bin" codex_ok -- install_codex
   ensure "agent-cli-update.timer updates Claude Code and Codex daily" cli_updater_on -- install_cli_updater
-  ensure "rtk $RTK_VERSION in ~/.local/bin" rtk_ok -- install_rtk
   ensure "claude/install.sh links (instructions, settings, skills, hooks, tools)" claude_links_current -- run_claude_install
   ensure "Claude local trust excludes temporary directories" claude_local_trust_ok -- sanitize_claude_local_trust
   claude_plugins

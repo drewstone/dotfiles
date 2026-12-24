@@ -612,33 +612,6 @@ test("scripts: repository scripts and binaries are not read", () => {
 
 // --------------------------------------------------------------------------- ledger-write
 
-test("ledger-write: refuses shell writes into a climb ledger, as agents ran them", () => {
-  check([
-    "cat >> .agent/climb.jsonl <<'EOF'\n{\"id\": \"baseline-x\", \"baseline\": {\"value\": \"p50 32,401\"}}\nEOF",
-    "echo '{\"id\":\"x\"}' >> .agent/climb.jsonl",
-    "printf '%s\\n' \"$ROW\" | tee -a reports/climb/ledger.jsonl >/dev/null",
-    "jq -c . row.json >> /Users/me/app/.agent/climb.jsonl",
-    "jq -c 'select(.id != \"x\")' .agent/climb.jsonl > .agent/climb.jsonl",
-    "ssh host-a 'cd ~/code/lab && echo {} >> reports/climb/ledger.jsonl'",
-    // climb-log writes one file per row in a git checkout; a hand-written row file skips its check the same way.
-    "echo '{\"id\":\"x\"}' > .agent/climb/20261206T200000000000Z-000-x.json",
-    "jq -c . row.json > reports/climb/ledger/20261206T200000000000Z-000-x.json",
-  ], "deny");
-  assert.match(reason("echo '{}' >> .agent/climb.jsonl"), /climb-log append/);
-});
-
-test("ledger-write: reads, the checked append and an approved repair pass", () => {
-  check([
-    "tail -3 .agent/climb.jsonl | jq .",
-    "climb-log append --row \"$(cat row.json)\"",
-    "climb-log check --since 2026-10-11 > /tmp/climb-check.txt",
-    "jq -c . .agent/climb.jsonl > /tmp/climb-copy.jsonl",
-    "echo x >> .agent/experiments.jsonl",
-    "cat .agent/climb/*.json | jq -c . > /tmp/climb-rows.jsonl",
-  ], "allow");
-  assert.equal(decide("CC_ALLOW_LEDGER_WRITE=1 sed -n 1,10p .agent/climb.jsonl > .agent/climb.jsonl"), "allow");
-});
-
 
 // -------------------------------------------------------------------------------- general
 
@@ -847,6 +820,8 @@ test("env-dump override is the owner's session flag, not a command-line assignme
   assert.equal(decide("CC_ALLOW_ENV_DUMP=1 env | grep APP_"), "deny");
 });
 
+// ----------------------------------------------------------------------------- detached-gate
+
 // ---------------------------------------------------------------------------- prod-d1-read
 
 test("prod-d1-read: refuses the 2026-11-07 22:50Z production D1 scan, allows a LIMITed indexed read", () => {
@@ -897,7 +872,7 @@ test("override-grant: a CC_ALLOW_* is never handed to a child, a profile or a se
   assert.equal(write(join(ROOT, "notes.json")), "");
 });
 
-// ------------------------------------------------- broad-scan, host-blast, subagent waits (the old shell guards)
+// ------------------------------------------------- broad-scan, host-blast, ci-wait, subagent waits (the old shell guards)
 
 // From a Codex session, 2026-10-11; Codex sends argv as well as a string.
 const RUNAWAY = "find / -name 'OpenCode_raw_evidence_public_SDK__real_.log' -o -name 'climb.md' 2>/dev/null | head -40";
@@ -1048,15 +1023,6 @@ test("empty-var-rm: an rm whose target an empty variable turns into /, a top-lev
 });
 
 const SUB = "/Users/x/.claude/projects/p/s1/subagents/agent-a1.jsonl";
-
-test("a subagent's Monitor is refused, naming the wait to run instead; its background call and the lead's Monitor pass untouched", () => {
-  const monitor = hook({ transcript_path: SUB, tool_name: "Monitor", tool_input: { command: "tail -f x" } }).hookSpecificOutput;
-  assert.equal(monitor.permissionDecision, "deny");
-  assert.match(monitor.permissionDecisionReason, /run_in_background/);
-  assert.deepEqual(hook({ agent_id: "a1", tool_name: "Bash", tool_input: { command: "sleep 60", run_in_background: true } }), {});
-  assert.deepEqual(hook({ transcript_path: "/Users/x/.claude/projects/p/s1.jsonl", tool_name: "Monitor", tool_input: { command: "tail -f x" } }), {});
-});
-
 
 test("rule modules: an operator's module refuses through the guard and logs one row with the whole command; a raising one is skipped", () => {
   const command = "ssh host-x 'drill-stop now' && echo done";

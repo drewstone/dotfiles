@@ -194,7 +194,7 @@ VM = re.compile(r"(^|[\s;&|(])(?:" + HB["vm_command"] + r")\b") if HB.get("vm_co
 KERNEL_DIR = r"/(?:proc|sys|dev|run|boot(?:/efi)?)/?(?=\s|$)"
 DISK = r"/dev/(?:nvme\d+n\d+(?:p\d+)?|sd[a-z]+\d*|vd[a-z]+\d*|hd[a-z]+\d*|mmcblk\d+(?:p\d+)?)\b"
 LVM = "pvcreate|vgcreate|lvcreate|lvremove|vgremove|pvremove|lvchange|vgchange|lvconvert|lvresize|lvextend|lvreduce|vgextend|vgreduce|pvresize|pvmove"
-VERBS = [(re.compile(p), why) for p, why in (
+VERBS = (
     (r"fsfreeze\s+(?:\S+\s+)*(?:-f|--freeze)\b", "freezes the filesystem under the path; on a plain directory that is / itself"),
     (r"unshare\s+(?:-\S+\s+)*(?:-[a-zA-Z]*m[a-zA-Z]*\b|--mount(?:-proc)?\b)",
      "copies the mount table, not the disk; rmdir and writes inside it hit the real root"),
@@ -208,7 +208,9 @@ VERBS = [(re.compile(p), why) for p, why in (
     (r"(?:mkfs(?:\.\w+)?|mke2fs|mkswap|wipefs|blkdiscard|sgdisk|sfdisk|fdisk|parted)\s+(?:\S+\s+)*" + DISK, "writes a real disk"),
     (r"dd\s+(?:\S+\s+)*of=" + DISK, "writes a real disk"),
     (r"(?:systemctl\s+(?:reboot|poweroff|halt|kexec)|reboot|poweroff|halt|shutdown|init\s+[06])(?:\s|$)", "reboots or powers off the host"),
-)]
+)
+VERB = re.compile(r"fsfreeze|unshare|u?mount|rm|dmsetup|lvm|" + LVM + r"|mk(?:e2)?fs|mkswap|wipefs|blkdiscard|s?[gf]?disk|parted|dd|systemctl"
+                  r"|reboot|poweroff|halt|shutdown|init")  # every VERBS pattern starts with one of these
 LISTING = [(r"wipefs\b", r"\s(?:-a|--all|-o\S*|--offset)\b", True), (r"fdisk\b", r"\s-l\b", False),
            (r"sfdisk\b", r"\s(?:-l|-d|--list|--dump)\b", False), (r"parted\b", r"\s(?:-l|--list|print)\b", False)]
 OWNER = "If it truly must run on the host, the owner runs it themselves (they prefix it with ! in the prompt); a wrapper (sh -c, env, python, an absolute path) is refused the same way. "
@@ -318,7 +320,7 @@ def rule_host_blast(cmd):
                 + OWNER + VM_HINT, None)
     text = " ".join([cmd.prog, *cmd.argv[1:]])
     why = "triggers sysrq, which reboots or crashes the host" if "/proc/sysrq-trigger" in cmd.writes else next(
-        (why for pattern, why in VERBS if pattern.match(text)), None)
+        (why for pattern, why in VERBS if re.match(pattern, text)), None) if VERB.match(text) or cmd.writes else None
     if not why or listing(text):
         return None
     return ("host-blast", f"{cmd.prog} on the host", f"`{text[:80]}` {why}. " + OWNER + VM_HINT, None)

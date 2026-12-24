@@ -3,7 +3,7 @@
 // as a browser would have loaded it, the second keeps each message. No live session is reached.
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createServer, connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -30,7 +30,7 @@ async function home({ listener = true, session = true, env = {} } = {}) {
   if (session) writeFileSync(join(root, `.claude/sessions/${process.pid}.json`), JSON.stringify({ sessionId: SID, name: 'page writer', cwd: join(root, 'work') }))
   writeFileSync(join(root, '.claude/guard-config.json'), JSON.stringify({ page_author: { lane_env: 'LANE_FILE', reach: 'message-lane {lane} "..."' } }))
   const port = await freePort()
-  const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|CODEX|WARP|PAGE_|CHANGE_LEDGER)/.test(k)))
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|CODEX|WARP|PAGE_)/.test(k)))
   const vars = { ...clean, HOME: root, PAGE_FEEDBACK_PORT: String(port), PAGE_FEEDBACK_UNIT_S: '0.1', ...(session ? { CLAUDE_PID: String(process.pid) } : {}), ...env,
     PATH: `${join(root, 'bin')}:${join(root, 'system')}:${process.env.PATH}` }
   const h = { root, port, vars, reviews: join(root, 'reviews') }
@@ -41,14 +41,13 @@ async function home({ listener = true, session = true, env = {} } = {}) {
     assert.equal(r.status, 0, r.stderr)
     return r.stdout.trim() ? JSON.parse(r.stdout) : {}
   }
-  // One Bash call as a harness makes it: the hook before it, the command, the hook after it.
-  h.call = (command, ledger = []) => {
+  // One Bash call as a harness makes it: the hook before it, then the command.
+  h.call = (command) => {
     const payload = { session_id: SID, tool_name: 'Bash', tool_use_id: 't', cwd: join(root, 'work'), tool_input: { command } }
     const before = h.hook(['python3', join(HOOKS, 'process_guard.py')], { hook_event_name: 'PreToolUse', ...payload })
     assert.notEqual(before.hookSpecificOutput?.permissionDecision, 'deny', JSON.stringify(before))
     const r = spawnSync('bash', ['-c', command], { encoding: 'utf8', env: vars, cwd: join(root, 'work') })
     assert.equal(r.status, 0, r.stderr)
-    h.hook(['bash', join(HOOKS, 'change-ledger.sh'), ...ledger], { hook_event_name: 'PostToolUse', ...payload, tool_response: { stdout: r.stdout, stderr: r.stderr } })
     return r
   }
   if (listener) {
@@ -97,36 +96,6 @@ test('a separator attached to the page name does not hide the page from the stam
     h.call(command)
     assert.match(h.read('seen.html'), BOX, command)
   }
-})
-
-test('a page a script writes and nothing opens is stamped when its call ends; a page a call only reads is left alone', async () => {
-  const h = await home()
-  h.call(`OUT=~/reviews; printf '%s' '${PAGE}' > "$OUT/e.html"`)
-  assert.match(h.read('reviews/e.html'), BOX)
-  writeFileSync(join(h.root, 'work/build.sh'), `printf '%s' '${PAGE}' > ~/reviews/f.html; echo wrote ~/reviews/f.html\n`)
-  h.call('sh build.sh')
-  assert.match(h.read('reviews/f.html'), BOX, 'a script that prints the page it wrote')
-  writeFileSync(join(h.reviews, 'old.html'), PAGE)
-  utimesSync(join(h.reviews, 'old.html'), 1e9, 1e9)
-  h.call('cat ~/reviews/old.html')
-  assert.equal(h.read('reviews/old.html'), PAGE)
-  writeFileSync(join(h.root, 'work/index.html'), PAGE)
-  h.call('touch index.html && open index.html')
-  assert.equal(h.read('work/index.html'), PAGE, 'a page outside the review folder is not ours to stamp')
-})
-
-test('a page built from the folder it is named after is stamped, though no call names its file', async () => {
-  const h = await home()
-  mkdirSync(join(h.reviews, 'soft-toy'))
-  for (const [name, folder] of [['soft-toy', 'soft-toy'], ['soft-toy-notes', 'soft-toy']]) {
-    writeFileSync(join(h.reviews, folder, 'build.sh'), `printf '%s' '${PAGE}' > ../${name}.html\n`)
-    h.call(`cd ~/reviews/${folder} && sh build.sh`)
-  }
-  assert.match(h.read('reviews/soft-toy.html'), BOX)
-  assert.equal(h.read('reviews/soft-toy-notes.html'), PAGE, 'a longer name is another page, perhaps another agent\'s')
-  writeFileSync(join(h.reviews, 'toy.html'), PAGE)
-  h.call('echo a toy; ls ~/reviews/soft-toy')
-  assert.equal(h.read('reviews/toy.html'), PAGE, 'a word that happens to be a page\'s name is not its folder')
 })
 
 test('one stamp: a second pass changes nothing, and another agent\'s stamp stays', async () => {

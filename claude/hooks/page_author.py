@@ -6,8 +6,6 @@ One stamp, put on where the page is written:
                 the harness records the stamped file and the next Edit sees no outside change.
   a command     `page_author.py <page>...` stamps files in place. `viz brief -o` runs it on its output, and tools/open runs
                 it on the pages it opens, so a page written and opened in one call shows its stamp in that first tab.
-  any script    change-ledger.sh pipes each Claude or Codex call that names a page to `page_author.py --post-tool-use`: a page
-                the call wrote and nothing opened gets its stamp then.
 The author is the Claude session behind the process (a subagent shares its lead's CLAUDE_PID, so the stamp names the lead),
 the lane it runs in (guard-config "page_author"), or its Codex thread. The box posts to page_feedback.py on 127.0.0.1 with a
 token minted here: STATE/tokens/<token>.json (0600) names the session the feedback goes to. A page whose author is no Claude
@@ -21,7 +19,6 @@ import re
 import secrets
 import socket
 import sys
-import time
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -33,8 +30,6 @@ LISTENER_JOB = Path.home() / "Library/LaunchAgents/com.dotfiles.page-feedback.pl
 
 BEGIN, END, BOX = "<!-- page-author -->", "<!-- /page-author -->", 'id="pa-send"'
 BLOCK = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.S)
-PAGE_NAME = re.compile(r"""[^\s"'`<>|;&(){}=,]+\.html?\b""", re.I)
-FRESH_S = 120  # a page this call wrote changed this recently, or within the call when the harness gives its duration
 HERE = Path(__file__).resolve().parent
 
 
@@ -175,30 +170,8 @@ def pre_tool_use(payload):
     return {}
 
 
-def post_tool_use(payload):
-    """Stamp the pages this call wrote: each one its command names, or its output when that names at most three (a listing
-    names many), or whose folder ~/reviews/<page>/ the command or its directory names (a build run there), that changed
-    during the call. A page the call only read keeps its bytes."""
-    if os.environ.get("CHANGE_LEDGER_HARNESS") == "codex" and payload.get("session_id"):
-        os.environ.setdefault("CODEX_THREAD_ID", payload["session_id"])
-    said, printed = (json.dumps(payload.get(k), ensure_ascii=False).replace("\\n", "\n") for k in ("tool_input", "tool_response"))
-    listed = set(PAGE_NAME.findall(printed))
-    pages = Path(os.path.expanduser(os.environ.get("PAGE_AUTHOR_DIR") or "~/reviews"))
-    since = time.time() - max(FRESH_S, float(payload.get("duration_ms") or 0) / 1000 + 5)
-    where = f"{said} {payload.get('cwd')}"
-    built = {str(p) for p in pages.glob("*.htm*") if re.search(rf"/{re.escape(f'{pages.name}/{p.stem}')}(?![\w.-])", where)}
-    os.chdir(payload.get("cwd") or ".")
-    for word in set(PAGE_NAME.findall(said)) | (listed if len(listed) <= 3 else set()) | built:
-        for page in {page_path(word), pages / page_path(word).name}:  # "$DIR/x.html": the variable is gone by now
-            if is_page(page) and page.is_file() and page.stat().st_mtime >= since:
-                stamp_file(str(page))
-
-
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--post-tool-use"]:
-        post_tool_use(json.load(sys.stdin))
-    else:
-        for name in sys.argv[1:]:
-            told = stamp_file(name)
-            if told:
-                print(f"{name}: {told}")
+    for name in sys.argv[1:]:
+        told = stamp_file(name)
+        if told:
+            print(f"{name}: {told}")

@@ -45,7 +45,7 @@ sha = git("rev-parse", f"{args.ref}^{{commit}}").strip()
 show = lambda path: git("show", f"{sha}:claude/{path}").strip()
 ref = lambda path, **extra: {"kind": "github", "repository": REPOSITORY, "path": f"claude/{path}", "ref": sha, **extra}
 
-# CLAUDE.md pulls AGENTS.md and RTK.md in with @-lines; Claude Code expands them, a profile cannot. An @~/ line is the host's private overlay.
+# CLAUDE.md pulls AGENTS.md in with an @-line; Claude Code expands them, a profile cannot. An @~/ line is the host's private overlay.
 claude = show("CLAUDE.md").splitlines()
 included = [show(line[1:].strip()) for line in claude if line.startswith("@") and not line.startswith("@~/")]
 instructions = [*included, "\n".join(line for line in claude if not line.startswith("@")).strip()]
@@ -62,7 +62,7 @@ files += [{"path": f".claude/{rel}", "resource": ref(rel), "executable": True} f
 settings = json.loads(show("settings.json"))
 hooks = {}
 for event, group, hook in ((e, g, h) for e, gs in settings["hooks"].items() for g in gs for h in g["hooks"]):
-    if (name := hook["command"].removeprefix("$HOME/.claude/hooks/")) in HOOKS:
+    if (name := next((h for h in HOOKS if f"/.claude/hooks/{h}" in hook["command"]), None)) and "--read" not in hook["command"]:
         hooks.setdefault(event, []).append({"command": f"$CLAUDE_PROJECT_DIR/.claude/hooks/{name}", "matcher": group.get("matcher", "*"),
                                             **({"timeoutMs": hook["timeout"] * 1000} if "timeout" in hook else {})})
 
