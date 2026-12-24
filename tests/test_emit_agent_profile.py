@@ -138,6 +138,29 @@ class LearnedVersion(unittest.TestCase):
         self.assertEqual(self.emit(), self.base)
         self.assertIn('beside skill operate does not hash to its provenance record', self.stderr)
 
+    def test_into_a_play_root_puts_the_setup_inline_and_keeps_the_roots_own_fields(self):
+        path = self.tmp / 'root.json'
+        root = {'harness': 'claude-code', 'model': {'default': 'claude-opus-5-6'}, 'tools': {'spawn_worker': True},
+                'metadata': {'playRoot': {'extends': 'profiles/play-root-tree.json'}}}
+        path.write_text(json.dumps(root))
+        command = ['python3', '-S', str(EMITTER), '--into', str(path), '--ref', 'HEAD', '--learned', str(self.store), '--skip', 'converge']
+        run = lambda: subprocess.run(command, env={**os.environ, 'DOTFILES_PRIVATE': str(self.tmp / 'private')}, check=True)
+        run()
+        first = path.read_text()
+        profile = json.loads(first)
+        self.assertEqual({key: profile[key] for key in root}, root)
+        resources = profile['resources']
+        self.assertEqual({entry['kind'] for entry in [*resources['skills'], *(f['resource'] for f in resources['files'])]}, {'inline'})
+        self.assertEqual(self.skill_names(profile), [name for name in self.skill_names(self.base) if name != 'converge'])
+        for skill in resources['skills']:
+            self.assertNotIn('skill-run-log', skill['content'])
+        self.assertNotIn('process_guard', first)
+        self.assertNotIn('](', resources['instructions'])
+        settings = json.loads(next(f for f in resources['files'] if f['path'] == '.claude/settings.local.json')['resource']['content'])
+        self.assertEqual(settings['env'], {'CLAUDE_CODE_SUBAGENT_MODEL': 'claude-opus-5-6', 'CLAUDE_CODE_SUBAGENT_MODEL_FORCE': '1'})
+        run()
+        self.assertEqual(path.read_text(), first)
+
 
 if __name__ == '__main__':
     unittest.main()
