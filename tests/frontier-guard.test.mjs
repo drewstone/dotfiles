@@ -40,5 +40,6 @@ test("a session moved below the frontier is stopped, and one that was not is lef
     assert.equal(Boolean(out), stops, name);
     assert.equal(log.split("\n").length - 1, stops ? 1 : 0, name);
     if (stops) { assert.equal(out.continue, false, name); assert.equal(out.hookSpecificOutput.permissionDecision, "deny", name); }
+    if (!event.agent_id) assert.equal(run(rows, { ...event, hook_event_name: "Stop" }).out?.continue, stops ? false : undefined, `${name}, answering without a tool`);
   }
 });
