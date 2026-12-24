@@ -23,7 +23,7 @@ Take the words in test names from `CONTEXT.md`.
 ## Run the loop
 
 1. Write one test of a behavior a caller cares about, through the public interface.
-2. Run it and watch it fail for the expected reason.
+2. Run it locally where that takes seconds and see it fail for the expected reason. Never queue a gate for the failing half.
 3. Write the code that passes it, with no speculative features beyond the slice.
 4. Run it and the affected suite green, then take the next slice; refactor once the behavior is complete, with the suite green.
 
