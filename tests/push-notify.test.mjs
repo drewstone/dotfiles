@@ -13,7 +13,7 @@ const noHooks = mkdtempSync(join(tmpdir(), "push-notify-nohooks-"));
 const SYSTEM = [dirname(process.execPath), "/usr/local/bin", "/usr/bin", "/bin"].join(":");
 
 function git(cwd, args, env = {}) {
-  return spawnSync("git", args, { cwd, encoding: "utf8", env: { HOME: process.env.HOME, PATH: SYSTEM, AI_AGENT_HOOKS_GLOBAL_BASELINE: "1", ...env } });
+  return spawnSync("git", args, { cwd, encoding: "utf8", env: { HOME: process.env.HOME, PATH: SYSTEM, ...env } });
 }
 const ok = (r) => { assert.equal(r.status, 0, r.stderr || r.stdout); return r; };
 

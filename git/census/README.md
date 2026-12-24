@@ -1,6 +1,6 @@
 # census
 
-The shared instruments for the [commit ratchets](../hooks) and factory checks.
+The shared instruments for factory checks and code-size reports. They measure; no commit and no merge is refused by them.
 [patterns.json](patterns.json) owns classification, limits, duplicate window size and hugging bands;
 `classify.py` reads it for Python. `functions.cjs` and `python_functions.py` own AST function/class counts.
 `census.sh` writes host-wide `files.tsv`.
@@ -36,14 +36,10 @@ Repo-pair counts sum file-pair/window combinations. Preview scores add window si
 Every metric is better smaller. Floor groups are declared in `GROUPS` in [census](census); individual metric names also work.
 `copies` needs peers for cross-repository windows; without peers, that part is explicitly unmeasured unless requested individually, which refuses.
 
-## Growth
+## Size
 
-No commit and no merge is refused for the amount of production code a change adds; a merge waits on its tests, not on a line count.
-At a commit `loc-ratchet` prints the production lines the change adds, as a report.
+[`loc-ratchet`](../hooks/loc-ratchet) prints a change's growth and never refuses it. No hook runs it; a merge tool that still calls it at each merge is why it is here.
 `prod_lines` counts code in lines of `tokensPerLine` tokens; a token is a word or one punctuation character, and comments, Python docstrings and blank lines are not code. File and function limits count physical lines.
-`loc-ratchet <merge-base>..<head>`, run by whatever merges a pull request, reports a new or growing logic file above the configured file size. Both commit and merge checks accept that change.
-A commit and the merge print a warning with the count and each file:line of added production lines over `lineLimit` characters, unless one URL or hash is the excess; it never refuses.
-[The qualification](../../tests/census-merge.integration.py) runs the commit hook and the merge check against a temporary repository.
 
 ## Integrity
 

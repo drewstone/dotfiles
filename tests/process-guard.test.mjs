@@ -28,11 +28,10 @@ writeFileSync(join(HOME, ".claude/guard-config.json"), JSON.stringify({ process_
   raw_gh_instead: ["API calls: `gh-acme api <path>`.", "Package files: `gh-acme fetch <url>`."],
   refused_call_texts: { write: "(?:^|\\s)-X\\s*POST\\b|Request\\([^)]*\\bdata\\s*=" },
   refused_calls: [{ rule: "box-order", match: ["api\\.boxes\\.example/v1/orders\\b"], write: "write", reason: "Order through acme-order." }],
-  message_commands: ["acme-msg send\\b"], agent_launchers: ["acme-lane"], memory_budget_tokens: 40,
+  message_commands: ["acme-msg send\\b"], agent_launchers: ["acme-lane"], gh: "gh-acme",
   rule_modules: ["~/rules/drill.py", "~/rules/broken.py"] },
   "scan-guard": { archive_roots: ["/mnt/traces"], archive_hint: "Use `acme-traces facts <ref>` or `acme-store run`, which read under their own IO budget." },
-  "host-blast-guard": { vm_command: "vm\\s+(run|shell|ssh)", vm_hint: "Use `vm run -- '<command>'`.", eraser_hint: "Test it in `vm run`." },
-  merge_check: { gh: "gh-acme" } }));
+  "host-blast-guard": { vm_command: "vm\\s+(run|shell|ssh)", vm_hint: "Use `vm run -- '<command>'`.", eraser_hint: "Test it in `vm run`." } }));
 mkdirSync(join(HOME, "rules"));
 writeFileSync(join(HOME, "rules/drill.py"), "def process_guard_rule(command, payload):\n"
   + "    return ('drill-stop', 'a drill stop', 'Drain first: `drain-host`.') if 'drill-stop' in command else None\n");
@@ -640,27 +639,6 @@ test("ledger-write: reads, the checked append and an approved repair pass", () =
   assert.equal(decide("CC_ALLOW_LEDGER_WRITE=1 sed -n 1,10p .agent/climb.jsonl > .agent/climb.jsonl"), "allow");
 });
 
-// ----------------------------------------------------------------------------- tail-sleep
-
-test("tail-sleep: refuses tail -f /dev/null used as a sleep, locally, nested and over ssh", () => {
-  check([
-    "read -t 30 < <(tail -f /dev/null) || true",
-    "for i in $(seq 1 12); do gh pr view 1; read -t 30 < <(tail -f /dev/null) || true; done",
-    "bash -c 'read -t 2 < <(tail -f /dev/null); echo done'",
-    "ssh -n host-a 'read -t 25 < <(tail -f /dev/null); uptime'",
-  ], "deny");
-  assert.match(reason("read -t 30 < <(tail -f /dev/null)"), /date \+%s/);
-});
-
-test("tail-sleep: following real logs, container keepalives and the override pass", () => {
-  check([
-    "tail -f /var/log/system.log",
-    "tail -n 20 /dev/null",
-    "docker run -d img tail -f /dev/null",
-    "sleep 30",
-  ], "allow");
-  assert.equal(decide("read -t 5 < <(CC_ALLOW_TAIL_SLEEP=1 tail -f /dev/null)"), "allow");
-});
 
 // -------------------------------------------------------------------------------- general
 
@@ -1071,35 +1049,14 @@ test("empty-var-rm: an rm whose target an empty variable turns into /, a top-lev
 
 const SUB = "/Users/x/.claude/projects/p/s1/subagents/agent-a1.jsonl";
 
-test("subagent waits: a background call runs in the foreground at the 10-minute cap, Monitor is refused (346 refusals 10-19..26)", () => {
-  const command = "./gate.sh --retry 20 https://github.com/example/app 7cdfef -- pnpm vitest run x.test.ts";
-  const out = hook({ agent_id: "a1", tool_name: "Bash", tool_input: { command, description: "gate", run_in_background: true, timeout: 2400000 } });
-  assert.equal(out.hookSpecificOutput.permissionDecision, "allow");
-  assert.deepEqual(out.hookSpecificOutput.updatedInput, { command, description: "gate", timeout: 600000 });
-  assert.match(out.hookSpecificOutput.additionalContext, /foreground/);
+test("a subagent's Monitor is refused, naming the wait to run instead; its background call and the lead's Monitor pass untouched", () => {
   const monitor = hook({ transcript_path: SUB, tool_name: "Monitor", tool_input: { command: "tail -f x" } }).hookSpecificOutput;
   assert.equal(monitor.permissionDecision, "deny");
-  assert.match(monitor.permissionDecisionReason, /one foreground Bash call.*`until grep -q '\^exit=' <log>; do sleep 15; done; tail -40 <log>`\.$/s);
-  // The lead is never rewritten or refused; a subagent's foreground call is untouched.
+  assert.match(monitor.permissionDecisionReason, /run_in_background/);
+  assert.deepEqual(hook({ agent_id: "a1", tool_name: "Bash", tool_input: { command: "sleep 60", run_in_background: true } }), {});
   assert.deepEqual(hook({ transcript_path: "/Users/x/.claude/projects/p/s1.jsonl", tool_name: "Monitor", tool_input: { command: "tail -f x" } }), {});
-  assert.equal(run("sleep 60", { background: true }).hookSpecificOutput, undefined);
-  assert.deepEqual(hook({ agent_id: "a1", tool_name: "Bash", tool_input: { command: "ssh host-a 'nohup ./land.sh &'" } }), {});
 });
 
-test("memory-budget: a write that grows a project MEMORY.md past its budget is refused and names the archive; shrinking passes", () => {
-  const dir = join(HOME, ".claude/projects/p/memory"), file = join(dir, "MEMORY.md");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(file, "- one line per fact, recipe or live rule\n".repeat(5));  // 205 bytes: 52 tokens, over the 40 the test sets
-  const write = (tool_name, tool_input) => hook({ tool_name, tool_input: { file_path: file, ...tool_input } }).hookSpecificOutput;
-  for (const out of [write("Write", { content: "x".repeat(400) }), write("Edit", { old_string: "fact", new_string: "fact and its source" }),
-    write("MultiEdit", { edits: [{ old_string: "rule", new_string: "rule, with its owner", replace_all: true }] })]) {
-    assert.equal(out?.permissionDecision, "deny");
-    assert.ok(out.permissionDecisionReason.endsWith(`\`${join(dir, "MEMORY-archive.md")}\`.`), out.permissionDecisionReason);
-  }
-  assert.equal(write("Edit", { old_string: "fact", new_string: "note" }), undefined);  // not growing
-  assert.equal(write("Write", { content: "- a short index\n" }), undefined);  // under the budget
-  assert.equal(hook({ tool_name: "Write", tool_input: { file_path: join(dir, "notes.md"), content: "x".repeat(400) } }).hookSpecificOutput, undefined);
-});
 
 test("rule modules: an operator's module refuses through the guard and logs one row with the whole command; a raising one is skipped", () => {
   const command = "ssh host-x 'drill-stop now' && echo done";
