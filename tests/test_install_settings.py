@@ -102,16 +102,20 @@ class InstallSettingsTest(unittest.TestCase):
                 self.assertEqual(installed['enabledPlugins'], {'a@public': True, 'b@private': True})
             self.assertFalse((home / 'settings.machine.json').exists())
 
-    def test_a_hook_list_the_machine_saved_never_hides_one_of_ours(self):
+    def test_a_hook_list_the_machine_saved_never_hides_one_of_ours_nor_keeps_one_we_deleted(self):
         with tempfile.TemporaryDirectory() as tmp:
             home, base = Path(tmp) / '.claude', Path(tmp) / 'base.json'
             home.mkdir()
-            old, guard, local = ({'hooks': [{'type': 'command', 'command': c}]} for c in ('old', 'guard', 'local'))
-            (home / 'settings.machine.json').write_text(json.dumps({'hooks': {'Stop': [old, local]}}))
+            old, guard, local, kept, deleted = ({'hooks': [{'type': 'command', 'command': c}]} for c in (
+                'old', 'guard', 'local', '$HOME/.claude/hooks/kept.py --stop', '$HOME/.claude/hooks/deleted.py'))
+            (home / 'hooks').mkdir()
+            (home / 'hooks' / 'kept.py').touch()
+            (home / 'hooks' / 'deleted.py').symlink_to(home / 'gone.py')  # the installer prunes dead links after the settings
+            (home / 'settings.machine.json').write_text(json.dumps({'hooks': {'Stop': [old, local, kept, deleted]}}))
             base.write_text(json.dumps({'hooks': {'Stop': [guard, old]}}))
             for _ in range(2):
                 self.assertEqual(run(base, home).returncode, 0)
-                self.assertEqual(json.loads((home / 'settings.json').read_text())['hooks'], {'Stop': [guard, old, local]})
+                self.assertEqual(json.loads((home / 'settings.json').read_text())['hooks'], {'Stop': [guard, old, local, kept]})
 
 if __name__ == '__main__':
     unittest.main()

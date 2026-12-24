@@ -65,6 +65,16 @@ def accumulate(overlay, patch):
     return out
 
 
+def without_deleted(hooks, claude_dir):
+    """The machine's hooks less those whose script in ~/.claude/hooks is gone: a saved list kept calling a hook we deleted."""
+    def present(hook):
+        named = hook.get('command', '').partition('$HOME/.claude/hooks/')[2].split()
+        return not named or os.path.exists(os.path.join(claude_dir, 'hooks', named[0].strip('"')))
+    groups = {event: [{**group, 'hooks': [h for h in group.get('hooks', []) if present(h)]} for group in saved or []]
+              for event, saved in hooks.items()}
+    return {event: [group for group in saved if group['hooks']] for event, saved in groups.items()}
+
+
 def committed(path):
     """The committed content of a tracked file, or None outside a repository."""
     directory, name = os.path.split(os.path.realpath(path))
@@ -125,7 +135,7 @@ def main():
     installed = merge(base, overlay)
     # A hook list the machine saved adds to ours: one saved on 16 November hid each Stop hook added since, a guard among them.
     if base.get('hooks') and overlay.get('hooks'):
-        installed['hooks'] = merge(base['hooks'], overlay['hooks'], append=True)
+        installed['hooks'] = merge(base['hooks'], without_deleted(overlay['hooks'], args.claude_dir), append=True)
     # Plugins inherit Claude's environment. Put the managed Codex wrapper before
     # Homebrew even when Claude starts outside the user's interactive shell.
     env = installed.setdefault('env', {})
