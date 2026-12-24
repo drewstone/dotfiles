@@ -154,7 +154,8 @@ class LearnedVersion(unittest.TestCase):
         self.assertEqual(self.skill_names(profile), [name for name in self.skill_names(self.base) if name != 'converge'])
         for skill in resources['skills']:
             self.assertNotIn('skill-run-log', skill['content'])
-        self.assertNotIn('process_guard', first)
+        self.assertEqual([hook['command'].rsplit('/', 1)[1] for hooks in profile['hooks'].values() for hook in hooks], ['secret_scan.py'])
+        self.assertEqual([f['path'] for f in resources['files'] if 'process_guard' in f['path']], [])
         self.assertNotIn('](', resources['instructions'])
         settings = json.loads(next(f for f in resources['files'] if f['path'] == '.claude/settings.local.json')['resource']['content'])
         self.assertEqual(settings['availableModels'], ['claude-opus-5-6'])
