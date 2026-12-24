@@ -33,23 +33,39 @@ def frontier(model):
     return floor is not None and (int(m[2]), int(m[3] or 0)) >= floor if m[1] in (*FLOOR, "sonnet", "haiku") else None
 
 
+def from_the_end(path, block=1 << 22):
+    """A file's lines, last first, read block by block."""
+    with open(path, "rb") as f:
+        at, rest = f.seek(0, 2), b""
+        while at:
+            step = min(block, at)
+            at -= step
+            f.seek(at)
+            rest, *lines = (f.read(step) + rest).split(b"\n")
+            yield from reversed(lines)
+        yield rest
+
+
 def history(path):
-    """(had a frontier reply, last model that replied, last switch notice) from a transcript."""
+    """(had a frontier reply, last model that replied, last switch notice) from a transcript. It reads back only until one
+    shows the session was moved: a whole 300 MB transcript took up to 14.6 s on a loaded host, past this hook's 10 s limit,
+    and a hook that runs out of time lets the call through."""
     had, last, notice = False, "", None
     try:
-        with open(path, errors="replace") as lines:
-            for line in lines:
-                if '"model"' not in line and "model_refusal_fallback" not in line:
-                    continue
-                try:
-                    row = json.loads(line)
-                except ValueError:
-                    continue
-                if row.get("subtype") == "model_refusal_fallback":
-                    notice = {k: row.get(k) for k in ("timestamp", "originalModel", "fallbackModel", "apiRefusalCategory", "requestId")}
-                model = (row.get("message") or {}).get("model") if row.get("type") == "assistant" else None
-                if model and not model.startswith("<"):
-                    had, last = had or bool(frontier(model)), model
+        for line in from_the_end(path):
+            if b'"model"' not in line and b"model_refusal_fallback" not in line:
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get("subtype") == "model_refusal_fallback" and not notice:
+                notice = {k: row.get(k) for k in ("timestamp", "originalModel", "fallbackModel", "apiRefusalCategory", "requestId")}
+            model = (row.get("message") or {}).get("model") if row.get("type") == "assistant" else None
+            if model and not model.startswith("<"):
+                had, last = had or bool(frontier(model)), last or model
+            if last and (had or notice):
+                break
     except OSError:
         pass
     return had, last, notice
@@ -59,7 +75,7 @@ def main():
     event = json.load(sys.stdin)
     kind, model, helper = event.get("hook_event_name"), event.get("model") or "", event.get("agent_id")
     if frontier(model) or helper and frontier(model) is False and NAME.search(model)[1] not in FLOOR:
-        return  # before the transcript is read: one passes 300 MB, and a small helper calls tools all day
+        return  # before the transcript is read: a small helper calls tools all day
     had, last, notice = history(event.get("transcript_path") or "")
     model = model or last
     if frontier(model) is not False or not (had or notice):
