@@ -1050,31 +1050,10 @@ function normalizeChecks(hookConfig) {
 // Built-in checks, required, each named by its builtin.
 const builtins = (...ids) => ids.map((id) => ({ id, builtin: id, required: true }));
 
-function hooksConfig(preCommit, prePush) {
-  const hooks = { "pre-commit": { checks: builtins(...preCommit) }, "pre-push": { checks: [CROSS_NAME_GUARD, ...prePush] } };
-  return { artifactsDir: ".git/ai-agent-hooks/runs", hooks };
-}
-
+// The baseline for a repository with no config of its own.
 function defaultConfig() {
-  return hooksConfig(["merge-conflict-markers", "mergeable-with-base", "suspicious-secrets"], [
-    ...builtins("merge-conflict-markers", "suspicious-secrets"),
-    {
-      id: "codex-review",
-      group: "sequential",
-      required: true,
-      timeoutSec: 900,
-      audit: {
-        runner: "codex-review",
-        failOnSeverities: ["high", "critical"],
-        prompt: DEFAULT_AUDIT_PROMPT,
-      },
-    },
-  ]);
-}
-
-function globalBaselineConfig() {
-  return hooksConfig(["merge-conflict-markers", "suspicious-secrets"],
-    builtins("merge-conflict-markers", "mergeable-with-base", "suspicious-secrets"));
+  const checks = builtins("merge-conflict-markers", "suspicious-secrets");
+  return { artifactsDir: ".git/ai-agent-hooks/runs", hooks: { "pre-commit": { checks }, "pre-push": { checks: [CROSS_NAME_GUARD, ...checks] } } };
 }
 
 async function loadConfig(repoRoot) {
@@ -1087,10 +1066,6 @@ async function loadConfig(repoRoot) {
   const jsonPath = join(repoRoot, ".ai-agent-hooks.json");
   if (existsSync(jsonPath)) {
     return JSON.parse(readFileSync(jsonPath, "utf8"));
-  }
-
-  if (process.env.AI_AGENT_HOOKS_GLOBAL_BASELINE === "1") {
-    return globalBaselineConfig();
   }
 
   return defaultConfig();

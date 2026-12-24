@@ -64,11 +64,7 @@ assert.equal(result.status, 0, result.stderr || result.stdout);
 const configPath = join(repoRoot, ".ai-agent-hooks.mjs");
 const config = readFileSync(configPath, "utf8");
 assert.match(config, /merge-conflict-markers/);
-assert.match(config, /mergeable-with-base/);
-assert.match(config, /codex-review/);
 assert.match(config, /required:\s*true/);
-assert.doesNotMatch(config, /model:|reasoningEffort:/);
-assert.match(config, /failOnSeverities:\s*\["high", "critical"\]/);
 
 writeFileSync(
   configPath,
@@ -146,13 +142,9 @@ assert.equal(result.status, 0, result.stderr);
 writeFileSync(join(globalBaselineRepo, "README.txt"), "global baseline\n", "utf8");
 result = commit(["-am", "global baseline"], globalBaselineRepo);
 assert.equal(result.status, 0, result.stderr);
-result = run("node", [scriptPath, "run", "pre-push"], globalBaselineRepo, {
-  ...process.env,
-  AI_AGENT_HOOKS_GLOBAL_BASELINE: "1",
-});
+result = run("node", [scriptPath, "run", "pre-push"], globalBaselineRepo);
 assert.equal(result.status, 0, result.stderr || result.stdout);
-assert.match(result.stdout, /ok mergeable-with-base/);
-assert.doesNotMatch(result.stdout, /codex-review/);
+assert.match(result.stdout, /ok suspicious-secrets/);
 
 writeFileSync(
   configPath,

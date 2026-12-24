@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export AI_AGENT_HOOKS_GLOBAL_BASELINE="${AI_AGENT_HOOKS_GLOBAL_BASELINE:-1}"
-
 # The refs this push updates, read once. An optional `git-push-notify` on PATH (a private layer's) gets git's arguments
 # and these lines, detached and silenced, so it never delays or blocks the push; the checks below read the same lines.
 refs="$(cat)"

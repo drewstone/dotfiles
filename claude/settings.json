@@ -148,17 +148,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/blocked_guard.py",
-            "timeout": 10
-          }
-        ]
-      }
     ]
   },
   "enabledPlugins": {

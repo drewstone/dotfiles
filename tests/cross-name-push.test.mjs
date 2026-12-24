@@ -8,7 +8,7 @@ import test from "node:test";
 // Real pushes through the global pre-push hook, so the refspec, push.default and the
 // stdin git hands the hook are all git's own.
 const hooksPath = resolve("git/hooks");
-const env = { ...process.env, AI_AGENT_HOOKS_GLOBAL_BASELINE: "1", GIT_ALLOW_CROSS_NAME_DEFAULT_PUSH: "" };
+const env = { ...process.env, GIT_ALLOW_CROSS_NAME_DEFAULT_PUSH: "" };
 delete env.GITHUB_ACTIONS;
 
 // Fixture setup and commits run with no hooks, so the host's own hooks (identity, this guard)

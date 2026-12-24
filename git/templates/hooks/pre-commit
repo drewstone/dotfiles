@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export AI_AGENT_HOOKS_GLOBAL_BASELINE="${AI_AGENT_HOOKS_GLOBAL_BASELINE:-1}"
-
 # Copied into a repo's .git/hooks, so this cannot resolve relative to the
 # dotfiles checkout the way git/hooks/* does. The checkout lives at ~/dotfiles
 # on some machines and ~/code/dotfiles on others; try both, then PATH.

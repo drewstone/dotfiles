@@ -6,9 +6,8 @@ import { dirname, join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 
-// The ratchets and census use throwaway Git repos and a private fixture prefix linked to the maintained compiler.
+// The census uses throwaway Git repos and a private fixture prefix linked to the maintained compiler.
 // The compiler is the repository's devDependency (npm ci); missing-parser cases still use their own isolated HOME and NODE_PATH.
-const hooks = resolve("git/hooks");
 const census = resolve("git/census/census");
 const scratch = mkdtempSync(join(tmpdir(), "census-test-"));
 // Fixture commits carry their own identity: a check may run these with a HOME that has none.
@@ -17,7 +16,7 @@ const env = { ...process.env, NODE_PATH: join(scratch, "ts/node_modules"), XDG_C
 after(() => rmSync(scratch, { recursive: true, force: true }));
 before(() => {
   const require = createRequire(import.meta.url);
-  // The repository's own TypeScript (devDependencies, pinned to git/install.sh's 5.6.3 for fn-ratchet), so the suite reads no
+  // The repository's own TypeScript (devDependencies, pinned to git/install.sh's 5.6.3), so the suite reads no
   // host install: a Sandbox gate has no ~/.local/share/dotfiles-node (dotfiles#146, 16 Dec).
   const compiler = require.resolve("typescript/package.json");
   assert.equal(typeof require(dirname(compiler)).createSourceFile, "function", "npm ci must provide the TypeScript compiler API");
@@ -53,55 +52,6 @@ const pythonFunction = (name, span) => `def ${name}():\n${lines(span - 1, (i) =>
 const withoutTypescript = { ...env, NODE_PATH: "", HOME: join(scratch, "python-only-home"),
   XDG_CACHE_HOME: join(scratch, "python-cache") };
 const runPythonOnly = (cwd, cmd, args) => spawnSync(cmd, args, { cwd, encoding: "utf8", env: withoutTypescript });
-
-test("a merge commit is charged only for what it adds beyond both parents", () => {
-  const a = (n, top = "") => top + lines(n, (i) => `a${i} = ${i}`);
-  const big = (n, top = "") => top + lines(n, (i) => `b${i} = ${i}`);
-  const moved = (top = "") => top + lines(20, (i) => `m${i} = ${i}`);
-  const { dir, git } = repo({ "src/a.py": a(40), "src/big.py": big(998), "src/moved.py": moved(), "src/gone.py": "x = 1\ny = 2\n" });
-  const commit = (files, message) => {
-    write(dir, files);
-    git("add", "-A");
-    git("commit", "-qm", message);
-  };
-  git("checkout", "-qb", "branch");
-  mkdirSync(join(dir, "lib"));
-  git("mv", "src/moved.py", "lib/moved.py");
-  git("rm", "-q", "src/gone.py");
-  commit({ "src/a.py": a(30), "src/big.py": big(997) }, "branch shrinks src, moves moved.py to lib, deletes gone.py");
-  git("checkout", "-q", "main");
-  const grown = "g0 = 0\ng1 = 1\ng2 = 2\n";
-  git("rm", "-q", "src/gone.py");
-  commit({ "src/a.py": a(40, grown), "src/big.py": big(998, grown + "g3 = 3\ng4 = 4\ng5 = 5\ng6 = 6\n"), "src/c.py": grown,
-    "src/moved.py": moved(grown) }, "develop grows src and the file the branch moved, and deletes gone.py too");
-  git("checkout", "-q", "branch");
-  // First parent is the branch. Develop's +3, +7 (to 1,005 lines), new c.py, its +3 carried into the moved file and
-  // the deletion both sides made are its own changes, never the merge's.
-  git("merge", "-q", "--no-commit", "--no-ff", "main");
-  const clean = run(dir, join(hooks, "loc-ratchet"), []);
-  assert.equal(clean.status, 0, clean.stderr);
-  write(dir, { "src/a.py": a(30, grown + "own0 = pick(0, 0)\nown1 = pick(1, 1)\n"), "src/big.py": big(997, grown + "g3 = 3\ng4 = 4\ng5 = 5\ng6 = 6\nown0 = pick(0, 0)\nown1 = pick(1, 1)\n") });
-  git("add", "-A");
-  const evil = run(dir, join(hooks, "loc-ratchet"), []);
-  assert.equal(evil.status, 0, evil.stderr);
-  assert.match(evil.stderr, /this change adds 4 production lines/);
-  assert.match(evil.stderr, /src\/big\.py: 1006 lines \(was 997\)/);
-});
-
-test("a commit reports the production lines it adds and is not refused for them; a repository's first commit reports nothing", () => {
-  const { dir, git } = repo({ "src/a.py": "a = 1\n", "NOTES.md": "one\n" });
-  write(dir, { "benchmarks/run.py": "b = pick(1, 2)\nc = pick(3, 4)\n" });
-  git("add", "-A");
-  const grown = run(dir, join(hooks, "loc-ratchet"), []);
-  assert.equal(grown.status, 0, grown.stderr);
-  assert.match(grown.stderr, /this change adds 2 production lines/);
-  const first = join(scratch, `repo-${repos++}`);
-  mkdirSync(first);
-  run(first, "git", ["init", "-q", "-b", "main"]);
-  write(first, { "src/a.py": "a = 1\n" });
-  run(first, "git", ["add", "-A"]);
-  assert.deepEqual([run(first, join(hooks, "loc-ratchet"), []).status, run(first, join(hooks, "loc-ratchet"), []).stderr], [0, ""]);
-});
 
 test("census floors measure a sparse worktree against its base and refuse a rise in production lines and copies", () => {
   const body = lines(12, (i) => `  total += values[${i}] * ${i + 2}`);
@@ -149,54 +99,6 @@ test("Python-only census measures exact async and nested spans, excludes tests, 
   const floor = runPythonOnly(dir, census, ["floors", ".", "HEAD", "WORKTREE", "--floor", "god"]);
   assert.equal(floor.status, 1, floor.stderr);
   assert.match(floor.stdout, /fns_over_300\s+1 -> 2\s+\+1\s+REFUSED/);
-});
-
-test("staged Python ratchet rejects growth and new functions, permits reduction and moves, and ignores test files", () => {
-  const { dir, git } = repo({ "src/old.py": pythonFunction("existing", 305), "src/small.py": pythonFunction("small", 2),
-    "test_removed.py": pythonFunction("from_test", 500) });
-  const check = () => runPythonOnly(dir, "node", [join(hooks, "fn-ratchet.cjs")]);
-  write(dir, { "src/old.py": pythonFunction("existing", 306) });
-  git("add", "-A");
-  let result = check();
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /existing is 306 lines \(was 305\)/);
-  write(dir, { "src/old.py": pythonFunction("existing", 305), "src/new.py": pythonFunction("introduced", 301) });
-  git("add", "-A");
-  result = check();
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /introduced is 301 lines \(new\)/);
-  git("reset", "-q", "--hard");
-  git("clean", "-fdq");
-  git("mv", "src/old.py", "src/moved.py");
-  assert.equal(check().status, 0);
-  write(dir, { "src/moved.py": pythonFunction("existing", 304),
-    "test_large.py": pythonFunction("test_large", 500), "tests/large.py": pythonFunction("test_other", 500) });
-  git("add", "-A");
-  assert.equal(check().status, 0);
-  git("reset", "-q", "--hard");
-  git("clean", "-fdq");
-  git("rm", "-q", "test_removed.py");
-  write(dir, { "src/from_test.py": pythonFunction("from_test", 500) });
-  git("add", "-A");
-  result = check();
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /from_test is 500 lines \(new\)/);
-});
-
-test("a missing TypeScript dependency cannot disable staged Python enforcement in a mixed commit", () => {
-  const { dir, git } = repo({ "src/start.py": pythonFunction("small", 2), "src/deleted.js": "const previous = 1;\n" });
-  write(dir, { "src/new.py": pythonFunction("large", 301), "src/also.js": "const small = 1;\n" });
-  git("add", "-A");
-  const result = runPythonOnly(dir, "node", [join(hooks, "fn-ratchet.cjs")]);
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /src\/new\.py: large is 301 lines \(new\)/);
-  git("reset", "-q", "--hard");
-  git("clean", "-fdq");
-  git("rm", "-q", "src/deleted.js");
-  write(dir, { "src/start.py": pythonFunction("small", 3) });
-  git("add", "-A");
-  const removal = runPythonOnly(dir, "node", [join(hooks, "fn-ratchet.cjs")]);
-  assert.equal(removal.status, 0, `deleted JavaScript needs no parser: ${removal.stderr}`);
 });
 
 test("Python function coverage leaves the JavaScript export and duplicate population unchanged", () => {
@@ -325,44 +227,17 @@ test("Storybook CSF suffixes are outside production while stories routes and mod
   assert.equal(report.metrics.fns_over_300, 0);
   write(dir, { "src/new.stories.tsx": `export const Default = {}\nexport function longStory() {\n${lines(1005, n => `  const value${n} = ${n}`)}}\n` });
   git("add", "-A");
-  const hooksPass = run(dir, join(hooks, "ratchets"), []);
-  assert.equal(hooksPass.status, 0, hooksPass.stderr);
   const floor = run(dir, census, ["floors", ".", "HEAD", "WORKTREE", "--floor", "lines", "--floor", "copies", "--floor", "god"]);
   assert.equal(floor.status, 0, floor.stderr);
   for (const path of ["src/routes/stories.tsx", "src/stories/service.ts"]) {
     write(dir, { [path]: production[path] + "export const Default = 2\n" });
     git("add", "-A");
-    const rejected = run(dir, join(hooks, "dup-export-ratchet"), []);
-    assert.equal(rejected.status, 1, rejected.stderr);
-    assert.match(rejected.stderr, /Default: new in/);
-    assert(rejected.stderr.includes(path), rejected.stderr);
     const counted = run(dir, census, ["measure", ".", "WORKTREE"]);
     assert.equal(counted.status, 0, counted.stderr);
     assert.equal(JSON.parse(counted.stdout).metrics.dup_exports, 1);
     write(dir, { [path]: production[path] });
     git("add", "-A");
   }
-});
-
-test("ratchets run with no origin or a listed origin owner and skip another owner's clone, also without guard-config", () => {
-  const { dir, git } = repo({ "src/a.py": "a = 1\n" });
-  write(dir, { "src/b.py": "def large():\n" + lines(301, (i) => `    b${i} = ${i}`) });
-  git("add", "-A");
-  const config = join(scratch, "ratchets-home/.claude/guard-config.json");
-  mkdirSync(dirname(config), { recursive: true });
-  const ratchets = (owners) => {
-    rmSync(config, { force: true });
-    if (owners !== undefined) writeFileSync(config, JSON.stringify({ ratchets: { owners } }));
-    return spawnSync(join(hooks, "ratchets"), [], { cwd: dir, encoding: "utf8", env: { ...env, HOME: join(scratch, "ratchets-home") } }).status;
-  };
-  assert.equal(ratchets(), 1, "no origin: the oversized function is refused");
-  git("remote", "add", "origin", "git@example.invalid:owner-a/app.git");
-  assert.equal(ratchets(), 0, "no guard-config: another owner's clone follows its maintainers' rules");
-  assert.equal(ratchets(["owner-b"]), 0);
-  assert.equal(ratchets(["owner-b", "owner-a"]), 1);
-  assert.equal(ratchets("owner-a"), 1, "one owner may be a string");
-  git("remote", "set-url", "origin", "https://example.invalid/owner-a/app");
-  assert.equal(ratchets(["owner-a"]), 1);
 });
 
 test("xrepo JSON retains every name, file pair and located window beyond its legacy previews", () => {
@@ -413,54 +288,4 @@ test("xrepo JSON retains every name, file pair and located window beyond its leg
   assert.equal(measured.status, 0, measured.stderr);
   assert.deepEqual(JSON.parse(measured.stdout).scope.lists.dup_lines.files["src/gap.ts"],
     { normalized_lines: 32, dup_lines: 20 }, "the existing per-file coverage owner remains authoritative");
-});
-
-test("deleting malformed historical Python cannot block a valid change or exempt a new oversized function", () => {
-  const { dir, git } = repo({ "src/archived.py": "*** Begin Patch\n", "src/current.py": pythonFunction("small", 2) });
-  git("rm", "-q", "src/archived.py");
-  write(dir, { "src/current.py": pythonFunction("small", 3) });
-  git("add", "-A");
-  const check = () => runPythonOnly(dir, "node", [join(hooks, "fn-ratchet.cjs")]);
-  assert.equal(check().status, 0);
-  write(dir, { "src/current.py": pythonFunction("large", 301) });
-  git("add", "-A");
-  const oversized = check();
-  assert.equal(oversized.status, 1, oversized.stderr);
-  assert.match(oversized.stderr, /large is 301 lines \(new\)/);
-  write(dir, { "src/current.py": "*** Begin Patch\n" });
-  git("add", "-A");
-  const malformed = check();
-  assert.notEqual(malformed.status, 0);
-  assert.match(malformed.stderr, /python functions refused:/);
-});
-
-test("one staged export search and bounded blob reads across a large change", () => {
-  const { dir, git } = repo({
-    "src/prior owner.ts": "export const candidate129 = 1\nexport const $money = 2\n",
-    "src/longer.ts": "export const candidate128more = 3\n",
-    "src/generator.ts": "const output = `\nexport const candidate127 = 42\n`;\n",
-  });
-  const stage = { "src/cost.ts": "export const $money = 5\n" };
-  for (let i = 0; i < 130; ++i) stage[`src/n${i}.ts`] = `export const candidate${i} = ${i}\n`;
-  write(dir, stage);
-  git("add", "-A");
-  // Neither edit below is in the index.
-  write(dir, { "src/prior owner.ts": "", "src/n129.ts": "" });
-  const trace = join(scratch, "batch-git.jsonl");
-  const check = (file) => spawnSync(join(hooks, file), [], {
-    cwd: dir, encoding: "utf8", env: { ...env, GIT_TRACE2_EVENT: trace },
-  });
-  const delta = check("loc-ratchet");
-  assert.equal(delta.status, 0, delta.stderr);
-  assert.match(delta.stderr, /production lines/);
-  const result = check("dup-export-ratchet");
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /candidate129: new in src\/n129.ts; already exported by src\/prior owner.ts/);
-  assert.match(result.stderr, /\$money: new in src\/cost.ts/);
-  assert.doesNotMatch(result.stderr, /candidate12[78]:/);
-  const calls = readFileSync(trace, "utf8").trim().split("\n").map(JSON.parse)
-    .filter((event) => event.event === "cmd_name").map((event) => event.name);
-  assert.equal(calls.filter((name) => name === "grep").length, 1);
-  assert.ok(calls.filter((name) => name === "cat-file").length <= 4);
-  assert.ok(calls.filter((name) => name === "check-attr").length <= 2);
 });

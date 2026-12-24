@@ -9,7 +9,7 @@ import test from "node:test";
 // guards network remotes only, so remotes here are ext:: locations (network-shaped, served offline
 // by a bare repository on this disk); `local` recovers that repository's path.
 const hooksPath = resolve("git/hooks");
-const env = { ...process.env, AI_AGENT_HOOKS_GLOBAL_BASELINE: "1", GIT_ALLOW_CROSS_NAME_DEFAULT_PUSH: "" };
+const env = { ...process.env, GIT_ALLOW_CROSS_NAME_DEFAULT_PUSH: "" };
 delete env.GITHUB_ACTIONS;
 const noHooks = mkdtempSync(join(tmpdir(), "push-files-nohooks-"));
 const KEY = ["-----BEGIN", "RSA", "PRIVATE", "KEY-----"].join(" ");

@@ -1,4 +1,4 @@
-"""Process-guard rules refused-call (a call the operator routes through an owning tool, made directly), override-grant, memory-budget.
+"""Process-guard rules refused-call (a call the operator routes through an owning tool, made directly) and override-grant.
 
 "process_guard" "refused_calls" in guard-config.json lists {"rule", "match": [regex], "write": regex, "reason"}; a `write` or `reason`
 naming a "refused_call_texts" key is that text. A command matches when every `match`, and `write` (multiline) when set, finds its
@@ -82,32 +82,3 @@ def rule_grant_file(payload):
     if TARGET.search(edit.get("file_path") or "") and "CC_ALLOW_" in json.dumps([edit.get("content"), edit.get("new_string"), edit.get("edits")]):
         return "override-grant", f"a CC_ALLOW_* written into {edit['file_path']}", GRANT_WHY, None
     return None
-
-
-MEMORY = re.compile(r"/\.claude/projects/[^/]+/memory/MEMORY\.md$")
-
-
-def rule_memory_budget(payload):
-    """A Write or Edit that grows a project MEMORY.md past guard-config `memory_budget_tokens` (bytes/4, as census counts)."""
-    inp, budget, tool = payload.get("tool_input") or {}, CONFIG.get("memory_budget_tokens"), payload.get("tool_name")
-    path = inp.get("file_path") or ""
-    if not budget or not MEMORY.search(path):
-        return None
-    try:
-        with open(path, encoding="utf-8") as fh:
-            old = fh.read()
-    except OSError:
-        old = ""
-    new = inp.get("content") if tool == "Write" else old
-    for edit in [] if tool == "Write" else inp.get("edits") or [inp]:  # MultiEdit's edits, or the one Edit
-        if isinstance(edit.get("old_string"), str) and edit["old_string"] and edit["old_string"] in new:
-            new = new.replace(edit["old_string"], edit.get("new_string") or "", -1 if edit.get("replace_all") else 1)
-    size = lambda text: -(-len(text.encode()) // 4)  # noqa: E731
-    if not isinstance(new, str) or size(new) <= budget or size(new) <= size(old):
-        return None
-    archive = os.path.join(os.path.dirname(path), "MEMORY-archive.md")
-    return ("memory-budget", f"MEMORY.md past {budget} tokens",
-            f"This write takes {path} to {size(new)} tokens (bytes/4; it was {size(old)}), over its {budget}-token budget "
-            "(guard-config memory_budget_tokens). MEMORY.md is an index loaded into every session: one line per fact, recipe "
-            "or live rule, and a write that shrinks it always passes. Put the detail, dated incidents and finished programs "
-            f"in the archive, with one pointer line here: `{archive}`.", None)

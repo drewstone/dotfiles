@@ -2,7 +2,7 @@
 """Replay a week of real tool calls through this checkout's process_guard: the integration test of its rules.
 
 Reads the Claude Code transcripts under ~/.claude/projects written in the last --days: every call a guard refused, with
-the guard its reason names, and each distinct Bash, Monitor and MEMORY.md write call that ran. Each is judged in-process
+the guard its reason names, and each distinct Bash and Monitor call that ran. Each is judged in-process
 by claude/hooks/process_guard.py from this checkout, with the private layer's guard-config and rule modules (--layer).
 Denials go to a scratch log, never the live one.
 
@@ -22,7 +22,6 @@ import re
 import sys
 import tempfile
 import time
-import types
 from collections import Counter
 
 ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -81,10 +80,9 @@ def calls():
                         payload, text = uses.pop(c["tool_use_id"]), c.get("content")
                         text = " ".join(x.get("text", "") for x in text if isinstance(x, dict)) if isinstance(text, list) else str(text)
                         hit = GUARDS.search(text[:4000]) if c.get("is_error") else None
-                        tool, inp = payload["tool_name"], payload["tool_input"]
                         if hit:
                             yield "deny", payload
-                        elif tool in ("Bash", "Monitor") or tool in ("Write", "Edit", "MultiEdit") and MEMORY.search(str(inp.get("file_path"))):
+                        elif payload["tool_name"] in ("Bash", "Monitor"):
                             k = key(payload) + str(bool(payload["agent_id"]))
                             if k not in seen:
                                 seen.add(k)
@@ -110,9 +108,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import secret_scan  # noqa: E402
 
 secret_scan.guard_config = lambda k, default=None: config.get(k, default)
-sys.modules["merge_check"] = types.SimpleNamespace(warnings=lambda cmds, payload: [])  # it asks GitHub
 import process_guard  # noqa: E402
-from process_guard_calls import MEMORY  # noqa: E402
 
 process_guard.LOG = tempfile.mkstemp(prefix="guard-replay-", suffix=".log")[1]
 expect = {}
@@ -123,7 +119,7 @@ for line in open(args.expect) if args.expect else []:
 counts, rules, changed, unnamed = Counter(), Counter(), [], []
 for recorded, payload in calls():
     try:
-        denied = [f for f in process_guard.evaluate_full(payload)[0] if not f[4]]
+        denied = [f for f in process_guard.evaluate(payload) if not f[4]]
     except Exception as exc:
         denied = [("unreadable", "", type(exc).__name__)]
     now = "deny" if denied else "pass"

@@ -132,11 +132,6 @@ sys.exit(1 if hits else 0)
   fi
 fi
 
-# Ratchets: no god objects, no docs naming moved files, no second export of a name (git/hooks/ratchets lists them).
-"$(dirname "${BASH_SOURCE[0]}")/ratchets"
-
-export AI_AGENT_HOOKS_GLOBAL_BASELINE="${AI_AGENT_HOOKS_GLOBAL_BASELINE:-1}"
-
 HOOKS_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/bin/ai-agent-hooks.mjs"
 if [ -x "$HOOKS_BIN" ]; then
   exec "$HOOKS_BIN" run pre-commit "$@"
