@@ -37,26 +37,6 @@
             "command": "$HOME/.claude/hooks/inject-directive.sh"
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "f=\"$HOME/.hindsight/coding-agents/dist/claude-sessionstart-hook.js\"; [ -f \"$f\" ] || exit 0; exec node \"$f\"",
-            "timeout": 30
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "f=\"$HOME/.hindsight/coding-agents/dist/claude-hook.js\"; [ -f \"$f\" ] || exit 0; exec node \"$f\"",
-            "timeout": 30
-          }
-        ]
       }
     ],
     "PreToolUse": [
@@ -150,12 +130,6 @@
           },
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/halo-profile.sh",
-            "timeout": 30,
-            "async": true
-          },
-          {
-            "type": "command",
             "command": "$HOME/.claude/hooks/skill-run-settle.sh",
             "timeout": 300,
             "async": true
@@ -178,11 +152,6 @@
     "Stop": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "f=\"$HOME/.hindsight/coding-agents/dist/claude-stop-hook.js\"; [ -f \"$f\" ] || exit 0; exec node \"$f\"",
-            "timeout": 60
-          },
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/blocked_guard.py",

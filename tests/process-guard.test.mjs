@@ -869,26 +869,6 @@ test("env-dump override is the owner's session flag, not a command-line assignme
   assert.equal(decide("CC_ALLOW_ENV_DUMP=1 env | grep APP_"), "deny");
 });
 
-// ----------------------------------------------------------------------------- detached-gate
-
-test("detached-gate: refuses a gate backgrounded with & in a foreground call", () => {
-  check([
-    'cd w; JOB=a gate auto https://github.com/o/r abc -- bash -uc "x && y" > g.log 2>&1 &\necho bg',
-    "gate auto https://github.com/o/r abc -- npm test > g.log 2>&1 & wait",
-  ], "deny");
-  assert.match(reason("gate auto u s -- true > g.log 2>&1 &"), /run_in_background/);
-});
-
-test("detached-gate: foreground gates, & inside the gate's quoted payload, background calls and the override pass", () => {
-  check([
-    "gate auto https://github.com/o/r abc -- bash -uc 'a && b' > g.log 2>&1; echo exit=$?",
-    'gate auto u s -- bash -uc "x; y &" > g.log',
-    "sleep 1 & wait; echo no gate here",
-  ], "allow");
-  assert.equal(decide("gate auto u s -- true > g.log 2>&1 &", { background: true }), "allow");
-  assert.equal(decide("CC_ALLOW_DETACHED_GATE=1 gate auto u s -- true > g.log 2>&1 &"), "allow");
-});
-
 // ---------------------------------------------------------------------------- prod-d1-read
 
 test("prod-d1-read: refuses the 2026-11-07 22:50Z production D1 scan, allows a LIMITed indexed read", () => {
@@ -939,7 +919,7 @@ test("override-grant: a CC_ALLOW_* is never handed to a child, a profile or a se
   assert.equal(write(join(ROOT, "notes.json")), "");
 });
 
-// ------------------------------------------------- broad-scan, host-blast, ci-wait, subagent waits (the old shell guards)
+// ------------------------------------------------- broad-scan, host-blast, subagent waits (the old shell guards)
 
 // From a Codex session, 2026-10-11; Codex sends argv as well as a string.
 const RUNAWAY = "find / -name 'OpenCode_raw_evidence_public_SDK__real_.log' -o -name 'climb.md' 2>/dev/null | head -40";
@@ -1087,18 +1067,6 @@ test("empty-var-rm: an rm whose target an empty variable turns into /, a top-lev
     "rm -rf node_modules dist", "rm -rf ./$NAME", "rm -rf build/$NAME", "rm -rf /tmp/$$", 'rm -rf "${T:?}/out"',
   ], "allow");
   assert.match(reason("rm -rf $B/.."), /removes \/\./);
-});
-
-test("ci-wait: a wait on PR checks is refused with the merge to run; waits on delivery runs and task files pass (10-17..26)", () => {
-  for (const command of ["gh pr checks 423 --watch", "for i in $(seq 1 30); do s=$(gh pr checks 423 | awk '{print $2}'); sleep 20; done",
-    "while :; do b=$(gh pr view 13817 --json statusCheckRollup -q '.statusCheckRollup[0].conclusion'); sleep 30; done"]) {
-    assert.match(reason(command), /gh run watch <id> --exit-status.*`gh-acme pr merge <number> --squash --auto`\.$/s, command);
-  }
-  const f = "/private/tmp/claude-501/x/s1/tasks/b6357tl1l.output";
-  check(["gh pr checks 423", "tail -n 40 /private/tmp/x/tasks/b1.output", `until [ -s ${f} ]; do sleep 5; done; tail -60 ${f}`,
-    "until s=$(gh run view 39871159727 -R example/app --json status,conclusion --jq '.status'); [[ \"$s\" == completed* ]]; do sleep 30; done",
-    "for i in 1 2 3; do gh run list --workflow deploy.yml -L 1; sleep 20; done",
-    "for i in $(seq 1 40); do s=$(gh run view 39720334219 --repo example/pkg --json status --jq .status); [ \"$s\" = completed ] && break; sleep 30; done"], "allow");
 });
 
 const SUB = "/Users/x/.claude/projects/p/s1/subagents/agent-a1.jsonl";

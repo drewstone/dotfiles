@@ -1,10 +1,6 @@
-"""Process-guard rules for waiting: a sleep that cannot end, a gate whose end wakes no one, a wait on PR CI, and a subagent
+"""Process-guard rules for waiting: a sleep that cannot end and a subagent
 watching in-session; and the warnings for a wait loop that loses its own output (process_guard.py's docstring)."""
 import re
-
-from secret_scan import guard_config
-
-GATES = set(guard_config("process_guard", {}).get("gates", []))  # long-running gate commands
 
 
 def rule_tail_sleep(cmd):
@@ -18,41 +14,6 @@ def rule_tail_sleep(cmd):
             "leaves a tail behind on every poll; CC_ALLOW_TAIL_SLEEP=1 on the tail command runs it anyway. Wait in a loop bounded "
             "by a deadline and check the watched thing's conclusion: `end=$(($(date +%s)+600)); until <check> || "
             "[ $(date +%s) -ge $end ]; do sleep 10; done`.", "CC_ALLOW_TAIL_SLEEP")
-
-
-_QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
-_LONE_AMP = re.compile(r"(?<![&>|<])&(?![&>])")
-
-
-def rule_detached_gate(cmd, payload):
-    """A gate command backgrounded with `&` in a foreground call: nothing wakes the caller at its end."""
-    if cmd.prog not in GATES or (payload.get("tool_input") or {}).get("run_in_background"):
-        return None
-    command = (payload.get("tool_input") or {}).get("command") or ""
-    if not _LONE_AMP.search(_QUOTED.sub("", command)):
-        return None
-    bare = command.strip()  # the same command without its one trailing `&`, when that is the only one
-    last = len(_LONE_AMP.findall(_QUOTED.sub("", bare))) == 1 and bare.endswith("&") and not bare.endswith(("&&", ">&", "|&"))
-    instead = bare[:-1].rstrip() if last else f"{cmd.prog} <its arguments>"
-    return ("detached-gate", f"{cmd.prog} backgrounded with &",
-            f"`{cmd.prog} ... &` in a foreground call starts the gate but nothing wakes you when it ends; CC_ALLOW_DETACHED_GATE=1 "
-            f"on the {cmd.prog} command runs it anyway. Run it as its own Bash call with run_in_background: true, which notifies "
-            f"you at its exit: `{instead}`.", "CC_ALLOW_DETACHED_GATE")
-
-
-def rule_ci_wait(cmds, events, gh, positionals, merge_gh):
-    """gh is the gh-or-wrapper regex and positionals process_guard's gh argument reader."""
-    polls = []  # per command reading PR checks: whether it is `gh pr checks --watch`
-    for c in cmds:
-        pos = positionals(c.argv[1:])[:2] if gh.match(c.prog) else []
-        if pos == ["pr", "checks"] or pos == ["pr", "view"] and "statusCheckRollup" in " ".join(c.argv):
-            polls.append(pos[1] == "checks" and "--watch" in c.argv)
-    if not any(polls) and not (polls and ("loop",) in events and any(c.prog == "sleep" for c in cmds)):
-        return None
-    return ("ci-wait", "a wait on PR CI",
-            "Waiting on PR CI is refused: the repo's gate runs before a deploy, never before a merge, and a red is fixed forward. "
-            "A deploy, release or publish run is delivery: `gh run watch <id> --exit-status`. Merge now and keep working: "
-            f"`{merge_gh} pr merge <number> --squash --auto`.", None)
 
 
 def subagent(payload):

@@ -52,9 +52,6 @@ Each rule below replays a command agents actually ran while their briefs said no
                 `ledger_hint` names. Override: CC_ALLOW_LEDGER_WRITE=1 in the command, for a repair the owner approved.
   tail-sleep    `tail -f /dev/null` as a command, usually `read -t N < <(tail -f /dev/null)` as a sleep. Under
                 the Mac's bash 3.2 the read can outlive its timeout and each poll leaks a tail. Override: CC_ALLOW_TAIL_SLEEP=1 on the tail command itself.
-  detached-gate `<gate> ... &` (a command named in `gates`) in a foreground Bash call: the gate runs, but nothing
-                wakes the caller when it ends, so its result sits unread. Launch the gate itself with
-                run_in_background. Override: CC_ALLOW_DETACHED_GATE=1 on the gate command.
   refused-call  a call matching an operator rule in `refused_calls` (a purchase API, say), made outside its owning tool; no flag
                 lifts it; the owner runs it by hand. override-grant: a CC_ALLOW_* handed to a child (process_guard_calls.py, both).
   broad-scan    grep -r, rg, find, fd or du rooted at /, /home, /mnt, the home or a sprawling tree under it (and guard-config
@@ -75,8 +72,6 @@ Each rule below replays a command agents actually ran while their briefs said no
                 path or the home directory (`rm -rf $B/t/*` in a loop, three lanes on 12-16). Claude Code holds these at a menu only a
                 person answers; the refusal names the fix instead: a fresh `T=$(mktemp -d)` per run, `rm -rf "$T"` after, or one
                 literal absolute path per rm. ${B:?}, a literal assignment in the command and a for list of literals pass. No override.
-  ci-wait       `gh pr checks --watch`, or a sleep loop around `gh pr checks` or a statusCheckRollup: the gate runs before a
-                deploy, never before a merge. `gh run watch` and loops over `gh run view` are delivery and pass.
   subagent-monitor  the Monitor tool in a subagent: each event wakes it and re-reads its context. A subagent's Bash call with
                 run_in_background runs in the foreground with the 10-minute cap instead (updatedInput).
   memory-budget  a Write or Edit that grows a project MEMORY.md (~/.claude/projects/*/memory) past guard-config
@@ -115,7 +110,7 @@ if __name__ == "__main__" and sys.argv[1:] == ["--read"]:  # a Read or Grep call
     if not rule_credential_tool(READ):
         sys.exit(0)
 from secret_scan import guard_config, redact  # noqa: E402
-from process_guard_waits import foreground, rule_ci_wait, rule_detached_gate, rule_subagent_monitor, rule_tail_sleep, wait_notes  # noqa: E402
+from process_guard_waits import foreground, rule_subagent_monitor, rule_tail_sleep, wait_notes  # noqa: E402
 from process_guard_host import host_blast_command, rule_broad_scan, rule_empty_var_rm, rule_host_blast, rule_visible_ui  # noqa: E402
 from process_guard_git import git_out, rule_shared_stash  # noqa: E402
 from process_guard_builds import rule_no_build_host  # noqa: E402
@@ -1460,7 +1455,7 @@ def evaluate_full(payload):
     for cmd in cmds:
         for hit in (rule_admin_merge(cmd), rule_force_push(cmd), rule_hooks_bypass(cmd),
                     rule_shared_stash(cmd, payload, git_split, git_dir), rule_mac_build(cmd), rule_no_build_host(cmd, classify_tool), rule_kill(cmd),
-                    rule_ledger_write(cmd), rule_tail_sleep(cmd), rule_detached_gate(cmd, payload), rule_raw_gh(cmd), rule_override_grant(cmd),
+                    rule_ledger_write(cmd), rule_tail_sleep(cmd), rule_raw_gh(cmd), rule_override_grant(cmd),
                     rule_prod_d1_read(cmd, read_local, script_text), rule_refused_call(cmd, script_text),
                     rule_broad_scan(cmd, is_mac() and not cmd.remote), rule_visible_ui(cmd, is_mac()), None if vm else rule_host_blast(cmd), rule_empty_var_rm(cmd)):
             if not hit or hit[:2] in seen:
@@ -1471,7 +1466,7 @@ def evaluate_full(payload):
                 summary += f" (in {cmd.origin})"
                 reason = f"The script {cmd.origin}, which this command runs, contains it. " + reason
             findings.append((rule, summary, reason, override, bool(override and flag_on(cmd, override))))
-    for hit in (eraser, rule_ci_wait(cmds, root.events, GH, gh_positionals, MERGE_GH), rule_xtrace_secrets(root.events),
+    for hit in (eraser, rule_xtrace_secrets(root.events),
                 *private_rules(command, payload)):
         findings += [(*hit, False)] if hit else []
     for hit in filter(None, (rule_env_dump(root.events), rule_credential_read(root.events))):
