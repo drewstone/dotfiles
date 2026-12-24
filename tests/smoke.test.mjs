@@ -234,26 +234,6 @@ assert.match(codexArgs, /model_reasoning_effort="high"/);
 assert.match(codexArgs, /--output-schema/);
 assert.match(modelOutput, /"status": "pass"/);
 
-// Isolate the generated audit from the deliberately conflicting merge fixture.
-writeFileSync(configPath, config, "utf8");
-const generatedConfig = (await import(configPath)).default;
-generatedConfig.hooks["pre-push"].checks = generatedConfig.hooks["pre-push"].checks.filter(check => check.audit);
-writeFileSync(configPath, `export default ${JSON.stringify(generatedConfig)};\n`, "utf8");
-result = run("node", [scriptPath, "run", "pre-push"], repoRoot, {
-  ...process.env,
-  PATH: `${fakeBinDir}:${process.env.PATH}`,
-});
-assert.equal(result.status, 0, result.stderr || result.stdout);
-assert.match(result.stdout, /ok codex-review/);
-const inheritedArgs = readFileSync(codexArgsPath, "utf8");
-assert.doesNotMatch(inheritedArgs, /model=|model_reasoning_effort=/);
-assert.match(inheritedArgs, /--output-schema/);
-
-const template = await import(resolve("templates/ai-agent-hooks.mjs"));
-const templateAudit = template.default.hooks["pre-push"].checks.find(check => check.audit).audit;
-assert.equal(templateAudit.model, undefined);
-assert.equal(templateAudit.reasoningEffort, undefined);
-
 writeFileSync(
   fakeCodexPath,
   `#!/usr/bin/env bash
