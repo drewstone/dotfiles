@@ -73,7 +73,7 @@ mkdir -p "$CLAUDE_DIR"
 link "$SCRIPT_DIR/CLAUDE.md" "$CLAUDE_DIR/CLAUDE.md"
 python3 "$SCRIPT_DIR/install-settings.py" --base "$SCRIPT_DIR/settings.json" --overlay "$LAYER/settings.json" --claude-dir "$CLAUDE_DIR"
 python3 "$SCRIPT_DIR/install-codex-config.py"
-[ -f "$SCRIPT_DIR/RTK.md" ] && link "$SCRIPT_DIR/RTK.md" "$CLAUDE_DIR/RTK.md"
+layer_link RTK.md "$CLAUDE_DIR/RTK.md"   # retired: this removes the old link
 
 # Shared agent instructions
 if [ -f "$AGENTS_SRC" ]; then
@@ -207,10 +207,9 @@ if [ -d "$SCRIPT_DIR/tools" ] && [ "$(ls -A "$SCRIPT_DIR/tools" 2>/dev/null)" ];
   done
 fi
 
-# Codex runs process_guard.py before each tool call (it loads the layer's rule modules) and change-ledger.sh after it,
-# and trusts each by the hash it reports. A changed file stays untrusted until the next review.
+# Codex runs process_guard.py before each tool call (it loads the layer's rule modules) and trusts it by the hash it reports. A changed file stays untrusted until the next review.
 for codex_home in "$CODEX_DIR" "$HOME"/.config/agent-accounts/codex/*; do
-  [ -d "$codex_home" ] && python3 "$SCRIPT_DIR/hooks/codex-trust-managed.py" "$codex_home" "$CLAUDE_DIR/hooks/process_guard.py" "$CLAUDE_DIR/hooks/change-ledger.sh"
+  [ -d "$codex_home" ] && python3 "$SCRIPT_DIR/hooks/codex-trust-managed.py" "$codex_home" "$CLAUDE_DIR/hooks/process_guard.py"
 done
 
 # The home-sweep cron redirects into $HOME/attic/sweep.log. A missing directory makes

@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/lineage-session-start.sh",
+            "command": "f=\"$HOME/.local/bin/lineage\"; [ -x \"$f\" ] || exit 0; exec \"$f\" hook claude-session-start",
             "timeout": 10
           }
         ]
@@ -45,11 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/process_guard.py"
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/rtk-rewrite.sh"
+            "command": "exec python3 -S \"$HOME/.claude/hooks/process_guard.py\""
           }
         ]
       },
@@ -63,11 +59,11 @@
         ]
       },
       {
-        "matcher": "Write|Edit|MultiEdit|Monitor",
+        "matcher": "Write|Edit|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/process_guard.py"
+            "command": "g=\"$HOME/.claude/hooks/guard.pl\"; [ -x /usr/bin/perl ] && [ -x \"$g\" ] && exec \"$g\" edit; exec \"$HOME/.claude/hooks/process_guard.py\""
           }
         ]
       },
@@ -76,7 +72,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/process_guard.py --read"
+            "command": "g=\"$HOME/.claude/hooks/guard.pl\"; [ -x /usr/bin/perl ] && [ -x \"$g\" ] && exec \"$g\" read; exec \"$HOME/.claude/hooks/process_guard.py\" --read"
           }
         ]
       },
@@ -101,50 +97,11 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/change-ledger.sh"
-          }
-        ]
-      },
-      {
         "matcher": "Bash|Read|Grep|mcp__fff__grep|mcp__fff__multi_grep|BashOutput|TaskOutput|Monitor",
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/secret_scan.py"
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -x \"$CLAUDE_PROJECT_DIR/scripts/archive-session-transcript.sh\" ] && \"$CLAUDE_PROJECT_DIR/scripts/archive-session-transcript.sh\" >/dev/null 2>&1 || true",
-            "timeout": 30,
-            "async": true
-          },
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/skill-run-settle.sh",
-            "timeout": 300,
-            "async": true
-          }
-        ]
-      }
-    ],
-    "PreCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] && [ -x \"$CLAUDE_PROJECT_DIR/scripts/archive-session-transcript.sh\" ] && \"$CLAUDE_PROJECT_DIR/scripts/archive-session-transcript.sh\" >/dev/null 2>&1 || true",
-            "timeout": 30,
-            "async": true
+            "command": "g=\"$HOME/.claude/hooks/guard.pl\"; [ -x /usr/bin/perl ] && [ -x \"$g\" ] && exec \"$g\" scan; exec \"$HOME/.claude/hooks/secret_scan.py\""
           }
         ]
       }

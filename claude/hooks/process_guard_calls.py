@@ -20,7 +20,7 @@ from secret_scan import guard_config
 
 CONFIG = guard_config("process_guard", {})
 TEXTS = CONFIG.get("refused_call_texts", {})
-PAGES = [(r["rule"], [re.compile(p) for p in r["match"]], TEXTS.get(r["reason"], r["reason"])) for r in CONFIG.get("refused_pages", [])]
+PAGES = [(r["rule"], r["match"], TEXTS.get(r["reason"], r["reason"])) for r in CONFIG.get("refused_pages", [])]
 RULES = [(r["rule"], [re.compile(p) for p in r["match"]], r.get("write") and re.compile(TEXTS.get(r["write"], r["write"]), re.M),
           TEXTS.get(r["reason"], r["reason"])) for r in CONFIG.get("refused_calls", [])]
 INERT = {"grep", "egrep", "fgrep", "rg", "ag", "git", "cat", "head", "tail", "less", "more", "wc", "ls", "bat", "diff", "jq",
@@ -40,7 +40,7 @@ def rule_refused_page(payload):
     """An mcp__ (browser or computer-use) tool whose input, percent-decoded, names a "refused_pages" page; a click names none."""
     from urllib.parse import unquote
     text = unquote(json.dumps(payload.get("tool_input"), ensure_ascii=False)) if str(payload.get("tool_name")).startswith("mcp__") else ""
-    hit = next((p for p in PAGES if all(m.search(text) for m in p[1])), None)
+    hit = next((p for p in PAGES if all(re.search(m, text) for m in p[1])), None)
     return hit and (hit[0], f"{hit[0]} in a browser", f"A browser order or create page is never the owning path. {hit[2]}", None)
 
 
