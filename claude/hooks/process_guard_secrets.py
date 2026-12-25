@@ -6,7 +6,8 @@ regex of the file names there that hold no secret.
 
 Credential files: a file that holds credentials whole. CREDENTIAL_NAMES lists the common ones (dotenv files, tool and
 cloud credential stores, private keys, vault exports); guard-config `credential_files` adds the operator's, as globs
-under home (`.config/acme/**`), and `credential_hint` names the tool that uses them.
+under home (`.config/acme/**`), and `credential_hint` names the tool that uses them. `credential_public` is a regex of tracked
+settings files that look like one and hold no secret, and a dotenv file on this machine passes when its lines hold none.
 
 A read is refused only when its bytes reach the transcript: every stage they flow through is a filter that keeps
 them. A program that consumes them passes (`KEY=$(cat f) cmd`, `curl -H "$(cat f)"`, `cat f | sha256sum`, `... | ssh`).
@@ -14,7 +15,7 @@ them. A program that consumes them passes (`KEY=$(cat f) cmd`, `curl -H "$(cat f
 import os
 import re
 
-from secret_scan import guard_config
+from secret_scan import OPAQUE, find_secrets, guard_config
 
 CONFIG = guard_config("process_guard", {})
 SECRET_DIRS = [d.strip("/") for d in CONFIG.get("secret_dirs", [])]
@@ -41,7 +42,10 @@ PRINTS = re.compile(r"\bprint|\bpp\(|sys\.std(?:out|err)|console\.\w+\(|process\
 OPENS = re.compile(r"\bopen\s*\(|\bread(?:File|FileSync|TextFile|_text|_bytes|lines)?\b|file_get_contents|\bslurp\b|Bun\.file|\bcat\b")
 QUOTED = re.compile(r"""["']([^"'\n]{2,300})["']""")
 NAMES = re.compile(r"^(?:\.\s*\|\s*)?(?:keys(?:_unsorted)?(?:\s*\[\])?|length|type)$")
-EXAMPLE = re.compile(r"example|sample|template", re.I)
+EXAMPLE = re.compile(r"example|sample|template|readme|\.md$|^(?:process|meta)\.env$", re.I)
+PUBLIC_FILE = re.compile(CONFIG.get("credential_public") or r"(?!)")
+SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASS|CREDENTIAL|AUTH|COOKIE|DSN|PRIVATE|(?:^|_)PAT(?:_|$)", re.I)
+PUBLIC_NAME = re.compile(r"(?:_FILE|_PATH|_DIR|_SOCK|NAME|_IDS?|PUBLIC_KEY\w*)$", re.I)
 
 
 def glob_regex(glob):
@@ -83,18 +87,66 @@ def stage_read(seg, argv, ctx):
 def credential(word, cwd=None, walk=False):
     """Whether the word names a credential file: as written, or as a relative path under cwd. A walking reader
     (`grep -r`, the Grep tool) is also asked about the directory itself."""
-    if not word or word[0] == "-":
+    if not word or word[0] in "-!" or word[:2] == ":!":  # an option, or a file the search leaves out
         return False
     plain = word.replace("${HOME}", "~").replace("$HOME", "~").rstrip("/")
     forms = [plain] + ([os.path.normpath(os.path.join(cwd, plain))] if cwd and plain[:1] not in ("/", "~", "$") else [])
-    return any(CREDENTIAL.search(form + "/" if walk else form) and not EXAMPLE.search(os.path.basename(form)) for form in forms)
+    return any(CREDENTIAL.search(form + "/" if walk else form) and not EXAMPLE.search(os.path.basename(form)) and not PUBLIC_FILE.search(form) for form in forms)
+
+
+def holds_no_secret(word, cwd):
+    """A dotenv file on this machine whose every line is a NAME=value with no secret in plain text: the names say none, or dotenvx
+    encrypted it. A file that cannot be read, or that is no dotenv file, is judged by its name."""
+    path = os.path.expanduser(word.replace("${HOME}", "~").replace("$HOME", "~"))
+    path = path if path[:1] == "/" else os.path.join(cwd, path) if cwd else ""
+    if not re.search(r"\.env(?:\.[\w-]+)*$|\.envrc$", path) or "$" in path:
+        return False
+    try:
+        with open(path) as fh:
+            text = fh.read(262145)
+    except (OSError, ValueError):
+        return False
+    if len(text) > 262144 or next(find_secrets(text), None):
+        return False
+    for line in filter(None, map(str.strip, text.splitlines())):
+        m = re.match(r"(?:export\s+)?([A-Za-z_]\w*)=(.*)$", line)
+        value = m and m.group(2).strip().strip("\"'")
+        if line[0] != "#" and (not m or re.search(r"://[^/\s:@]*:[^/\s@]+@", value) or value and not value.startswith(("encrypted:", "$")) and (
+                               (re.fullmatch(OPAQUE, value) or SECRET_NAME.search(m.group(1))) and not PUBLIC_NAME.search(m.group(1)))):
+            return False
+    return True
+
+
+def grep_shows_no_secret(argv, loaded):
+    """Whether this grep over an environment can print no secret value: it counts, prints names, or matches no secret's line. loaded:
+    the values are not this session's, so only whole non-secret names (`^PATH=`) show that."""
+    prog, args = os.path.basename(argv[0]), argv[1:]
+    if prog not in GREPS:
+        return False
+    flags = "".join(a[1:] for a in args if re.match(r"-[a-zA-Z]+$", a))
+    if any(SILENT.match(a) for a in args) or names_only(prog, args):
+        return True
+    names = r"\^(?:[\w()*+\\-]|\[[\w-]+\]|\|(?=\^|[^()]*\)))+"  # -o of words anchored at the line's start stops before the `=`
+    if "o" in flags and not loaded and any(re.fullmatch(names, a) for a in args):
+        return True
+    patterns = [b for a, b in zip(args, args[1:]) if a in ("-e", "--regexp")] or [a for a in args if a[:1] != "-"][:1]
+    if not patterns or "v" in flags or "f" in flags or re.search(r"[ABC]\d*", flags) or any(a.startswith("--") and a not in (
+            "--regexp", "--color=never", "--ignore-case") for a in args) or any(SECRET_NAME.search(p) or "$" in p for p in patterns):
+        return False
+    if loaded:
+        return all(re.fullmatch(r"\^?\((?:\w{3,}\|?)+\)=.*", p) or all(re.match(r"\^?\w{3,}=", part) for part in p.replace("\\|", "|").split("|")) for p in patterns)
+    try:
+        found = [re.compile(p.replace("\\|", "|"), re.I) for p in patterns]
+    except re.error:
+        return False
+    return not any(p.search(f"{k}={v}") for k, v in os.environ.items() if SECRET_NAME.search(k) and not PUBLIC_NAME.search(k) for p in found)
 
 
 def names_only(prog, args):
     """A stage that prints names and no values: `grep -o '<names>='`, `jq keys`."""
     program = next((a for a in args if a[:1] != "-"), "")
     if prog in GREPS:
-        return any(re.match(r"^-[a-zA-Z]*o", a) for a in args) and program.endswith("=")
+        return any(re.match(r"^-[a-zA-Z]*o", a) for a in args) and bool(re.search(r"=$|^\^?\[[\w-]+\](?:\[[\w-]+\])?[*+]$", program))
     return prog in ("jq", "yq") and bool(NAMES.match(program.strip()))
 
 
@@ -111,7 +163,8 @@ def credential_read(seg, argv, ctx):
         at = next((k for k, a in enumerate(args) if re.match(flag, a)), None)
         code = args[at + 1] if at is not None and at + 1 < len(args) else "\n".join(seg.heredocs) if all(a[:1] == "-" for a in args) else ""
         if OPENS.search(code) and (PRINTS.search(code) or (at is not None and "p" in args[at])):
-            return next((f"{prog} read of {text}" for text in QUOTED.findall(code) if credential(text, ctx.cwd)), None)
+            return next((f"{prog} read of {text}" for text in QUOTED.findall(code) if credential(text, ctx.cwd)
+                         and (ctx.remote or not holds_no_secret(text, ctx.cwd))), None)
         return None
     if prog not in CREDENTIAL_READERS or (prog in GREPS and any(SILENT.match(a) for a in args)):
         return None
@@ -125,7 +178,7 @@ def credential_read(seg, argv, ctx):
     walks = prog == "rg" or (prog in GREPS and any(re.match(r"^-[a-zA-Z]*[rR]", a) for a in args))
     for word in words + seg.inputs:
         for v in values(word, ctx):
-            if credential(v, ctx.cwd) or (walks and credential(v, ctx.cwd, True)):
+            if credential(v, ctx.cwd) and (ctx.remote or not holds_no_secret(v, ctx.cwd)) or walks and credential(v, ctx.cwd, True):
                 return f"{prog} of {v}"
     return None
 
@@ -191,6 +244,6 @@ def rule_credential_tool(payload):
     if not isinstance(path, str) or not path:
         return None
     for form in dict.fromkeys((path, os.path.realpath(os.path.expanduser(path)))):  # as written, then with its links followed
-        if credential(form, payload.get("cwd")) or (tool == "Grep" and credential(form, payload.get("cwd"), True)):
+        if credential(form, payload.get("cwd")) and not holds_no_secret(form, payload.get("cwd")) or (tool == "Grep" and credential(form, payload.get("cwd"), True)):
             return credential_refusal(f"{tool} of {path}")
     return None

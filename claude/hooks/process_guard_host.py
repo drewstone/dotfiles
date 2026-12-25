@@ -1,153 +1,49 @@
-"""Process-guard rules for the host itself: broad-scan (a recursive search over a sprawling tree), host-blast (a verb that
-can freeze, wedge or unboot the host) and empty-var-rm (an rm an empty value widens to / or home). process_guard.py's docstring
+"""Process-guard rules for the host itself: archive-scan (a recursive read of a whole archive drive), visible-ui, host-blast (a verb
+that can freeze, wedge or unboot the host) and empty-var-rm (an rm an empty value widens to / or home). process_guard.py's docstring
 states each; each judges one parsed command."""
-import fnmatch
 import os
 import re
 
 from secret_scan import guard_config
 
 HOME = os.path.expanduser("~")
-# ~/code holds every checkout and worktree with their node_modules; a scan there is a scan of all of them.
-BROAD = {"/", "/home", "/mnt", "/mnt/traces", *(HOME + t for t in ("", "/.local", "/.local/state", "/.local/share", "/.config",
-         "/.cache", "/Library", "/.codex", "/.claude", "/code", "/code/_wt")), *guard_config("scan-guard", {}).get("broad", [])}
-SMALL = {HOME + t for t in ("/.config", "/.codex", "/.claude")}  # broad on the Mac only
-ARCHIVE = {"/", "/mnt", "/mnt/traces"}
-SCAN_VALUE = {"-e", "-f", "--regexp", "--file", "-m", "--max-count", "-A", "-B", "-C", "-g", "--glob", "-t", "--type", "-T",
-              "--type-not", "-name", "-iname", "-path", "-ipath", "-type", "-maxdepth", "-mindepth", "-newer", "-size", "-mtime",
-              "-mmin", "-user", "-perm", "-regex", "-exec", "-d", "--max-depth"}
-
-
-def scan_path(word, base):
-    path = word.replace("${HOME}", HOME).replace("$HOME", HOME)
-    path = HOME + path[1:] if path == "~" or path.startswith("~/") else path
-    path = os.path.normpath(os.path.join(base, path))
-    if path != HOME and not path.startswith(HOME + "/"):  # this home can itself sit under /home/<user>: a gate's scratch home
-        path = re.sub(r"^/home/[^/]+(?=/|$)", HOME, path)  # a remote home is judged as this one
-    return path.rstrip("/") or "/"
-
-SCAN = guard_config("scan-guard", {})  # broad, archive_roots, archive_hint
-ARCHIVE_ROOTS = [r.rstrip("/") for r in SCAN.get("archive_roots", ["/mnt/traces"]) if r.strip("/")]
-CHECKSUMS = {"sha1sum", "sha224sum", "sha256sum", "sha384sum", "sha512sum", "md5sum", "b2sum", "cksum", "shasum"}
+SCAN = guard_config("scan-guard", {})  # archive_roots, archive_hosts (the ssh names of the machines that hold them), archive_hint
+ARCHIVE_ROOTS = [r.rstrip("/") for r in SCAN.get("archive_roots", []) if r.strip("/")]
 GLOB = re.compile(r"[*?\[]")
+SCAN_VALUE = {"-e", "-f", "--regexp", "--file", "-m", "--max-count", "-A", "-B", "-C", "-g", "--glob", "-t", "--type", "-T", "--type-not",
+              "-name", "-iname", "-path", "-ipath", "-type", "-maxdepth", "-mindepth", "-newer", "-size", "-mtime", "-mmin", "-user", "-perm",
+              "-regex", "-exec", "-d", "--max-depth"}
 
 
-def under_archive(path):
-    return any(path == r or path.startswith(r + "/") for r in ARCHIVE_ROOTS)
-
-
-def archive_path(path):
-    """Under an archive root, a glob that can match one, and not an existing plain file (one file is a single read)."""
-    if GLOB.search(path):
-        return any(fnmatch.fnmatch(r, path) for r in ARCHIVE_ROOTS) or under_archive(re.split(r"[*?\[]", path)[0].rstrip("/"))
-    return under_archive(path) and not os.path.isfile(path)
-
-
-def rule_archive_sweep(cmd):
-    """A whole-tree read rooted at or under an archive root (guard-config scan-guard `archive_roots`, default /mnt/traces,
-    a slow USB drive): a recursive find, du, grep or rg, ls -R, tree, a checksum of a glob or a directory, tar, cp or rsync of a tree.
-    A single file (cat, head, sha256sum, tar tf, cp of one file) and `ls` of one directory pass."""
+def rule_archive_scan(cmd):
+    """A recursive read that starts above an archive root, at it, or at one of its top-level collections (guard-config "scan-guard"
+    `archive_roots`, a slow USB drive). One run's directory deeper down, one file, and a listing at most two levels into it pass."""
     prog, words = cmd.prog, cmd.argv
-    if not ARCHIVE_ROOTS or cmd.via_xargs or words[1:2] and words[1].startswith("=") or {"--help", "--version"} & set(words):
+    recursive = prog in ("find", "rg", "fd", "du", "tree") or "--recursive" in words or "--archive" in words or any(re.match({
+        "ls": r"-[a-zA-Z]*R", **dict.fromkeys(("grep", "egrep", "fgrep", "zgrep"), r"-[a-zA-Z]*[rR]|recurse$"), "cp": r"-[a-zA-Z]*[rRa]", "rsync": r"-[a-zA-Z]*[ra]",
+        "tar": r"-?[a-zA-Z]*c"}.get(prog, r"(?!)"), w) for w in words[1:2 if prog == "tar" else None])
+    if not ARCHIVE_ROOTS or not recursive or cmd.remote and cmd.ctx.host not in SCAN.get("archive_hosts", [cmd.ctx.host]) or {"--help", "--version"} & set(words):
         return None
-    flags = [w for w in words[1:] if w.startswith("-") and w != "--"]
-    short = "".join(w[1:] for w in flags if not w.startswith("--"))
-    long = {w for w in flags if w.startswith("--")}
-    operands = [w for w in words[1:] if not w.startswith("-") or w == "--"]
-    base = scan_path(cmd.cwd or "~", HOME)
-    if prog == "find":
-        depth = next((words[k + 1] for k, w in enumerate(words[:-1]) if w == "-maxdepth"), "")
-        if depth.isdigit() and int(depth) <= 1 and not {"-exec", "-execdir", "-ok", "-okdir"} & set(words):
-            return None
-        operands = []
-        for w in words[1:]:
-            if w in ("-H", "-L", "-P"):
-                continue
-            if w.startswith("-") or w in ("(", "!"):
-                break
-            operands.append(w)
-    elif prog in ("grep", "egrep", "fgrep", "zgrep", "ack", "ag", "rg", "fd", "du", "ls", "tree", "ncdu"):
-        recursive = "--recursive" in long or "--dereference-recursive" in long or "--directories=recurse" in words or \
-            any(a == "-d" and b == "recurse" for a, b in zip(words, words[1:])) or re.search(r"[rR]", short)
-        if prog in ("grep", "egrep", "fgrep", "zgrep") and not recursive:
-            return None
-        if prog == "ls" and "R" not in short and "--recursive" not in long:
-            return None
-        if prog in ("grep", "egrep", "fgrep", "zgrep", "ack", "ag", "rg", "fd") and not {"-e", "-f", "--regexp", "--file", "--files"} & set(words):
-            operands = operands[1:]  # the first operand is the pattern
-        if prog == "ls":
-            operands = [w for w in operands if w != "--"]
-    elif prog in CHECKSUMS:
-        operands = [w for w in operands if GLOB.search(w) or w.endswith("/") or scan_path(w, base) in ARCHIVE_ROOTS]
-    elif prog == "tar":
-        if not (re.search(r"c", words[1] if len(words) > 1 and not words[1].startswith("-") else "") or "c" in short and not ({"x", "t"} & set(short))
-                or "--create" in long):
-            return None
-    elif prog in ("cp", "scp"):
-        if not (re.search(r"[rRa]", short) or {"--recursive", "--archive"} & long):
-            return None
-    elif prog == "rsync":
-        if not (re.search(r"[ra]", short) or {"--recursive", "--archive"} & long or any(o.endswith("/") for o in operands)):
-            return None
-    else:
-        return None
-    if not operands and prog in ("find", "du", "tree", "ncdu", "ls", "fd"):
-        operands = ["."]  # no path: the current directory
-    hits = sorted({p for p in (scan_path(o, base) for o in operands if o != "--" and "`" not in o and "$" not in o)
-                   if archive_path(p)})
-    if not hits:
-        return None
-    hint = SCAN.get("archive_hint") or "Read it through the tool that owns it, which reads under its own IO budget."
-    return ("broad-scan", f"{prog} of a whole tree under {', '.join(hits)}",
-            f"`{prog}` over {', '.join(hits)} reads a whole tree of a slow archive drive, and a sweep like it saturated the drive "
-            f"(IO PSI, ssh transports failing). {hint} A single file (`cat`, `head`, `sha256sum <file>`, `tar tf`) and `ls <dir>` stay allowed.", None)
-
-
-def rule_broad_scan(cmd, mac):
-    """mac: the command runs on this Mac (a remote command is judged by a Linux host's rules)."""
-    archive = rule_archive_sweep(cmd)
-    if archive:
-        return archive
-    words = cmd.argv
-    if cmd.prog not in ("grep", "rg", "find", "fd", "du") or words[1:2] and words[1].startswith("=") or \
-            any(w.startswith("--files0-from") for w in words) or (cmd.cwd is None and not cmd.remote):
-        return None  # `fd = os.open(...)` is an assignment, `du --files0-from` reads its list, an unknown cwd is no root
-    if cmd.prog == "grep" and "--recursive" not in words and not any(re.match(r"-[^-]*[rR]", w) for w in words[1:]):
-        return None
-    takes = SCAN_VALUE | ({"-r", "--replace"} if cmd.prog == "rg" else set())  # rg's -r is a replacement, not recursion
-    roots, skip, ended = [], False, False
-    for w in words[1:]:  # operands: options and the value an option takes dropped, every word after `--` kept
-        if skip:
-            skip = False
-        elif w in takes and not ended or w == "--" and not ended:
-            skip, ended = w != "--", w == "--"
-        elif w and (ended or w[0] != "-"):
+    roots, skip = [], False
+    for w in words[1:]:
+        if skip or w in SCAN_VALUE:
+            skip = not skip
+        elif w[:1] != "-":
             roots.append(w)
-    if cmd.prog in ("grep", "rg", "fd") and roots and not {"-e", "-f", "--regexp", "--file", "--files"} & set(words):
+    if prog in ("grep", "egrep", "fgrep", "zgrep", "rg", "fd") and not {"-e", "-f", "--regexp", "--file", "--files"} & set(words):
         roots = roots[1:]  # the first operand is the pattern
-    known = [r for r in roots if "`" not in r and "$" not in r.replace("${HOME}", "").replace("$HOME", "")]
-    if roots and not known or {"--help", "--version"} & set(words) or \
-            not roots and (cmd.via_xargs or cmd.prog == "rg" and (cmd.upstream or cmd.inputs or cmd.heredocs)):
-        return None  # roots set by variables or by xargs' input are unknown; a piped rg with no path reads its stdin
-    base = scan_path(cmd.cwd or "~", HOME)
-    broad = BROAD - (set() if mac else SMALL)
-    hits = [r for r in known or ["."] if scan_path(r, base) in broad]
-    if cmd.prog == "du" and not mac and ("--one-file-system" in words or any(re.match(r"-[a-zA-Z]*x", w) for w in words[1:])):
-        hits = [r for r in hits if scan_path(r, base) == "/mnt/traces"]  # on Linux -x keeps du off the archive drive
-    if cmd.prog == "find" and hits:
-        depth = next((words[k + 1] for k, w in enumerate(words[:-1]) if w == "-maxdepth"), "")
-        depth, xdev = int(depth) if depth.isdigit() else None, "-xdev" in words or "-mount" in words
-        if depth is not None and depth <= 3:
-            return None
-        hits = [r for r in hits if not (xdev and scan_path(r, base) == "/mnt") and (
-            mac or depth is None or depth > 6 or scan_path(r, base) in ARCHIVE and not xdev)]
-    if not hits:
-        return None
-    return ("broad-scan", f"recursive {cmd.prog} over {', '.join(sorted(set(hits)))}",
-            f"A recursive {cmd.prog} over {', '.join(sorted(set(hits)))} walks every checkout, cache and state tree under it. "
-            "On Linux a find with -maxdepth up to 6 passes (add -xdev on /), and so does du -x. Search the owning place instead: `qmd query` for "
-            "the markdown docs, `fd <name> <path>` or `find <path> -maxdepth 3` on a named directory, or `git grep <pattern>` "
-            "in the owning repo.", None)
+    depth = next((int(b) for a, b in zip(words, words[1:]) if a in ("-maxdepth", "--max-depth", "-L", "-d") and b.isdigit()), 99) if prog != "du" else 99
+    stays = any(w in ("-xdev", "-mount", "--one-file-system") or prog == "du" and re.match(r"-[a-zA-Z]*x", w) for w in words[1:])
+
+    def whole(path):
+        path = re.sub(r"^/+", "/", os.path.normpath(os.path.join(cmd.cwd or HOME, path.rstrip("*"))))
+        return any(depth > 2 and (path == r or os.path.dirname(path) == r) or not stays and r.startswith(path.rstrip("/") + "/") and
+                   depth > 2 + r[len(path.rstrip("/")):].count("/") for r in ARCHIVE_ROOTS)
+    hit = next((r for r in roots or ([] if cmd.via_xargs else ["."] if cmd.cwd else []) if whole(r)), None)
+    return hit and ("archive-scan", f"recursive {prog} over {hit}", f"`{prog}` over {hit} reads the whole of a slow archive drive "
+                    f"({', '.join(ARCHIVE_ROOTS)}); a sweep like it stalled the host's disk and its ssh. "
+                    f"{SCAN.get('archive_hint') or 'Read it through the tool that owns it.'} Or name one run's directory, or stay off the "
+                    "drive: `find / -xdev ...`, `du -x`.", None)
 
 
 UI_TARGET = re.compile(r"google\s*chrome|chromium|safari|system\s*events|keystroke|key\s*code|click\s+at|\.click\(|CGEvent", re.I)
@@ -156,13 +52,13 @@ UI_FIX = ("Drive a headless Playwright browser instead: launch it headless and o
 
 
 def rule_visible_ui(cmd, mac):
-    """osascript that can address the owner's browser or keyboard, and any screencapture, on the Mac. An osascript script that
-    cannot be read cannot be vetted, so it is refused too. Override CC_ALLOW_VISIBLE_UI, the owner's for the session."""
+    """osascript that addresses the owner's browser or keyboard, and any screencapture, on the Mac. Override CC_ALLOW_VISIBLE_UI, the
+    owner's for the session."""
     if not mac or cmd.remote or cmd.prog not in ("osascript", "screencapture") or {"-h", "--help"} & set(cmd.argv[1:]):
         return None
     if cmd.prog == "screencapture":
         return ("visible-ui", "screencapture on the Mac", "`screencapture` captures a window or the screen the owner is using. " + UI_FIX, "CC_ALLOW_VISIBLE_UI")
-    args, texts, files, k = cmd.argv[1:], list(cmd.heredocs), [], 0
+    args, texts, files, k = cmd.argv[1:], cmd.heredocs + [" ".join(up) for up in cmd.upstream], [], 0
     while k < len(args):
         if args[k] == "-e" and k + 1 < len(args):
             texts.append(args[k + 1])
@@ -174,17 +70,15 @@ def rule_visible_ui(cmd, mac):
         else:
             files.append(args[k])
             k += 1
-    unknown = bool(cmd.upstream or cmd.inputs) or not (texts or files)  # a piped or redirected script, or stdin read to the end
-    for f in files:
+    for f in files + cmd.inputs:
         try:
             with open(os.path.join(cmd.cwd or "", os.path.expanduser(f)), errors="replace") as fh:
                 texts.append(fh.read(400000))
         except OSError:
-            unknown = True
-    if not unknown and not UI_TARGET.search("\n".join(texts)):
+            continue
+    if not UI_TARGET.search("\n".join(texts)):
         return None
-    return ("visible-ui", "osascript that can drive the owner's browser or keyboard",
-            "`osascript` here can address Google Chrome, Safari or System Events, or its script cannot be read to show that it does not. "
+    return ("visible-ui", "osascript that drives the owner's browser or keyboard", "`osascript` here addresses Google Chrome, Safari or System Events. "
             + UI_FIX, "CC_ALLOW_VISIBLE_UI")
 
 
@@ -295,7 +189,7 @@ def widened_target(word, cmd):
 
 def rule_empty_var_rm(cmd):
     """rm or rmdir whose target an empty variable or command substitution turns into /, a top-level path or the home directory."""
-    if cmd.prog not in ("rm", "rmdir"):
+    if cmd.prog not in ("rm", "rmdir") or cmd.remote or cmd.origin:
         return None
     operands, options = [], True
     for a in cmd.argv[1:]:

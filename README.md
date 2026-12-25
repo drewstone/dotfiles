@@ -10,24 +10,22 @@ Try the guard from a clone, before installing anything:
 
 ```console
 $ git clone https://github.com/drewstone/dotfiles.git && cd dotfiles
-$ echo '{"tool_name":"Bash","tool_input":{"command":"git push --force"}}' \
+$ echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' \
     | claude/hooks/process_guard.py
 {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-"permissionDecisionReason": "process-guard (force-push): Force push refused (`--force`):
-it rewrites published history, and no flag lifts this; [...] push new commits:
-`git push origin HEAD:<branch>`."}}
+"permissionDecisionReason": "process-guard (force-push): This force push rewrites main, which other
+sessions may build on; [...] On your own branch a force push passes when the command names the branch:
+`git push --force-with-lease origin HEAD:<your-branch>`."}}
 ```
 
 ## Commands agents ran, now refused
 
 | An agent runs | Refused because |
 |---|---|
-| `git push --force` | it rewrites published history; push new commits instead |
-| `git commit --no-verify` | it skips the global Git hooks |
+| `git push --force origin main` | it rewrites a branch others build on; your own branch passes |
+| `git push --no-verify` | it skips the scan for secrets and personal details |
 | `gh pr merge --admin` | it bypasses branch protection |
-| `pkill -f node`, `kill -9 -1` | a pattern or broadcast kill reaches other sessions' processes |
-| `gh pr checks --watch` | CI gates the deploy, not the merge |
-| `grep -r TODO ~` | an unbounded scan walks every checkout and cache |
+| `pkill -f node`, `kill -9 -1` | it reaches other sessions' processes; a pattern that names your own script passes |
 | `env`, or `set -x` while loading a secret | the transcript keeps the values |
 | `git stash pop` | worktrees share one stash list, so the top entry can be another session's |
 | `mkfs`, `fsfreeze`, `dmsetup` on a real disk | it can freeze or unboot the host |
@@ -62,7 +60,7 @@ For Codex, `python3 claude/hooks/codex-trust-managed.py ~/.codex ~/.claude/hooks
 The other hooks, registered in [`claude/settings.json`](claude/settings.json) or called by the guard:
 
 - `secret_scan.py`, after Bash, Read and Grep calls, warns when output holds a live-looking credential and gives that key's rotation steps; it logs only the kind, length and SHA-256.
-- `agent-cap-guard.py`, before Agent and Workflow calls, caps live subagents and tells a refused subagent to do the work itself.
+- `workflow-agent-guard.py`, before SendMessage, refuses a message to an agent that a running Workflow owns: it would start a second copy writing the same tree.
 - `page_author.py` stamps each HTML page an agent writes under `~/reviews` with the agent that wrote it, from the Write hook, from [`claude/tools/open`](claude/tools/README.md#open) and from any program that runs `page_author.py <page>`. `page_feedback.py` takes what you type, and the decisions you answer with a button, to that session, tries again until the session has read it, and gives it to the next one started in its directory when it ended first. The page shows each note as saved, delivered, read and answered; the agent answers with [`page-reply`](claude/tools/README.md#page-reply). It keeps your 1 to 10 ratings in `~/.local/state/page-author/ratings.jsonl`. guard-config's `page_author` (`lane_env`, `reach`) names agents that run in lanes.
 - `inject-directive.sh`, at SessionStart, adds the active response-style directive from [`claude/directives`](claude/directives/README.md).
 
@@ -104,7 +102,7 @@ For Codex to read repositories that have only a `CLAUDE.md`, add `project_doc_fa
 
 ```bash
 ls -l ~/.claude/CLAUDE.md ~/.codex/AGENTS.md ~/.config/opencode/AGENTS.md
-echo '{"tool_name":"Bash","tool_input":{"command":"git push --force"}}' \
+echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' \
   | ~/.claude/hooks/process_guard.py
 ~/bin/skills --check
 git/census/census instructions
@@ -118,7 +116,7 @@ The links point into this checkout and the guard prints a `deny`.
 
 This repository is public and names no host, network, account or private tool.
 [`git/hooks/public-denylist`](git/hooks/public-denylist) holds one extended regex per line for those names.
-In any repository with that file at that path, the global `pre-commit` refuses a staged line that matches and prints the file, line and pattern; [`tests/public-scan.test.mjs`](tests/public-scan.test.mjs) scans every tracked file with the same list.
+In any repository with that file at that path, the global `pre-commit` refuses a staged line that matches and prints the file, line and pattern, and `pre-push` reads every commit it sends; [`tests/public-scan.test.mjs`](tests/public-scan.test.mjs) scans every tracked file with the same list.
 
 The names live in an optional private layer at `DOTFILES_PRIVATE` (default `~/.local/share/dotfiles-private`), a repository shaped like this one.
 The installers attach it when it exists; without it, each step that reads it is skipped and the public install is complete.

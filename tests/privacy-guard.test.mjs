@@ -105,3 +105,35 @@ test("still refuses unexempted compact and grouped PANs at punctuation boundarie
     }
   }
 });
+
+// A commit can skip its own hooks, so the push reads every line and message it sends.
+test("a push is refused for a detail, a card, a key or a co-author in a commit that skipped its hooks, and passes without one", () => {
+  const push = (content, message) => {
+    const dir = mkdtempSync(join(tmpdir(), "privacy-push-"));
+    try {
+      const env = { ...process.env, HOME: dir, GIT_PRIVACY_DENYLIST: join(dir, "denylist"), GIT_CONFIG_GLOBAL: join(dir, "gitconfig") };
+      writeFileSync(join(dir, "denylist"), `${DETAIL}\n`);
+      writeFileSync(join(dir, "gitconfig"), "[user]\n\temail = owner@example.invalid\n\tname = Fixture Owner\n[core]\n\thooksPath = /dev/null\n");
+      const git = (...args) => spawnSync("git", args, { cwd: dir, encoding: "utf8", env });
+      git("init", "-q", "-b", "main");
+      for (const [text, subject] of [[content, message], ["clean\n", "later: remove it"]]) {
+        writeFileSync(join(dir, "sp \u00e9.txt"), text);
+        git("add", "*.txt");
+        git("commit", "-qm", subject);
+      }
+      const zero = "0".repeat(40);
+      return spawnSync(resolve("git/hooks/secret-scan"), ["personal-push"], { cwd: dir, encoding: "utf8", env,
+        input: `refs/heads/main ${git("rev-parse", "HEAD").stdout.trim()} refs/heads/main ${zero}\n` });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  assert.equal(push("ordinary\n", "feat: x").status, 0);
+  for (const [content, message, why] of [[`at ${DETAIL}\n`, "x", /personal detail/], ["x\n", `x\n\nsent to ${DETAIL}`, /message:3 .*personal detail/],
+    [`${LUHN_DIGITS}\n`, "x", /payment card number/], ["x\n", "x\n\nCo-Authored-By: A Model <a@example.invalid>", /co-author/]]) {
+    const result = push(content, message);
+    assert.equal(result.status, 1, message);
+    assert.match(result.stderr, why);
+    assert.doesNotMatch(result.stderr, /Fictional/i);
+  }
+});
