@@ -1,6 +1,6 @@
 ---
 name: simplify
-description: Delete dead code, duplicated logic, low-value tests, obsolete tooling and needless abstractions, preserving required behavior.
+description: Delete dead code, duplicated logic, low-value tests, slow or repeated checks, obsolete tooling and needless abstractions, preserving required behavior. Use when agents spend their time waiting on tests or test time is growing.
 ---
 
 # Simplify
@@ -35,6 +35,19 @@ Delete tests that mirror private helpers, assert mock choreography, repeat equiv
 A mocked dependency cannot establish an integration or E2E claim; keep research and calibration evidence, and measure verification time, flakiness and rework, never coverage or test counts.
 
 This policy follows the owner's testing priorities. [Callaway's test-deletion experiment](https://x.com/shcallaway/status/2106142042405453879) motivates the audit; its proposed benefits remain hypotheses.
+
+## Cut test and check time
+
+Test time is a cost every agent pays, so measure it as agent hours spent waiting and running, per merged change, never as a count of tests.
+
+1. Take the last week of run records and rank hours by who started the run, then by command, then by test group. Finished runs hide the ones still queued; count those too.
+2. Cut in this order: checks a tool starts by itself, repeat runs of one commit, tests selected on almost every run, then whole test groups. Single slow files seldom pay.
+3. Replay each idea on the recorded runs before building it: hours saved, and real failures it would have missed. Drop an idea that saves little or loses failures nothing else catches.
+4. Before deleting a check, name what still guards customer data, isolation, sign-in, secrets, billing, migrations and backups. If it is the only guard, move it to the release check first.
+5. Say what the records cannot show. "Never failed" needs records that name the failing test in most red runs.
+
+A new automatic check replaces a costlier one or does not land. Agents push, merge and take other work; a result that arrives later goes to its author. Several agents can cut at once when each owns different files; one of them owns the ranking.
+Compare the same measure a week later and revert a cut that let a real failure reach users.
 
 ## Implement and deliver
 
