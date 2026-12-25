@@ -1,6 +1,7 @@
 {
   "cleanupPeriodDays": 3650,
   "includeGitInstructions": false,
+  "enableArtifact": false,
   "syncClaudeAiSkills": false,
   "deniedMcpServers": [{ "serverName": "claude-artifacts" }],
   "skillOverrides": {
