@@ -647,7 +647,7 @@ test("prod-d1-read: refuses the 2026-11-07 22:50Z production D1 scan, allows a L
   // The exact command, run from the scratchpad that held the agent's D1 reader; the reader is under a temp root.
   const scratch = join(ROOT, "d1-scratchpad");
   mkdirSync(scratch, { recursive: true });
-  writeFileSync(join(scratch, "d1read.py"), fixture("d1read-2026-11-07.py"));
+  writeFileSync(join(scratch, "d1read.py"), readFileSync(resolve("tests/fixtures/process-guard/d1read-2026-11-07.py"), "utf8"));
   const incident = `cd ${scratch} && python3 d1read.py "SELECT outcome, state, origin, count(*) n, min(created_at) lo, max(created_at) hi FROM sandbox_finalizations GROUP BY outcome, state, origin"; python3 d1read.py "SELECT count(*) n FROM sandbox_meta m WHERE EXISTS (SELECT 1 FROM sandbox_finalizations f WHERE f.sandbox_id = m.sandbox_id AND f.origin <> 'create_refused' AND f.outcome IS NOT 'superseded')"`;
   assert.match(reason(incident), /prod-d1-read.*`count\(\)` with no WHERE on a key reads every row.*Read with LIMIT <= 1000, or a bounded indexed lookup: `wrangler d1 execute <db> --remote/s);
   const api = "https://api.cloudflare.com/client/v4/accounts/0000example/d1/database/00000000-0000-4000-8000-000000000000/query";

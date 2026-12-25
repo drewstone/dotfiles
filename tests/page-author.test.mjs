@@ -50,6 +50,12 @@ async function home({ listener = true, session = true, env = {} } = {}) {
     assert.equal(r.status, 0, r.stderr)
     return r
   }
+  // One Write call: the hook before it, then the file with the content the hook left.
+  h.write = (name) => {
+    const tool_input = { file_path: join(h.reviews, name), content: PAGE }
+    const out = h.hook(['python3', join(HOOKS, 'process_guard.py')], { hook_event_name: 'PreToolUse', session_id: SID, tool_name: 'Write', tool_use_id: 't', cwd: join(root, 'work'), tool_input })
+    writeFileSync(tool_input.file_path, (out.hookSpecificOutput?.updatedInput ?? tool_input).content)
+  }
   if (listener) {
     h.listener = spawn('python3', [join(HOOKS, 'page_feedback.py')], { env: vars, stdio: 'ignore' })
     test.after(() => h.listener.kill())
@@ -112,25 +118,25 @@ test('one stamp: a second pass changes nothing, and another agent\'s stamp stays
 
 test('an author no listener reaches is named with how to reach it, and gets no box', async () => {
   const lane = await home({ session: false, env: { LANE_FILE: '/state/north--charts.md', CODEX_THREAD_ID: 'c0dec0de-1' } })
-  lane.call(`printf '%s' '${PAGE}' > ~/reviews/h.html`)
+  lane.write('h.html')
   assert.match(lane.read('reviews/h.html'), /Written by <b>north:charts<\/b>.*message-lane north:charts &quot;\.\.\.&quot;/)
   assert.doesNotMatch(lane.read('reviews/h.html'), BOX)
   const codex = await home({ session: false })
-  codex.call(`printf '%s' '${PAGE}' > ~/reviews/i.html`, ['codex'])  // the hook payload names the thread
+  codex.write('i.html')  // the hook payload names the thread
   assert.match(codex.read('reviews/i.html'), /Written by <b>Codex 11111111<\/b>.*codex resume 11111111-aaaa/)
   assert.doesNotMatch(codex.read('reviews/i.html'), BOX)
   const elsewhere = await home({ listener: false })
-  elsewhere.call(`printf '%s' '${PAGE}' > ~/reviews/j.html`)
+  elsewhere.write('j.html')
   assert.match(elsewhere.read('reviews/j.html'), /Written by <b>page writer<\/b>/)
   assert.doesNotMatch(elsewhere.read('reviews/j.html'), BOX, 'a machine without the listener shows no box')
   const nobody = await home({ session: false })
-  nobody.call(`printf '%s' '${PAGE}' > ~/reviews/k.html`)
+  nobody.write('k.html')
   assert.equal(nobody.read('reviews/k.html'), PAGE)
 })
 
 const stamped = async () => {
   const h = await home()
-  h.call(`printf '%s' '${PAGE}' > ~/reviews/p.html`)
+  h.write('p.html')
   return { h, token: h.token('p.html') }
 }
 const ASK = { decision: 'Renew the vendor, or run a "bake-off"', rec: 'Recommendation: run the bake-off.' }
@@ -253,7 +259,7 @@ test('a reload shows each note with its times and the author\'s reply', async ()
   assert.notEqual(spawnSync('sh', [resolve('claude/tools/page-reply'), 'none', 'x'], { encoding: 'utf8', env: h.vars }).status, 0)
   const kept = await note(h, token)
   assert.deepEqual([kept.text, kept.replies.map((r) => r.text), kept.at <= kept.readAt, kept.readAt <= kept.replies[0].at], ['too long', ['Cut it by half.'], true, true])
-  h.call(`printf '%s' '${PAGE}' > ~/reviews/p.html`)
+  h.write('p.html')
   assert.equal((await note(h, h.token('p.html'))).id, id, 'the page written again still shows it')
 })
 
