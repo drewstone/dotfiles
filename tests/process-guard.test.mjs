@@ -136,7 +136,7 @@ test("raw-gh: refuses GitHub reached around the gh wrapper, locally, over ssh an
     // Review of the first cut: spellings that name a real gh without a plain /usr/bin/gh first word.
     "${G:-/usr/bin/gh} pr merge 1", "cd /tmp && ../usr/bin/gh pr merge 1", "//usr/bin/gh pr merge 1", "/usr/local/../bin/gh pr merge 1",
     "/proc/self/root/usr/bin/gh pr merge 1", "exec -a x /usr/bin/gh pr merge 1", "setsid /usr/bin/gh pr merge 1",
-    "stdbuf -oL /usr/bin/gh pr merge 1", "watch -n 5 /usr/bin/gh pr checks 1", "script -qc '/usr/bin/gh pr merge 1' /dev/null",
+    "stdbuf -oL /usr/bin/gh pr merge 1", "watch -n 5 /usr/bin/gh pr merge 1", "script -qc '/usr/bin/gh pr merge 1' /dev/null",
     "$(which -a gh | tail -1) pr merge 1", "p=$(which -a gh | sed -n 2p); $p pr merge 1", `perl -e 'exec "/usr/bin/gh", "pr", "merge", "1"'`,
     `ruby -e 'system("/usr/bin/gh pr merge 1")'`, `python3 -c "import os; os.execv('/usr/bin/gh', ['gh', 'pr', 'merge', '1'])"`,
     `PATH=${REALBIN}:$PATH gh pr merge 1`, "U=HTTPS://API.GITHUB.COM; curl -X PUT $U/repos/o/r/pulls/1/merge",
