@@ -1,0 +1,16 @@
+{
+  "origin": "https://app.example.com",
+  "phone": [390, 720],
+  "brand": { "paper": "#0b3459", "ink": "#ffffff", "font": "inter.woff2" },
+  "poster": 1,
+  "clips": {
+    "bill": { "take": "bill", "keep": [[0.2, 2.6], [4.7, 8.2, [18, 66, 354, 654]]] }
+  },
+  "film": [
+    { "take": "bill", "say": "Billed $14,950. The contract supports $12,600.", "keep": [[0.3, 1.6], [4.7, 8.2]] }
+  ],
+  "shapes": {
+    "wide": { "frame": [1600, 900], "phone": [1040, 34, 451, 832], "round": 34, "words": [96, 0, 820, 900, 76] },
+    "tall": { "frame": [720, 1280], "phone": [60, 172, 600, 1108], "round": 30, "words": [60, 0, 600, 172, 39] }
+  }
+}
