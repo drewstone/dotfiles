@@ -682,7 +682,8 @@ test("refused-call: an operator's order call is refused in a command, a temp scr
 
 test("override-grant: a CC_ALLOW_* is never handed to a child, a profile or a settings file; a per-command flag and a read pass", () => {
   check(["CC_ALLOW_REFUSED_CALL=1 python3 x.py", "CC_ALLOW_MAC_BUILD=1 claude -p go", "CC_ALLOW_MAC_BUILD=1 acme-lane start x",
-    "export CC_ALLOW_MAC_BUILD=1; codex exec go", "echo 'export CC_ALLOW_MAC_BUILD=1' >> ~/.zshrc"], "deny");
+    "export CC_ALLOW_MAC_BUILD=1; codex exec go", "echo 'export CC_ALLOW_MAC_BUILD=1' >> ~/.zshrc",
+    "python3 -c \"import os; os.environ['CC_ALLOW_MAC_BUILD'] = '1'; os.execvp('claude', ['claude'])\""], "deny");
   check(["CC_ALLOW_MAC_BUILD=1 pnpm build", "[ \"$CC_ALLOW_MAC_BUILD\" = 1 ] && echo on",
     "grep -n CC_ALLOW_ ~/.claude/settings.json"], "allow");
   const write = (file_path) => spawnSync(HOOK, [], { input: JSON.stringify({ tool_name: "Write", session_id: SESSION,

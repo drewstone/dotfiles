@@ -7,8 +7,8 @@ as NUL, so a flag inside a quoted string is not the command's flag), each such w
 or `< file` / `cat file |` feeds it (script_text), and `| <stage>` per stage piped into a shell or interpreter reading its program
 from stdin; 'a'+'b' reads 'ab'. Text is not a call: an inert command (cat, grep) counts only its cwd and targets, a message command
 (gh pr comment, "message_commands") not its prose. No agent's command lifts a refusal: the owner runs the call in their own terminal.
-override-grant: a CC_ALLOW_* set for an agent or session launcher ("agent_launchers"), a session flag set by any command, or a
-CC_ALLOW_* written to settings*.json, a shell profile or an env file (Write, Edit too).
+override-grant: a CC_ALLOW_* set for an agent or session launcher ("agent_launchers"), a session flag set by any command, a
+CC_ALLOW_* a program puts in an environment, and one written to settings*.json, a shell profile or an env file (Write, Edit too).
 """
 import json
 import re
@@ -28,6 +28,8 @@ MESSAGE = re.compile("|".join([r"(?:\S*/)?gh(?:-[\w.-]+)? (?:pr|issue|release) (
                                *CONFIG.get("message_commands", [])]))
 SESSION_ONLY = {"CC_ALLOW_BROADCAST_KILL", "CC_ALLOW_D1_SCAN", "CC_ALLOW_ENV_DUMP", "CC_ALLOW_REFUSED_CALL", "CC_ALLOW_VISIBLE_UI"}  # the owner's alone
 LAUNCHERS = {"claude", "codex", "opencode", "tmux", "screen", "systemd-run", *CONFIG.get("agent_launchers", [])}
+# In a program: its own environment, or the one it hands a child.
+GRANT = re.compile(r"\b(?:environ|process\.env|putenv|setenv|setdefault)\b[^\n]{0,40}CC_ALLOW_\w+|CC_ALLOW_\w+['\"]\s*:")
 TARGET = re.compile(r"(?:^|/)(?:settings[\w.-]*\.json|\.\w*(?:rc|env|profile))\b")
 GRANT_WHY = ("A CC_ALLOW_* in a process's environment lifts that rule for every command of the agents and shells it starts, so it "
              "is never handed to a child, a settings file or a profile; session flags are the owner's, set before the session "
@@ -69,7 +71,7 @@ def rule_refused_call(cmd, script_text):
 def rule_override_grant(cmd):
     names, text = {n for n in cmd.env if n.startswith("CC_ALLOW_")}, " ".join(cmd.argv + cmd.heredocs)
     files = cmd.writes + (cmd.argv[1:] if cmd.prog not in INERT else [])
-    if names & SESSION_ONLY or names and cmd.prog in LAUNCHERS or (
+    if names & SESSION_ONLY or names and cmd.prog in LAUNCHERS or INTERPRETERS.match(cmd.prog) and GRANT.search(text) or (
             "CC_ALLOW_" in text and any(TARGET.search(f) for f in files)):
         return "override-grant", "a CC_ALLOW_* handed to a child", GRANT_WHY, None
     return None

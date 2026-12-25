@@ -44,6 +44,8 @@ import time
 
 sys.pycache_prefix = os.path.join(os.path.expanduser("~"), ".cache", "claude-hooks")  # compiled modules, outside the checkout
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+# A deploy replaces these files one by one: a call that starts between two of them is refused, never let through.
+sys.excepthook = lambda kind, error, _: (print(f"process-guard: its files are being updated ({error}); run the command again.", file=sys.stderr), os._exit(2))
 from process_guard_secrets import flush_secret_read, grep_shows_no_secret, rule_credential_read, rule_credential_tool, rule_env_dump, track_secret_read  # noqa: E402
 READ = None
 if __name__ == "__main__" and sys.argv[1:] == ["--read"]:  # a Read or Grep call: one rule, and almost every call ends here
@@ -60,6 +62,7 @@ from process_guard_builds import rule_no_build_host  # noqa: E402
 from process_guard_github import rule_raw_gh  # noqa: E402
 from process_guard_d1 import rule_prod_d1_read  # noqa: E402
 from process_guard_calls import SESSION_ONLY, rule_grant_file, rule_override_grant, rule_refused_call, rule_refused_page  # noqa: E402
+sys.excepthook = sys.__excepthook__
 
 CONFIG = guard_config("process_guard", {})
 HOME = os.path.expanduser("~")
