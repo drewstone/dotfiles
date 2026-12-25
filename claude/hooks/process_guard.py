@@ -2,7 +2,7 @@
 """The one PreToolUse Bash guard (also on Write/Edit, Read/Grep and browser calls). It refuses a command only for harm it would do.
 
   admin-merge   `gh pr merge --admin` (or through a `gh-<name>` wrapper) and branch-protection writes through `gh api`.
-  raw-gh        GitHub reached around the operator's gh wrapper (process_guard_github.py).
+  raw-gh        A GitHub write or token read around the operator's gh wrapper; reads pass (process_guard_github.py).
   force-push    a force push to a shared branch (main, master, develop, production, staging, release*), to a branch the command
                 does not name, or --mirror. An agent's own branch passes.
   hooks-bypass  a push that skips the global pre-push hook, which reads every commit it sends for secrets and personal details,
