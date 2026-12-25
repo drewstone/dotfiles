@@ -9,6 +9,10 @@ if [ -n "$refs" ] && command -v git-push-notify >/dev/null 2>&1; then
 fi
 feed() { if [ -n "$refs" ]; then printf '%s\n' "$refs"; fi; }
 
+# Personal details, payment cards, private material and credentials in messages: every commit this push sends, whether or not
+# its own hooks ran.
+"$(dirname "${BASH_SOURCE[0]}")/secret-scan" personal-push < <(feed)
+
 HOOKS_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/bin/ai-agent-hooks.mjs"
 if [ -x "$HOOKS_BIN" ]; then
   exec "$HOOKS_BIN" run pre-push "$@" < <(feed)

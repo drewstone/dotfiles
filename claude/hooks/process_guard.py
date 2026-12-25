@@ -1,84 +1,39 @@
 #!/usr/bin/env -S python3 -S
-"""The one PreToolUse Bash guard (also on Write/Edit, Read/Grep and browser calls) for the rules agent briefs kept failing to hold.
+"""The one PreToolUse Bash guard (also on Write/Edit, Read/Grep and browser calls). It refuses a command only for harm it would do.
 
-Each rule below replays a command agents actually ran while their briefs said not to:
-
-  admin-merge   `gh pr merge ... --admin` (or through a `gh-<name>` wrapper), and branch-protection
-                writes through `gh api`. Both bypass the repository's merge protection.
-  raw-gh        GitHub reached around the operator's gh wrapper (`gh`), as an agent replayed a merge it refused: a word
-                naming a gh other than the shim (first gh on PATH, a script) outside path probes and --version/help; `command -p`,
-                `env -i` or a PATH whose first gh is not the shim; `which -a gh`; a `raw_gh` variable; `gh auth token`; `dotenvx get`
-                of a `github_tokens` name; curl/wget/httpie/python/node sending api.github.com a token or write. No override; `raw_gh_instead`: what to run.
-  force-push    `git push -f`, `--force-with-lease`, `+refspec`, mostly to amend an agent's own fresh branch. No flag lifts
-                it; the owner runs a force-push in their own terminal.
-  hooks-bypass  `git -c core.hooksPath=/dev/null commit`, `-c core.hooksPath=.husky commit`,
-                `commit --no-verify`, GIT_CONFIG_* overrides and `git config core.hooksPath` skip the global privacy,
-                secret and commit-msg hooks. A throwaway fixture repo (under a temp dir with no remote, or created by
-                `git init` in the same command) may still set core.hooksPath, as the global hooks document.
-  shared-stash  bare `git stash pop` / `apply`. Every worktree of a repo shares one stash list, so the newest entry can be
-                another session's. A named entry must come from a `_wt` worktree this session created
-                (wt-new's .wt-owner, or a `git worktree add` in its transcripts) and its branch. Passes: a bare pop of the entry
-                the same command pushed in a one-worktree checkout; `git stash apply ${s:?}` of `s=$(git stash create)` (process_guard_git.py).
-  mac-build     whole-repo installs, builds, test runs, turbo runs, image builds and signoff on a Mac whose
-                guard-config sets `mac_build` (the refusal's hint). Single test files stay local. Allowed when
-                the command sets CC_ALLOW_MAC_BUILD=1. no-build-host: process_guard_builds.py.
-  pattern-kill  `pkill`/`killall` by pattern, and `kill` fed by `pgrep <pattern>` or `pidof` (`kill $(pgrep -f X)`, a variable,
-                a for/while loop, `| xargs kill`). Over ssh the pattern also matches the ssh session's own command line.
-                `pgrep -P <pid>` and `pkill -P <pid>` (not 0 or 1) stay allowed.
-  broadcast-kill  `kill 0`, `kill -1`, `kill -9 -1`, `kill -- -<pgid>`: a target of 0 or a negative pid
-                signals the caller's process group, a whole group or every process the user owns. Both kill
-                rules: override CC_ALLOW_BROADCAST_KILL=1, set by the owner for the session (not on a command).
-  prod-d1-read  an unbounded or unkeyed-aggregate SELECT against production Cloudflare D1, through `wrangler d1 execute
-                --remote` or the D1 query API: one 473k-row read overloaded D1 (process_guard_d1.py).
-  xtrace-secrets  shell tracing (`bash -x`, `sh -x`, `set -x`, `set -o xtrace`, BASH_XTRACEFD)
-                while the traced scope loads or expands a secret: dotenvx run/get, sourcing or
-                reading a .env, key, token or secrets file, a *_KEY/*_TOKEN variable set from an
-                expansion or expanded in a command, `gh auth token`. A traced script is read (a remote one over ssh,
-                once, 10 s timeout; unreadable means allowed).
-  env-dump      printing environment VALUES into the transcript: bare `env`/`printenv`/`export -p`/`declare -x`/`set`,
-                `env | grep X`, /proc/<pid>/environ, `printenv KEY` or `echo $X_TOKEN` of a secret-named variable, env written
-                to a file, a python or node one-liner printing os.environ or process.env whole, and a read of a secret file
-                (process_guard_secrets.py). Names (`compgen -e`, `sorted(os.environ)`, `grep -o '^(A|B)='`),
-                counts (`wc`), exact non-secret names (`grep '^(PORT|TMPDIR)='`, `printenv PORT`), a non-command `env` and
-                `env VAR=x cmd` pass, but not `cut -d= -f1`, sed or awk: a multi-line value's later lines hold no NAME=.
-                Override CC_ALLOW_ENV_DUMP=1, set by the owner for the session.
-  credential-read  printing a credential file into the transcript (process_guard_secrets.py): a dotenv file, a tool or cloud
-                credential store, a private key, a vault export, or a guard-config `credential_files` path, through a reader
-                (`cat`, `head`, `jq .`, `grep` printing lines), an inline program that opens it and prints (`python3 -c`,
-                `node -e`), the Read tool, or the Grep tool printing content. The tool that uses the file, a script given its
-                path, `KEY=$(cat f) cmd`, hashes, sizes and names (`jq keys`, `grep -o '^NAME='`) pass. The Read and Grep
-                hook runs `process_guard.py --read`, which loads the rest of the guard only for a hit. Override: env-dump's.
-  refused-call  a call matching an operator rule in `refused_calls` (a purchase API, say), made outside its owning tool; no flag
-                lifts it; the owner runs it by hand. override-grant: a CC_ALLOW_* handed to a child (process_guard_calls.py, both).
-  broad-scan    grep -r, rg, find, fd or du rooted at /, /home, /mnt, the home or a sprawling tree under it (and guard-config
-                "scan-guard" `broad`). A find with -maxdepth up to 3 passes, -xdev bounds /mnt; on Linux and after ssh up to 6
-                passes unless it can enter /mnt/traces, and so does du -x. A root set by a variable and a piped rg with no path
-                pass. CC_GUARD_UNAME stands in for uname.
-                Under a guard-config "scan-guard" `archive_roots` path (default /mnt/traces, a slow drive) any whole-tree read is
-                refused, with `archive_hint` naming the tool that reads under an IO budget: find (past -maxdepth 1), du, grep -r,
-                rg, ls -R, tree, a checksum of a glob or directory, tar c, cp -r, rsync. A single file and `ls <dir>` pass.
-  visible-ui    on the Mac, `osascript` that addresses Google Chrome, Safari or System Events keystrokes and clicks (or whose script
-                cannot be read), and any `screencapture`: the owner's browser, windows and screen are not an agent's. Drive headless
-                Playwright with recordVideo and a storage state. Override CC_ALLOW_VISIBLE_UI=1, the owner's for the session.
-  host-blast    a local verb that can freeze, wedge or unboot the host (fsfreeze -f, unshare -m, mount over a kernel
-                filesystem, dmsetup, LVM or mkfs on a real disk, dd onto one, sysrq, reboot), and any command naming
-                format-traces-drive. A command matching guard-config "host-blast-guard" `vm_command` passes. Root wrappers in
-                host/ are the second line. Listing forms (fdisk -l, parted print) and loop or mapper devices pass.
-  empty-var-rm  rm or rmdir whose target an empty or unset variable, or an empty command substitution, turns into /, a top-level
-                path or the home directory (`rm -rf $B/t/*` in a loop, three lanes on 12-16). Claude Code holds these at a menu only a
-                person answers; the refusal names the fix instead: a fresh `T=$(mktemp -d)` per run, `rm -rf "$T"` after, or one
-                literal absolute path per rm. ${B:?}, a literal assignment in the command and a for list of literals pass. No override.
+  admin-merge   `gh pr merge --admin` (or through a `gh-<name>` wrapper) and branch-protection writes through `gh api`.
+  raw-gh        GitHub reached around the operator's gh wrapper (process_guard_github.py).
+  force-push    a force push to a shared branch (main, master, develop, production, staging, release*), to a branch the command
+                does not name, or --mirror. An agent's own branch passes.
+  hooks-bypass  a push that skips the global pre-push hook, which reads every commit it sends for secrets and personal details,
+                and a change of core.hooksPath. A commit that skips its hooks passes: the push reads it.
+  shared-stash  a bare `git stash pop` or `apply` that can take another session's entry (process_guard_git.py).
+  mac-build     installs, builds, whole test suites and signoff on a Mac whose guard-config sets `mac_build` (the refusal's
+                hint). Up to three test files pass. Override CC_ALLOW_MAC_BUILD=1. no-build-host: process_guard_builds.py.
+  pattern-kill  `pkill`, `killall`, and a `kill` fed by `pgrep` or `pidof`, whose pattern names a program every session runs
+                (node, chrome, claude, run.sh) or nothing. A pattern that names one job passes: its script, folder, port or id.
+  broadcast-kill  `kill 0` and `kill -9 -1`. Both kill rules: override CC_ALLOW_BROADCAST_KILL=1, the owner's for the session.
+  prod-d1-read  a SELECT that reads a whole production D1 table (process_guard_d1.py).
+  xtrace-secrets  shell tracing (`bash -x`, `set -x`, BASH_XTRACEFD) while the command loads or expands a secret.
+  env-dump      environment VALUES in the transcript: a bare `env`, `printenv`, `export -p` or `set`, `/proc/<pid>/environ`, a grep
+                of one that can match a secret, `echo $X_TOKEN`, an inline program printing the whole environment, and a file under
+                guard-config `secret_dirs`. Names, counts and non-secret variables pass. Override CC_ALLOW_ENV_DUMP=1, the owner's.
+  credential-read  a credential file printed into the transcript by a command, the Read tool or the Grep tool
+                (process_guard_secrets.py). The Read and Grep hook runs `--read`, which loads the rest of the guard only for a hit.
+  refused-call  a call matching an operator rule in `refused_calls` (a purchase, say), and override-grant (process_guard_calls.py).
+  archive-scan  a recursive read of a whole guard-config "scan-guard" `archive_roots` tree, a slow drive (process_guard_host.py).
+  visible-ui    on the Mac, `screencapture`, and `osascript` that drives a browser or System Events: the owner's screen.
+  host-blast    a local verb that can freeze, wedge or unboot the host, and any command naming the disk eraser.
+  empty-var-rm  a local rm that an empty variable turns into / or a top-level path. Claude Code holds that call at a menu only a
+                person answers, so the refusal names the fix instead.
   Private rules: each file in guard-config `rule_modules` defines process_guard_rule(command, payload) -> None or (rule,
                 summary, reason); a module that fails to load or raises is logged and skipped.
-A wrapper's command (`sudo`, `timeout`, `npx`, `corepack`, `uv run`, `dotenvx run --`, `docker exec <container>`: WRAPPERS) is the command.
-Commands inside `ssh host '...'`, `bash -c`, `eval`, heredocs fed to a shell and `<runner> ... -- <command>` (a command named
-in `remote_runners`) are parsed too (an admin merge on another host has the same effect); the build rules skip remote
-commands. So are ad-hoc scripts the command runs (`bash x.sh`, `./x.sh`, `source x.sh`, `bash -s < x.sh`, `ssh host bash -s
-< x.sh`) when a heredoc in the same command wrote them or they sit under a temp root. A repository's own scripts are not
-read. Operator values (hosts, commands, secret stores) come from guard-config.json's "process_guard"; absent keys: rule off.
-Every denial ends with the command that is allowed instead. Each denial and override is one row of
-~/.claude/logs/process-guard.log: rule, session, agent and the whole command, key-shaped values redacted.
-Only a payload that is not JSON passes unread (exit 0, no output); a command no rule can read is refused.
+
+The shell text is parsed, so words in a file body, a search pattern or a message are not commands. A wrapper's command (WRAPPERS)
+is the command. Commands inside `ssh host '...'`, `bash -c`, `eval`, heredocs fed to a shell and `<runner> ... -- <command>` are
+read too, and so is an ad-hoc script the command runs, when this command wrote it or it sits under a temp root. A repository's own
+scripts are not. Every denial names the command that is allowed instead and adds one row to ~/.claude/logs/process-guard.log,
+key-shaped values redacted. Only a payload that is not JSON passes unread; a command no rule can read is refused.
 """
 import json
 import os
@@ -89,7 +44,7 @@ import time
 
 sys.pycache_prefix = os.path.join(os.path.expanduser("~"), ".cache", "claude-hooks")  # compiled modules, outside the checkout
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from process_guard_secrets import flush_secret_read, rule_credential_read, rule_credential_tool, rule_env_dump, track_secret_read  # noqa: E402
+from process_guard_secrets import flush_secret_read, grep_shows_no_secret, rule_credential_read, rule_credential_tool, rule_env_dump, track_secret_read  # noqa: E402
 READ = None
 if __name__ == "__main__" and sys.argv[1:] == ["--read"]:  # a Read or Grep call: one rule, and almost every call ends here
     try:
@@ -99,7 +54,7 @@ if __name__ == "__main__" and sys.argv[1:] == ["--read"]:  # a Read or Grep call
     if not rule_credential_tool(READ):
         sys.exit(0)
 from secret_scan import guard_config, redact  # noqa: E402
-from process_guard_host import host_blast_command, rule_broad_scan, rule_empty_var_rm, rule_host_blast, rule_visible_ui  # noqa: E402
+from process_guard_host import host_blast_command, rule_archive_scan, rule_empty_var_rm, rule_host_blast, rule_visible_ui  # noqa: E402
 from process_guard_git import git_out, rule_shared_stash  # noqa: E402
 from process_guard_builds import rule_no_build_host  # noqa: E402
 from process_guard_github import rule_raw_gh  # noqa: E402
@@ -343,7 +298,7 @@ class Context:
         self.cwd = cwd
         self.remote = remote
         self.host = host  # the ssh host a remote context runs on
-        self.events = [] if events is None else events  # ("secret", what, traced), ("remote-traced-script", ...)
+        self.events = [] if events is None else events  # ("secret", what, traced), ("env-dump", what), ("credential-read", what)
         self.xtrace = False  # this shell prints each command with its expansions (set -x, bash -x)
         self.git_init = False
         self.scratch_package = False  # a package.json was created here (npm init, > package.json)
@@ -356,6 +311,7 @@ class Context:
         self.chain = []  # argvs of the pipeline so far, for what feeds `xargs` or `while read`
         self.env_pending = None  # an env dump upstream in this pipeline, cleared by a names-only stage
         self.secret_pending = None  # a secret file's bytes still flowing, see process_guard_secrets
+        self.loaded = False  # a vault or a sourced file put values into this environment
         self.stashed = False  # a `git stash` / `stash push` ran earlier in this command
 
 
@@ -455,47 +411,62 @@ def references(text, names):
     return any(m.group(1) in names or m.group(2) in names for m in VAR.finditer(text))
 
 
-def pattern_pids(argv, tainted):
-    """The pattern (or True) when argv selects pids by one: `pgrep <pattern>`, `pgrep -u <user>`, `pidof <name>`, or `pgrep -P`
-    of 0, 1 (every orphan: Slack, postgres) or a parent found that way. `pgrep -P <pid>` and `-F <pidfile>` select exactly."""
+# Words that name no one job: programs every session runs, common script names, and the folders all their paths share. guard-config
+# `shared_names` adds the operator's own.
+SHARED = set("""node nodejs bun deno npm npx pnpm yarn corepack python python3 uv ruby perl java go cargo rustc bash sh zsh ssh sshd tmux
+screen git gh claude codex opencode kimi pi chrome chromium google helper renderer headless headless_shell chrome-headless-shell
+firefox safari webkit playwright playwright-core xvfb vite vitest jest tsc tsx esbuild turbo next wrangler workerd miniflare docker dockerd
+containerd postgres redis caddy nginx uvicorn http.server ffmpeg curl rsync scp cat sleep tail grep find timeout nohup sudo finder dock warp
+slack mcp server client dev start run serve test tests watch wait worker main index app build check verify gate loop job install fleet process script command args type user-data-dir users home code wt _wt worktrees tmp private var folders local share
+state agent-work scratchpad applications library opt homebrew usr bin lib node_modules dist src scripts cache config the and
+all""".split()) | {*CONFIG.get("shared_names", []), os.path.basename(HOME).lower()}
+
+
+def names_one_job(pattern, env):
+    """Whether a pgrep or pkill pattern holds a word that only one job's command line has: its script, folder, port or id. An
+    unknown variable counts as empty, since that is what it can be; each `a|b` branch must name a job."""
+    text = VAR.sub(lambda m: env.get(m.group(1) or m.group(2)) or " ", pattern)
+    text = re.sub(r"\$\([^)]*\)", " ", re.sub(r"\[(\w)\]", r"\1", text)).replace("\\", "")
+    text = re.sub(r"\[[^\]]*\]", "0", text)  # a class such as 876[567]
+
+    def own(part):
+        for word in re.findall(r"[\w.-]+", re.sub(r"(?:^|\s)--?[a-zA-Z][\w-]*", " ", part)):
+            stem = re.sub(r"\.(?:[cm]?[jt]sx?|py|sh|log)$", "", word.strip(".-").lower())
+            if len(stem) > 2 - (stem != word.lower()) and stem not in SHARED and not re.fullmatch(r"claude-\d+|python[\d.]*|\d{1,3}", stem):
+                return True
+        return False
+    return all(own(part) for part in (text.split("|") if "(" not in text else [text]))
+
+
+def pattern_pids(argv, tainted, env):
+    """True when argv selects other sessions' pids: `pidof`, a `pgrep` whose pattern names no one job, `pgrep -u <user>`, or `pgrep -P`
+    of 0, 1 (every orphan) or of a parent found that way. `pgrep -P <pid>` and `-F <pidfile>` select exactly."""
     if not argv:
         return False
     prog = os.path.basename(argv[0])
-    if prog == "pidof":
-        return True
     if prog != "pgrep":
-        return False
-    exact, i = False, 1
+        return prog == "pidof"
+    exact, shared, i = False, False, 1
     while i < len(argv):
         a = argv[i]
         name = a.split("=", 1)[0]
         if name in PGREP_VALUE:
             value = a.split("=", 1)[1] if "=" in a else (argv[i + 1] if i + 1 < len(argv) else "")
             if name in ("-P", "--parent", "-F", "--pidfile"):
-                if references(value, tainted) or "$(" in value or {"0", "1"} & set(value.split(",")):
-                    return True
-                exact = True
+                exact, shared = True, shared or references(value, tainted) or bool({"0", "1"} & set(value.split(",")))
             i += 1 if "=" in a else 2
-            continue
-        if a.startswith("-"):
+        elif a.startswith("-"):
             i += 1
-            continue
-        return a or True  # a pattern
-    return not exact
+        else:  # on a Mac every word from here on is a pattern of its own, so `-P 1` after the pattern matches every "1"
+            return not all(names_one_job(p, env) for p in argv[i:]) and (shared or not exact or i + 1 < len(argv))
+    return shared or not exact
 
 
-def pattern_source(text, tainted):
-    """True when a word's value comes from a pattern match: a substitution running one, or a
-    variable that holds one's output."""
+def pattern_source(text, tainted, env):
+    """True when a word's value is such pids: a substitution that selects them, or a variable that holds them."""
     if references(text, tainted):
         return True
-    if "$(" not in text and "`" not in text:
-        return False
-    for seg in lex(text):
-        _, argv = strip_prefix(seg.words)
-        if pattern_pids(argv, tainted):
-            return True
-    return False
+    return ("$(" in text or "`" in text) and any(pattern_pids(strip_prefix(seg.words)[1], tainted, env) for seg in lex(text))
 
 
 SECRET_NAME = re.compile(r"(?:^|_)(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PAT|CREDENTIALS?)$", re.I)
@@ -599,33 +570,6 @@ def read_local(path, cwd, env):
     return None if b"\0" in data else data.decode("utf-8", "replace")
 
 
-def remote_quote(path):
-    if path in ("~", "$HOME"):
-        return '"$HOME"'
-    for prefix in ("~/", "$HOME/", "${HOME}/"):
-        if path.startswith(prefix):
-            return '"$HOME"/' + shlex.quote(path[len(prefix):])
-    return shlex.quote(path)
-
-
-def fetch_remote(host, cwd, path):
-    """A remote script's text, read over ssh, or None (no fetch, failure, timeout)."""
-    if os.environ.get("CC_GUARD_NO_REMOTE_FETCH") == "1" or not host or "$" in path.replace("$HOME", ""):
-        return None
-    remote = (f"cd {remote_quote(cwd)} 2>/dev/null; " if cwd and "$" not in cwd.replace("$HOME", "") else "") + \
-        f"head -c {SCRIPT_LIMIT} -- {remote_quote(path)}"
-    ssh = os.environ.get("CC_GUARD_SSH", "ssh")
-    try:
-        import subprocess
-        r = subprocess.run([ssh, "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", host, remote],
-                           capture_output=True, timeout=10)
-    except Exception:
-        return None
-    if r.returncode != 0 or b"\0" in r.stdout:
-        return None
-    return r.stdout.decode("utf-8", "replace")
-
-
 SCRIPT_LIMIT = 256 * 1024
 SCRIPT_DEPTH = 3
 
@@ -655,40 +599,24 @@ def nested(text, cwd, remote, ctx, origin):
         ctx.origin = outer
 
 
+SECRET_SOURCE = re.compile(r"dotenvx|security |auth token|\.key\b|\.env\b|secret|token", re.I)
 ENV_SECRET_VAR = re.compile(r"^(?!.*(?:_FILE|_PATH|_DIR|_SOCK|NAME)$).*(?:KEY|TOKEN|SECRET|PASSW|CREDENTIAL|AUTH|COOKIE)", re.I)
 PROC_ENVIRON = re.compile(r"/proc/[^\s/]+/environ")
-ENV_PASSTHROUGH = {"grep", "egrep", "fgrep", "rg", "sort", "uniq", "head", "tail", "tr", "cat", "column"}
-NAMED_ENV = re.compile(r"(?:sorted|list|len|set|keys)\(\s*(?:os\.environ|process\.env)\s*\)|\bin\s+(?:os\.environ|process\.env)"
-                       r"\b(?!\s*[.\[])|(?:os\.environ|process\.env)\s*(?:\[\s*[\"']|\.get\(\s*[\"']|\.keys\(\))|process\.env\.\w"
-                       r"|dict\(\s*os\.environ\s*,|\*\*\s*os\.environ|\.\.\.\s*process\.env|\benv\s*=\s*(?:os\.environ|process\.env)\b"
-                       r"(?!\s*[.\[])|(?:os\.environ|process\.env)\s*\.\s*(?:copy|update|setdefault|pop)\(")  # names, or a child's env
+ENV_PASSTHROUGH = {"grep", "egrep", "fgrep", "rg", "sort", "uniq", "head", "tail", "tr", "cat", "column", "sed", "awk", "cut", "less", "more", "tee", "jq", "base64", "perl",
+                   "xargs", "while", "read", "nl", "paste", "fold", "strings", "xxd", "od", "bat"}
+ENV_WHOLE = re.compile(r"(?:\bp?print|console\.\w+|dumps|stringify|\.write)\s*\(\s*(?:(?:dict|json\.dumps|JSON\.stringify|str|repr)\s*\(\s*)?"
+                       r"(?:os\.environ|process\.env)\s*[,)]|\bin\s+(?:sorted\s*\(\s*)?os\.environ\.items\(\)\)?\s*:\s*print\(|\bprint\((?:[^()]|\([^()]*\))*\)\s+for\b[^\n]*os\.environ"
+                       r"|print\((?:sorted|list)\(os\.environ\.items\(\)|Object\.entries\(process\.env\)\)[^;]*console\.|^\s*process\.env\s*$", re.M)
+ENV_NAMES = re.compile(r"s(.)=\.\*\1(?:(?!\1)[^&\\])*\1|-F\s*=.*\{\s*print \$1\s*\}|(?=.*-d\s*=).*-f\s*1\b")  # sed 's/=.*//', awk -F= '{print $1}', cut -d= -f1
 NOT_SHELL = re.compile(r"#!(?![^\n]*\b(?:ba|z|da|k)?sh\b)")  # a shebang that names no shell
 
 
-def py_code(text):
-    """Python source with its string literals blanked: a program that edits a file carries the text it writes."""
-    import io
-    import tokenize
-    starts, out, last = [0], [], 0
-    for line in text.split("\n"):
-        starts.append(starts[-1] + len(line) + 1)
-    try:
-        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
-            if tok.type == tokenize.STRING or tokenize.tok_name[tok.type] in ("FSTRING_MIDDLE", "TSTRING_MIDDLE"):
-                a, b = starts[tok.start[0] - 1] + tok.start[1], starts[tok.end[0] - 1] + tok.end[1]
-                out.append(text[last:a] + "''")
-                last = max(last, b)
-    except (tokenize.TokenError, SyntaxError):
-        pass
-    return "".join(out) + text[last:]
-
-
-def env_dump(seg, argv):
+def env_dump(seg, argv, ctx):
     """What in this pipeline stage prints environment values, or None."""
     words = seg.words
-    for w in list(words) + list(getattr(seg, "inputs", [])):  # a path word, not prose that names one
-        if PROC_ENVIRON.fullmatch(w) and not env_names_only(argv):
-            return shlex.join(argv) + "".join(" < " + i for i in seg.inputs) if argv else f"read of {w}"
+    for w in words + seg.inputs:  # a path word, not prose that names one
+        if PROC_ENVIRON.fullmatch(w) and argv and os.path.basename(argv[0]) in ENV_PASSTHROUGH and not env_names_only(argv, True):
+            return shlex.join(argv) + "".join(" < " + i for i in seg.inputs)
     # `env` as the command (consumed by strip_prefix, or argv[0]) with none of its own prints everything.
     k = next((i for i, w in enumerate(words[:len(words) - len(argv)]) if os.path.basename(w) == "env" and "=" not in w),
              len(words) - len(argv) if argv and os.path.basename(argv[0]) == "env" else None)
@@ -718,34 +646,27 @@ def env_dump(seg, argv):
         return f"{prog} {' '.join(args)}".strip()
     if prog == "set" and not args:
         return "set with no arguments"
-    code = " ".join(py_code(p) if prog.startswith("python") and "environ" in p else p for p in args + seg.heredocs)  # whole, not named
-    if re.fullmatch(r"python[\d.]*|node|bun", prog) and re.search(r"\b(?:print|pprint|console|stdout|stderr)\b|(?:^| )-p ", code) and (
-            re.search(r"\b(?:os\.environ|process\.env)\b", NAMED_ENV.sub("", code))):
+    if re.fullmatch(r"python[\d.]*|node|bun", prog) and ENV_WHOLE.search("\n".join(args + seg.heredocs)):
         return f"{prog} printing the environment"
-    if prog in ("echo", "printf", "print"):
-        for a in args:  # a $( ) in the argument runs, and is checked, as its own command
-            for m in VAR.finditer(re.sub(r"\$\((?:[^()]|\([^()]*\))*\)", "", a)):
-                name = m.group(1) or m.group(2)
-                if ENV_SECRET_VAR.search(name):
-                    return f"{prog} ${name}"
+    if prog in ("echo", "printf", "print") and not seg.substituted:  # else its text goes to a command
+        for m in (m for a in args for m in VAR.finditer(re.sub(r"\$\((?:[^()]|\([^()]*\))*\)", "", a))):
+            name = m.group(1) or m.group(2)
+            held = ctx.vars.get(name)
+            if not ENV_SECRET_VAR.search(name) or name in ctx.loops or held and not re.search(r"[$`]", held):
+                continue  # no secret's name, or a value the command itself spells out
+            if name.isupper() or SECRET_SOURCE.search(held or ""):
+                return f"{prog} ${name}"
     return None
 
 
-def env_names_only(argv):
-    """A pipeline stage that prints no value: a count, a fingerprint or a grep for names. A multi-line value's later lines
-    hold no NAME=, so a filter that keeps the text before `=` (cut -d= -f1, sed 's/=.*//', awk -F=) prints them whole."""
-    prog, args = (os.path.basename(argv[0]), argv[1:]) if argv else ("", [])
-    flags = "".join(a[1:] for a in args if re.match(r"^-[a-zA-Z]+$", a))
-    pat = "|".join(b for a, b in zip(args, args[1:]) if a == "-e") or next((a for a in args if a[:1] != "-"), "")
-    if prog in ("grep", "egrep", "rg"):  # counts, file names, -o of an anchored name pattern, or exact non-secret names
-        alts = re.fullmatch(r"\^(\w*)\(([\w|]+)\)(\w*)=", pat)  # ^(A|B)=, ^P_(A|B)= or ^A=|^B=
-        alts = [alts.group(1) + a + alts.group(3) for a in alts.group(2).split("|")] if alts else [
-            a[1:-1] for a in pat.split("|") if re.fullmatch(r"\^\w+=", a)]
-        exact = "v" not in flags and len(alts) == pat.count("|") + 1 and not any(ENV_SECRET_VAR.search(a) for a in alts)
-        stops = all(b[:1] == "^" for b in re.split(r"\|(?![^()]*\))", pat.replace("\\", ""))) and all(  # each branch ends at =
-            re.fullmatch(r"(?:A-Z|a-z|0-9|\w)+", c) for c in re.findall(r"\[([^]]*)\]", pat)) and not re.search(r"\.|\\[^()|]|=[^|)]", pat)
-        return bool(re.search(r"[clLq]", flags)) or exact or ("o" in flags and stops)
-    return prog in ("wc", "sha256sum", "shasum", "sha1sum", "md5sum", "b2sum", "b3sum")  # a count or a fingerprint
+def env_names_only(argv, loaded):
+    """A stage after which no secret value is left: a count, a fingerprint, the names, or a grep that can match no secret. loaded:
+    the values are another process's or came from a vault, where a multi-line value's later lines hold no NAME= to cut at."""
+    prog = os.path.basename(argv[0])
+    if prog in ("sed", "awk", "cut"):
+        one = re.search(r"-n\s+s(.)\^?(\w+)=\1\1p$", " ".join(argv))  # sed -n 's/^NAME=//p' prints one variable
+        return bool(one and not ENV_SECRET_VAR.search(one.group(2))) or not loaded and bool(ENV_NAMES.search(" ".join(argv)))
+    return prog in ("wc", "sha256sum", "shasum", "md5sum") or grep_shows_no_secret(argv, loaded)
 
 
 def env_dump_flush(ctx):
@@ -762,7 +683,7 @@ def commands(src, cwd, remote=False, ctx=None):
         upstream = ctx.stream_tainted if seg.pipe_in else False
         lead = [w for w in seg.words if w not in ("do", "then", "else", "{", "!", "(")]
         if len(lead) >= 3 and lead[0] == "for" and lead[2] == "in":
-            if any(pattern_source(w, ctx.tainted) for w in lead[3:]):
+            if any(pattern_source(w, ctx.tainted, ctx.vars) for w in lead[3:]):
                 ctx.tainted.add(lead[1])
             else:
                 ctx.tainted.discard(lead[1])
@@ -776,28 +697,29 @@ def commands(src, cwd, remote=False, ctx=None):
             ctx.loops[lead[1]] = ("words", lead[3:], ctx.cwd, dict(ctx.vars))
         env, argv = strip_prefix(seg.words)
         out = [w for w in seg.writes if w != "/dev/null" and not w.isdigit()]  # `2>/dev/null`, `2>&1` write no file
-        if ctx.env_pending and seg.pipe_in and argv and not out and env_names_only(argv):
-            ctx.env_pending = None
-        elif ctx.env_pending and seg.pipe_in and argv and not out and os.path.basename(argv[0]) in ENV_PASSTHROUGH:
-            ctx.env_pending += " | " + shlex.join(argv)
+        if ctx.env_pending and seg.pipe_in and argv:
+            loaded = ctx.loaded or "environ" in ctx.env_pending or any("\n" in v for v in os.environ.values())
+            if out or os.path.basename(argv[0]) not in ENV_PASSTHROUGH or env_names_only(argv, loaded):
+                ctx.env_pending = None  # a file or a program takes the values, or none is left
+            else:
+                ctx.env_pending += " | " + shlex.join(argv)
         elif ctx.env_pending:
             env_dump_flush(ctx)
-        dumped = env_dump(seg, argv)
+        dumped = None if out else env_dump(seg, argv, ctx)
         if dumped:
             env_dump_flush(ctx)
-            ctx.env_pending = dumped + (" > " + out[0] if out else "")
-            if out:
-                env_dump_flush(ctx)
+            ctx.env_pending = dumped
+            ctx.loaded |= bool({"dotenvx", "op", "doppler", "infisical", "aws-vault"} & set(map(os.path.basename, seg.words)))
         piped_from = list(ctx.chain) if seg.pipe_in else []
         track_secret_read(ctx, seg, argv)
         ctx.chain = (piped_from + [argv]) if argv else []
         for name, value in env.items():
-            (ctx.tainted.add if pattern_source(value, ctx.tainted) else ctx.tainted.discard)(name)
+            (ctx.tainted.add if pattern_source(value, ctx.tainted, ctx.vars) else ctx.tainted.discard)(name)
             if name == "BASH_XTRACEFD" or (name == "SHELLOPTS" and "xtrace" in value):
                 ctx.xtrace = True
             if secret_assignment(name, value):
                 note(ctx, f"{name}={value[:40]}")
-        ctx.stream_tainted = bool(argv) and (pattern_pids(argv, ctx.tainted) or (
+        ctx.stream_tainted = bool(argv) and (pattern_pids(argv, ctx.tainted, ctx.vars) or (
             upstream and os.path.basename(argv[0]) in ("grep", "egrep", "head", "tail", "awk", "sort", "uniq", "cut", "tr", "sed", "cat")))
         if not argv:
             ctx.vars.update(env)
@@ -808,7 +730,7 @@ def commands(src, cwd, remote=False, ctx=None):
                 m = ASSIGN.match(w)
                 if m:
                     ctx.vars[m.group(1)] = m.group(2)
-                    (ctx.tainted.add if pattern_source(m.group(2), ctx.tainted) else ctx.tainted.discard)(m.group(1))
+                    (ctx.tainted.add if pattern_source(m.group(2), ctx.tainted, ctx.vars) else ctx.tainted.discard)(m.group(1))
                     if secret_assignment(m.group(1), m.group(2)):
                         note(ctx, f"{prog} {m.group(1)}={m.group(2)[:40]}")
             continue
@@ -822,6 +744,7 @@ def commands(src, cwd, remote=False, ctx=None):
             secret_references(argv[1:]) if ctx.xtrace else None)
         if loaded:
             note(ctx, loaded)
+            ctx.loaded |= loaded.split()[0] in ("dotenvx", "source", ".")
         if prog == "set":
             state = set_xtrace(argv)
             if state is not None:
@@ -884,16 +807,6 @@ def commands(src, cwd, remote=False, ctx=None):
                 body = script_text(argv[k], ctx.cwd, merged, ctx)
                 if body is not None:
                     result.extend(nested(body, ctx.cwd, ctx.remote, ctx, argv[k]))
-                elif ctx.xtrace and ctx.remote:
-                    ctx.events.append(("remote-traced-script", ctx.host, ctx.cwd, argv[k]))
-                elif ctx.xtrace:
-                    text = ctx.written.get(expand_path(argv[k], ctx.cwd, merged) or "") or read_local(argv[k], ctx.cwd, merged)
-                    if text is not None:  # any traced script, repository scripts included, for secrets only
-                        scan = Context(ctx.cwd, False, events=ctx.events)
-                        scan.vars.update(merged)
-                        scan.xtrace, scan.depth = True, ctx.depth + 1
-                        if scan.depth <= SCRIPT_DEPTH:
-                            commands(text, ctx.cwd, False, scan)
             else:  # `bash`, `bash -s`: the heredoc or the `< file` input is the script
                 for body in seg.heredocs:
                     result.extend(commands(body, ctx.cwd, ctx.remote, ctx))
@@ -1006,42 +919,44 @@ def git_dir(cmd, cdir):
     return expand_path(cdir, cmd.cwd, cmd.env) if cdir else cmd.cwd
 
 
+SHARED_BRANCH = re.compile(r"(?:refs/heads/)?(?:main|master|develop|production|staging|release(?:[/-].*)?|gh-pages)$")
+
+
 def rule_force_push(cmd):
     if cmd.prog != "git":
         return None
-    _, _, sub, args = git_split(cmd.argv)
+    _, cdir, sub, args = git_split(cmd.argv)
     if sub != "push":
         return None
-    hit, skip = None, False
-    for a in args:
-        if skip:
-            skip = False
-            continue
-        if a.startswith("--"):
-            name = a.split("=", 1)[0]
-            if name in ("--force", "--force-with-lease", "--force-if-includes", "--mirror"):
-                hit = name
-            elif name in ("--push-option", "--repo", "--receive-pack", "--exec") and "=" not in a:
-                skip = True
-        elif a.startswith("-") and len(a) > 1:
-            for k, ch in enumerate(a[1:]):
-                if ch == "f":
-                    hit = "-f"
-                    break
-                if ch == "o":
-                    skip = k == len(a) - 2
-                    break
-        elif a.startswith("+") and len(a) > 1:
-            hit = f"+refspec ({a})"
-    if not hit:
+    hit, words, k = None, [], 0
+    while k < len(args):
+        a = args[k]
+        name = a.split("=", 1)[0]
+        if name in ("--force", "--force-with-lease", "--force-if-includes", "--mirror"):
+            hit = name
+        elif name in ("--push-option", "--repo", "--receive-pack", "--exec", "-o"):
+            k += "=" not in a
+        elif re.match(r"-[a-zA-Z]*f[a-zA-Z]*$", a):
+            hit = "-f"
+        elif a[:1] != "-":
+            words.append(a)
+        k += 1
+    refs = [r for r in words[1:] if hit or r[:1] == "+"]
+    if not hit and not refs:
         return None
-    return ("force-push", f"git push {hit}",
-            f"Force push refused (`{hit}`): it rewrites published history, and no flag lifts this; the owner runs a "
-            "force-push in their own terminal. Bring the base in with `git merge origin/<base>`, and start a branch over under "
-            "a new name. Commit the fix (not --amend) and push new commits: `git push origin HEAD:<branch>`.", None)
+    names = [VAR.sub(lambda m: cmd.env.get(m.group(1) or m.group(2)) or m.group(0), r.lstrip("+").rsplit(":", 1)[-1]) for r in refs]
+    if not names or names == ["HEAD"]:  # the current branch, where this checkout can be asked
+        directory = None if cmd.remote else git_dir(cmd, cdir)
+        names = [(directory and git_out(directory, "symbolic-ref", "--short", "-q", "HEAD")) or "$branch"]
+    shared = next((n for n in names if SHARED_BRANCH.match(n) or n[:1] in "$`"), None)
+    if hit != "--mirror" and not shared:
+        return None
+    what = "every branch" if hit == "--mirror" else "a branch the command does not name" if shared[:1] in "$`" else shared
+    return ("force-push", f"git push {hit or refs[0]}", f"This force push rewrites {what}, which other sessions may build on; only the owner "
+            "does that, in their own terminal. On your own branch a force push passes when the command names the branch: `git push "
+            "--force-with-lease origin HEAD:<your-branch>`.", None)
 
 
-HOOK_SUBCOMMANDS = {"commit", "push", "merge", "pull", "rebase", "am", "cherry-pick", "revert"}
 TEMP_ROOTS = ("/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/")
 
 
@@ -1086,26 +1001,6 @@ def same_hooks_path(cmd, cdir, value):
     return resolve(current) == resolve(value)
 
 
-HOOKS_FIX = ("These skip the global Git hooks (privacy denylist, secret and card scans, commit-msg trailer check). A throwaway "
-             "fixture repo (under a temp dir with no remote) may set core.hooksPath=/dev/null; if a global hook is wrong, fix it "
-             "in dotfiles git/hooks. Fix what the hook reports, then run the command without the override: ")
-
-
-def without_bypass(argv, sub):
-    """The git command with its hooks override removed: -c core.hooksPath=..., --no-verify, a commit's -n."""
-    if sub == "config":
-        return "git config --get core.hooksPath"
-    out, skip = [], False
-    for k, w in enumerate(argv):
-        if skip or w == "--no-verify" or w == "-c" and argv[k + 1:k + 2] and argv[k + 1].lower().startswith("core.hookspath"):
-            skip = w == "-c"
-            continue
-        if sub == "commit" and re.match(r"-[^-mFCctSu]*n", w):
-            w = "-" + w[1:].replace("n", "", 1)
-        out += [w] if w != "-" else []
-    return shlex.join(out)
-
-
 def rule_hooks_bypass(cmd):
     if cmd.prog != "git":
         return None
@@ -1113,9 +1008,7 @@ def rule_hooks_bypass(cmd):
     if sub is None:
         return None
     what = None
-    if sub == "commit" and "--dry-run" in args:
-        return None  # a dry run runs no hooks and writes no commit
-    if sub in HOOK_SUBCOMMANDS:
+    if sub == "push" and "--dry-run" not in args:
         overrides = [c.split("=", 1)[1] if "=" in c else "" for c in configs if c.lower().startswith("core.hookspath")]
         if overrides and not all(same_hooks_path(cmd, cdir, v) for v in overrides):
             what = "git -c core.hooksPath=..."
@@ -1126,18 +1019,7 @@ def rule_hooks_bypass(cmd):
         elif "GIT_CONFIG_GLOBAL" in cmd.env:
             what = "GIT_CONFIG_GLOBAL (drops the global core.hooksPath)"
         elif "--no-verify" in args:
-            what = f"git {sub} --no-verify"
-        elif sub == "commit":
-            for a in args:
-                if a.startswith("-") and not a.startswith("--"):
-                    for ch in a[1:]:
-                        if ch == "n":
-                            what = "git commit -n (--no-verify)"
-                            break
-                        if ch in "mFCctSu":
-                            break
-                if what:
-                    break
+            what = "git push --no-verify"
         if what and is_fixture_repo(cmd, git_dir(cmd, cdir)):
             what = None
     elif sub == "config":
@@ -1155,13 +1037,15 @@ def rule_hooks_bypass(cmd):
                     what = f"git config {'--unset ' if unset else ''}core.hooksPath {value or ''}".strip()
     if not what:
         return None
-    return ("hooks-bypass", what, f"`{what}` is refused. " + HOOKS_FIX + f"`{without_bypass(cmd.argv, sub)}`.", None)
+    return ("hooks-bypass", what, f"`{what}` skips the hook that keeps secrets and personal details out of what is pushed. Commit however "
+            "you like, then push without the override and fix what the hook names; a wrong hook is fixed in dotfiles git/hooks. Allowed: "
+            "`git push origin HEAD:<your-branch>`.", None)
 
 
 KILL_OVERRIDE = "CC_ALLOW_BROADCAST_KILL"
-EXACT_PID = (f"The owner's override is {KILL_OVERRIDE}=1, session-wide. Keep a pid when you start a process (`cmd >log 2>&1 & "
-             "echo $! >pidfile`, later `kill $(cat pidfile)`); a port's listener is `kill $(lsof -tiTCP:<port> -sTCP:LISTEN)`, "
-             "a pid's children `pkill -P <pid>`. List the candidates on their own, then `kill <pid>` the ones you started: `{}`.")
+KILL_FIX = ("Name what only your job has in its command line, its script, folder, port or id: `pkill -f <your-folder>/<your-script>`. Or keep "
+            "the pid when you start it (`cmd >log 2>&1 & echo $! >pidfile`); a port's listener is `kill $(lsof -tiTCP:<port> -sTCP:LISTEN)`. "
+            f"The owner's override is {KILL_OVERRIDE}=1, session-wide.")
 
 
 def kill_targets(args):
@@ -1189,31 +1073,22 @@ def kill_targets(args):
 
 
 def rule_kill(cmd):
-    """pkill and killall; kill of 0, -1 or a process group; kill fed by pgrep <pattern> or pidof through
-    $(...), a variable, a for/while loop or xargs. Commands run over ssh or in nested shells are included."""
+    """pkill, killall and a kill fed by pgrep or pidof whose pattern names no one job, and kill of 0 or -1. Commands run over ssh or
+    in nested shells are included."""
+    args, shown = cmd.argv[1:], shlex.join(cmd.argv)[:120]
     if cmd.prog in ("pkill", "killall"):
-        pattern = pattern_pids(["pgrep", *cmd.argv[1:]], cmd.tainted)
-        if cmd.prog == "pkill" and not pattern:
-            return None  # only -P <pid> or -F <pidfile>: the pids `kill $(pgrep -P <pid>)` may already signal
-        p = pattern if isinstance(pattern, str) else "<pattern>"
-        line = "pgrep -af " + shlex.quote(f"[{p[0]}]{p[1:]}" if p[0].isalnum() else p)  # the bracket skips its own shell
-        line = f"ssh {cmd.ctx.host} " + (shlex.quote(line) if re.search(r'["$`\\]', line) else f'"{line}"') if cmd.remote and cmd.ctx.host else line
-        return ("pattern-kill", cmd.prog, f"`{cmd.prog}` selects by name or pattern, which also matches other sessions' "
-                "processes and, over ssh, this command's own shell. " + EXACT_PID.format(line), KILL_OVERRIDE)
-    if cmd.prog != "kill":
-        return None
-    targets = kill_targets(cmd.argv[1:])
+        if {"-0", "-l", "--list"} & set(args) or not pattern_pids(["pgrep", *args], cmd.tainted, cmd.env):
+            return None  # sends no signal, or names one job
+        return ("pattern-kill", cmd.prog, f"`{shown}` also matches processes of other sessions. {KILL_FIX}", KILL_OVERRIDE)
+    targets = kill_targets(args) if cmd.prog == "kill" else None
     if targets is None:
         return None
-    group = next((t for t in targets if t == "0" or re.match(r"^-[\d$]", t)), None)
-    if group is not None:
-        scope = {"0": "the caller's own process group", "-1": "every process the user owns"}.get(group, "a whole process group")
-        return ("broadcast-kill", "kill of a process group or every process", f"`kill {group}` signals {scope}, which on a "
-                "shared host includes other sessions and runs. " + EXACT_PID.format("pgrep -af '<pattern>'"), KILL_OVERRIDE)
-    if any(pattern_source(t, cmd.tainted) for t in targets) or (not targets and cmd.stream_tainted):
-        return ("pattern-kill", "kill of pids from a pattern match", "This kill takes its pids from `pgrep <pattern>` (or "
-                "pidof), and over ssh the pattern also matches the ssh session's own command line. "
-                + EXACT_PID.format("pgrep -af '<pattern>'"), KILL_OVERRIDE)
+    if {"0", "-1"} & set(targets):
+        return ("broadcast-kill", "kill of every process", f"`{shown}` signals the caller's whole group or every process the user owns. "
+                + KILL_FIX, KILL_OVERRIDE)
+    if any(pattern_source(t, cmd.tainted, cmd.env) for t in targets) or (not targets and cmd.stream_tainted):
+        return ("pattern-kill", "kill of pids from a pattern match", f"`{shown}` takes its pids from a pattern that other sessions' processes "
+                f"match too. {KILL_FIX}", KILL_OVERRIDE)
     return None
 
 
@@ -1272,7 +1147,7 @@ def classify_vitest(args, cmd):
 
 def classify_turbo(args):
     pos = [a for a in args if not a.startswith("-")]
-    if not pos or pos[0] in TURBO_META:
+    if not pos or pos[0] in TURBO_META or any(a.startswith("--dry") for a in args):
         return None
     return "turbo run"
 
@@ -1311,7 +1186,7 @@ def classify_pm(prog, args, cmd):
         return None
     sub, rest = args[i], args[i + 1:]
     if sub in INSTALL:
-        if any(a in ("--lockfile-only", "--package-lock-only", "-g", "--global") for a in args):
+        if any(a in ("--lockfile-only", "--package-lock-only", "-g", "--global", "--dry-run") for a in args):
             return None
         # Probing a published package: named packages into a scratch directory.
         named = [a for a in rest if not a.startswith("-")]
@@ -1426,10 +1301,10 @@ def evaluate(payload):
     eraser, vm = host_blast_command(command)
     for cmd in cmds:
         for hit in (rule_admin_merge(cmd), rule_force_push(cmd), rule_hooks_bypass(cmd),
-                    rule_shared_stash(cmd, payload, git_split, git_dir), rule_mac_build(cmd), rule_no_build_host(cmd, classify_tool), rule_kill(cmd),
+                    rule_shared_stash(cmd, git_split, git_dir), rule_mac_build(cmd), rule_no_build_host(cmd, classify_tool), rule_kill(cmd),
                     rule_raw_gh(cmd), rule_override_grant(cmd),
                     rule_prod_d1_read(cmd, read_local, script_text), rule_refused_call(cmd, script_text),
-                    rule_broad_scan(cmd, is_mac() and not cmd.remote), rule_visible_ui(cmd, is_mac()), None if vm else rule_host_blast(cmd), rule_empty_var_rm(cmd)):
+                    None if is_mac() and not cmd.remote else rule_archive_scan(cmd), rule_visible_ui(cmd, is_mac()), None if vm else rule_host_blast(cmd), rule_empty_var_rm(cmd)):
             if not hit or hit[:2] in seen:
                 continue
             seen.add(hit[:2])
@@ -1446,23 +1321,9 @@ def evaluate(payload):
     return findings
 
 
-def traced_secrets(events):
-    return [e[1] for e in events if e[0] == "secret" and e[2:3] == (True,)]
-
-
 def rule_xtrace_secrets(events):
     """xtrace on while a secret is loaded or expanded: the trace prints the value into the transcript."""
-    found = traced_secrets(events)
-    if not found:
-        for event in [e for e in events if e[0] == "remote-traced-script"]:
-            _, host, cwd, path = event
-            text = fetch_remote(host, cwd, path)
-            if text is None:
-                continue
-            scan = Context(cwd, True, events=[], host=host)
-            scan.xtrace = True
-            commands(text, cwd, True, scan)
-            found += [f"{w} (in {host}:{path})" for w in traced_secrets(scan.events)]
+    found = [e[1] for e in events if e[0] == "secret" and e[2]]
     if not found:
         return None
     return ("xtrace-secrets", "xtrace while loading a secret",

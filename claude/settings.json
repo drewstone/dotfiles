@@ -70,11 +70,11 @@
         ]
       },
       {
-        "matcher": "Agent|Workflow|SendMessage",
+        "matcher": "SendMessage",
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.claude/hooks/agent-cap-guard.py"
+            "command": "$HOME/.claude/hooks/workflow-agent-guard.py"
           }
         ]
       },
@@ -93,15 +93,6 @@
           {
             "type": "command",
             "command": "g=\"$HOME/.claude/hooks/guard.pl\"; [ -x /usr/bin/perl ] && [ -x \"$g\" ] && exec \"$g\" read; exec \"$HOME/.claude/hooks/process_guard.py\" --read"
-          }
-        ]
-      },
-      {
-        "matcher": "Artifact|mcp__claude-artifacts__.*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "$HOME/.claude/hooks/artifact-guard.py"
           }
         ]
       },

@@ -4,8 +4,8 @@ A statement that reads about 240k rows within a second overloads D1 ("D1 DB is o
 consumed within a 10 second window"), and D1 then refuses every query for 7-16 s: on 2026-11-07 a GROUP BY over
 one table read 473k rows and failed 37 production requests. The SQL is judged statically, with no network at hook
 time: a SELECT needs a final LIMIT of at most MAX_ROWS rows (offset included), and an aggregate, GROUP BY, ORDER BY
-or DISTINCT also needs a WHERE equality on an id key (`id` or `*_id` against a literal or a parameter, or IN (...)).
-EXPLAIN, PRAGMA and writes pass (production writes go through deploy). SQL the guard cannot read is refused.
+or DISTINCT also needs a WHERE on a key (`id`, `rowid`, `*_id` or `*Id` equal to or IN literals or parameters, or a BETWEEN).
+EXPLAIN, PRAGMA, the schema table and writes pass (production writes go through deploy), and so does SQL the guard cannot read.
 Production: `wrangler d1 execute --remote` through any wrapper, unless the database name or --env names staging,
 dev, test or preview; and every call to the D1 API's /query or /raw: from curl, wget or httpie, or from an
 interpreter (-c, a heredoc, or an ad-hoc script process_guard reads) whose code names that path or an SDK's
@@ -21,7 +21,7 @@ NON_PROD = re.compile(r"(?:^|[-_.])(?:staging|stage|dev|test|preview)(?:$|[-_.])
 INTERPRETERS = re.compile(r"^(?:python[0-9.]*|node|bun|deno|tsx|ts-node|ruby|perl)$")
 SQL_START = re.compile(r"^\s*(?:SELECT|WITH|VALUES|EXPLAIN|PRAGMA|INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER)\b", re.I)
 WHOLE = re.compile(r"\b(?:count|sum|avg|min|max|total|group_concat)\s*\(|\bGROUP\s+BY\b|\bORDER\s+BY\s+(?!(?:\w+\.)?(?:rowid|id)\b)|\bDISTINCT\b", re.I)
-KEYED = re.compile(r"\bWHERE\b.*?\b(?:id|\w+_id)\s*(?:=\s*(?:\?|:\w|''|\d)|IN\s*\(\s*(?:\?|:\w|''|\d))", re.I | re.S)
+KEYED = re.compile(r"\bWHERE\b.*?\b(?:(?i:id|rowid|\w+_id)|\w+Id)\W?\s*(?:=\s*(?:\?|:\w|''|\d)|(?i:IN)\s*\(\s*(?:\?|:\w|''|\d)|(?i:BETWEEN)\b)", re.S)
 LIMIT = re.compile(r"\bLIMIT\s+(\d+)(?:\s*,\s*(\d+)|\s+OFFSET\s+(\d+))?\s*$", re.I)
 VALUE_OPTS = {"--command", "--file", "--env", "-e", "--config", "-c", "--persist-to"}
 
@@ -41,9 +41,13 @@ def heavy(stmt):
     flat = re.sub(r"'(?:[^']|'')*'", "''", re.sub(r"--[^\n]*|/\*.*?\*/", " ", stmt, flags=re.S)).strip()
     if not re.match(r"(?:SELECT|WITH|VALUES)\b", flat, re.I):
         return None
+    if re.fullmatch(r"(?:(?!\bJOIN\b).)*\bFROM\s+(?:sqlite_master|sqlite_schema|pragma_\w+)\b(?:(?!\bJOIN\b|\bFROM\b).)*", flat, re.I | re.S):
+        return None  # the schema: a few hundred rows
     whole = WHOLE.search(flat)
     if whole and not KEYED.search(flat):
-        return f"`{whole.group(0).strip().replace('(', '()')}` with no WHERE equality on an id key reads every row"
+        return f"`{whole.group(0).strip().replace('(', '()')}` with no WHERE on a key reads every row"
+    if re.match(r"SELECT\s+(?:count|sum|avg|min|max|total)\s*\(", flat, re.I) and not re.search(r"\bGROUP\s+BY\b", flat, re.I):
+        return None  # one row, over a key
     m = LIMIT.search(flat)
     rows = m and (int(m.group(2)) + int(m.group(1)) if m.group(2) else int(m.group(1)) + int(m.group(3) or 0))
     return None if m and rows <= MAX_ROWS else "it has no final LIMIT" if not m else f"LIMIT reaches {rows} rows"
@@ -106,13 +110,11 @@ def rule_prod_d1_read(cmd, read_local, script_text):
         return None
     statements = [s for sql in sqls for s in re.split(r";(?=(?:[^']*'[^']*')*[^']*$)", sql) if s.strip()]
     why = next(((s, w) for s in statements for w in [heavy(s)] if w), None)
-    if statements and not why:
+    if not why:
         return None
-    shown, cause = (" ".join(why[0].split())[:160], why[1]) if why else ("", "the guard cannot read its SQL")
     return ("prod-d1-read", "unbounded read of production D1",
-            f"This command reads production D1 through {where}, and {cause}{f': `{shown}`' if shown else ''}. Production "
+            f"This command reads production D1 through {where}, and {why[1]}: `{' '.join(why[0].split())[:160]}`. Production "
             f"D1 overloads on one large read and then refuses every query for 7-16 s (37 failed requests on 2026-11-07). "
             "The owner can allow it for a session with CC_ALLOW_D1_SCAN=1 (logged). Count or group a key range (`WHERE <id> = ?`), "
-            "not the whole table, page larger reads by key, and put the SQL in --command or the command's arguments so the "
-            f"guard can read it. Read with LIMIT <= {MAX_ROWS}, or a bounded indexed lookup: `wrangler d1 execute <db> "
+            f"not the whole table, and page larger reads by key. Read with LIMIT <= {MAX_ROWS}, or a bounded indexed lookup: `wrangler d1 execute <db> "
             "--remote --command \"SELECT ... WHERE id = ? LIMIT 1\"`.", "CC_ALLOW_D1_SCAN")
