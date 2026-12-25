@@ -1,5 +1,6 @@
 {
   "cleanupPeriodDays": 3650,
+  "includeGitInstructions": false,
   "attribution": {
     "commit": "",
     "pr": "",
