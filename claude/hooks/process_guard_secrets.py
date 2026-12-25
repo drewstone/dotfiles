@@ -126,6 +126,9 @@ def grep_shows_no_secret(argv, loaded):
     flags = "".join(a[1:] for a in args if re.match(r"-[a-zA-Z]+$", a))
     if any(SILENT.match(a) for a in args) or names_only(prog, args):
         return True
+    names = r"\^(?:[\w()*+\\-]|\[[\w-]+\]|\|(?=\^|[^()]*\)))+"  # -o of words anchored at the line's start stops before the `=`
+    if "o" in flags and not loaded and any(re.fullmatch(names, a) for a in args):
+        return True
     patterns = [b for a, b in zip(args, args[1:]) if a in ("-e", "--regexp")] or [a for a in args if a[:1] != "-"][:1]
     if not patterns or "v" in flags or "f" in flags or re.search(r"[ABC]\d*", flags) or any(a.startswith("--") and a not in (
             "--regexp", "--color=never", "--ignore-case") for a in args) or any(SECRET_NAME.search(p) or "$" in p for p in patterns):

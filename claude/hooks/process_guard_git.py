@@ -23,7 +23,7 @@ def rule_shared_stash(cmd, git_split, git_dir):
     if sub != "stash" or args[:1] not in (["pop"], ["apply"]) or any(a[:1] != "-" for a in args[1:]):
         return None
     directory = None if cmd.remote else git_dir(cmd, cdir)
-    if directory and (git_out(directory, "status", "--porcelain", "--untracked-files=no") if cmd.stashed else not git_out(directory, "stash", "list")):
+    if directory and (git_out(directory, "status", "--porcelain", "--untracked-files=no") if cmd.stashed else git_out(directory, "stash", "list") == ""):
         return None
     label = f"git stash {args[0]}"
     return ("shared-stash", f"bare {label}", f"Bare `{label}` is refused. {STASH_WHY} " + (

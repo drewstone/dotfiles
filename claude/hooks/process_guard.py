@@ -417,7 +417,7 @@ def references(text, names):
 # Words that name no one job: programs every session runs, common script names, and the folders all their paths share. guard-config
 # `shared_names` adds the operator's own.
 SHARED = set("""node nodejs bun deno npm npx pnpm yarn corepack python python3 uv ruby perl java go cargo rustc bash sh zsh ssh sshd tmux
-screen git gh claude codex opencode kimi pi chrome chromium google helper renderer headless headless_shell chrome-headless-shell
+screen head sed awk jq rg ugrep xargs tee wc sort git gh claude codex opencode kimi pi chrome chromium google helper renderer headless headless_shell chrome-headless-shell
 firefox safari webkit playwright playwright-core xvfb vite vitest jest tsc tsx esbuild turbo next wrangler workerd miniflare docker dockerd
 containerd postgres redis caddy nginx uvicorn http.server ffmpeg curl rsync scp cat sleep tail grep find timeout nohup sudo finder dock warp
 slack mcp server client dev start run serve test tests watch wait worker main index app build check verify gate loop job install fleet process script command args type user-data-dir users home code wt _wt worktrees tmp private var folders local share
@@ -651,7 +651,7 @@ def env_dump(seg, argv, ctx):
         return "set with no arguments"
     if re.fullmatch(r"python[\d.]*|node|bun", prog) and ENV_WHOLE.search("\n".join(args + seg.heredocs)):
         return f"{prog} printing the environment"
-    if prog in ("echo", "printf", "print") and not seg.substituted:  # else its text goes to a command
+    if prog in ("echo", "printf", "print"):
         for m in (m for a in args for m in VAR.finditer(re.sub(r"\$\((?:[^()]|\([^()]*\))*\)", "", a))):
             name = m.group(1) or m.group(2)
             held = ctx.vars.get(name)
@@ -715,6 +715,8 @@ def commands(src, cwd, remote=False, ctx=None):
             ctx.loaded |= bool({"dotenvx", "op", "doppler", "infisical", "aws-vault"} & set(map(os.path.basename, seg.words)))
         piped_from = list(ctx.chain) if seg.pipe_in else []
         track_secret_read(ctx, seg, argv)
+        if dumped and seg.substituted and argv and os.path.basename(argv[0]) in ("echo", "printf", "print"):
+            ctx.env_pending, ctx.secret_pending = None, ctx.secret_pending or (dumped, True, "env-dump")  # only a command that prints it shows it
         ctx.chain = (piped_from + [argv]) if argv else []
         for name, value in env.items():
             (ctx.tainted.add if pattern_source(value, ctx.tainted, ctx.vars) else ctx.tainted.discard)(name)

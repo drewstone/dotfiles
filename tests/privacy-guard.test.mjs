@@ -118,7 +118,7 @@ test("a push is refused for a detail, a card, a key or a co-author in a commit t
       git("init", "-q", "-b", "main");
       for (const [text, subject] of [[content, message], ["clean\n", "later: remove it"]]) {
         writeFileSync(join(dir, "sp \u00e9.txt"), text);
-        git("add", ".");
+        git("add", "*.txt");
         git("commit", "-qm", subject);
       }
       const zero = "0".repeat(40);
