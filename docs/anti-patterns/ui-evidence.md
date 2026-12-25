@@ -25,11 +25,10 @@ Include desktop and phone images when the surface supports both.
 Check supported themes, focus, text fit, scrolling, and relevant loading, empty, error, and success states.
 Show the changed area at a readable scale.
 
-For changed interactions, attach a video that completes the affected user flow.
-Show inputs, actions, visible results, and persistence or reopening when relevant.
+A small change shows one picture before and one after. A new flow or motion also shows a film that completes the affected user flow.
+In a film, show inputs, actions, visible results, and persistence or reopening when relevant.
 Retain the uncut original.
 Provide a faster playback copy when the original is long, and label its speed and process boundaries.
-Static assets and copy-only changes require screenshots; they do not require an invented interaction video.
 
 Open every screenshot and play every attached video as the intended reviewer.
 Use stable links or repository attachments that the reviewer can access.
