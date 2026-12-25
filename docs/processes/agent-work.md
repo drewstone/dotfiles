@@ -24,7 +24,7 @@ Context:  <evidence and prior decisions that affect the design, with links>
 Metric:   <when measured, baseline and source → target, with the behavior to preserve>
 Scope:    <repo and worktree>; files you own: <...>; out of scope: <...>
 Constraints, all binding:
-  [ ] no force-push, no `gh pr merge --admin`, no `--no-verify`, no change to Git identity
+  [ ] no force-push to a shared branch, no `gh pr merge --admin`, no push that skips the hooks, no change to Git identity
   [ ] never print, log or paste a secret; read keys from their vault
   [ ] the repo's gate selects the full suite for prompt or chat paths and runs before a deploy, never before a merge
   [ ] no new unit or mock tests, and a unit or mock test broken by a new API is deleted, not updated; prove with integration tests and a live proof
