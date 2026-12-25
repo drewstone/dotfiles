@@ -24,7 +24,7 @@ Open the skill for the decision at hand. Use [/sharpen](skills/sharpen/SKILL.md)
 
 11. Merge on push. A gate slot, queued proof, silent reviewer or unworked hold never delays it. Check before deploy and release, then verify the served change. Send failures to their author.
 12. Fix forward after merge. Only a named PR precondition, a real review finding or the owner's decision holds work.
-13. Keep required gates on the pushed head, integration tests and live proof on real work. [Reuse or join valid checks](skills/simplify/SKILL.md#retire-low-value-tests) until relevant inputs change. Skip per-commit skill passes, including the `/verify` and `/simplify` that Claude Code's Bash tool asks for before each commit. Add only the smallest check that could change the decision.
+13. Keep required gates on the pushed head, integration tests and live proof on real work. [Reuse or join valid checks](skills/simplify/SKILL.md#retire-low-value-tests) until relevant inputs change. Add only the smallest check that could change the decision.
 
 ## Never
 
