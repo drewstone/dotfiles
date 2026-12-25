@@ -121,8 +121,8 @@ test('an author no listener reaches is named with how to reach it, and gets no b
   lane.write('h.html')
   assert.match(lane.read('reviews/h.html'), /Written by <b>north:charts<\/b>.*message-lane north:charts &quot;\.\.\.&quot;/)
   assert.doesNotMatch(lane.read('reviews/h.html'), BOX)
-  const codex = await home({ session: false })
-  codex.write('i.html')  // the hook payload names the thread
+  const codex = await home({ session: false, env: { CODEX_THREAD_ID: SID } })
+  codex.write('i.html')
   assert.match(codex.read('reviews/i.html'), /Written by <b>Codex 11111111<\/b>.*codex resume 11111111-aaaa/)
   assert.doesNotMatch(codex.read('reviews/i.html'), BOX)
   const elsewhere = await home({ listener: false })
