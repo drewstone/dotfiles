@@ -28,6 +28,22 @@ route_fault() {
   [ -n "$gw" ] || { echo missing; return; }
   ping -c 1 -W 1 "$gw" >/dev/null 2>&1 || echo ping
 }
+# The mt7925e firmware can freeze while NetworkManager stays connected. On 25 Dec 2026 from 03:31Z this script only reapplied
+# the device, four times, until the driver noticed 4.5 minutes later and reset the chip; the kernel log has 12 such resets
+# from 21 to 25 Dec. The driver's own chip_reset switch does the same at once. Three more unanswered pings come first, so one
+# lost packet never resets a working radio.
+mt76=$(ls -d /sys/kernel/debug/ieee80211/*/mt76 2>/dev/null | head -n 1)
+reset_frozen_chip() {
+  [ -n "$mt76" ] && [ -w "$mt76/chip_reset" ] || return 0
+  ip -4 route show default 2>/dev/null | grep -q . || return 0
+  for _ in 1 2 3; do sleep 2; [ "$(route_fault)" = ping ] || return 0; done
+  logger -t wifi-watchdog "gateway still silent on $1; resetting the frozen Wi-Fi chip"
+  echo 1 > "$mt76/chip_reset"
+}
+# The chip's power saving is the usual trigger for those freezes, and every driver load turns it back on.
+if [ -n "$mt76" ] && [ "$(cat "$mt76/runtime-pm" 2>/dev/null)" = 1 ]; then
+  echo 0 > "$mt76/runtime-pm" && logger -t wifi-watchdog "turned off the Wi-Fi chip's power saving"
+fi
 restore_route() {
   why=$1
   dev=$2
@@ -43,7 +59,7 @@ restore_route() {
 dev=$(connected_dev)
 if [ -n "$dev" ]; then
   why=$(route_fault)
-  [ -z "$why" ] || restore_route "$why" "$dev"
+  [ -z "$why" ] || { restore_route "$why" "$dev"; reset_frozen_chip "$dev"; }
   exit 0
 fi
 # Full connectivity through any device, Ethernet included.
