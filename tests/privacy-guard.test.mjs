@@ -137,3 +137,37 @@ test("a push is refused for a detail, a card, a key or a co-author in a commit t
     assert.doesNotMatch(result.stderr, /Fictional/i);
   }
 });
+
+// 25 Dec: a mirror without origin/<default> made the scan read a whole history into memory, 8 GB, and the kernel ended the agent.
+test("a push of a whole history is refused with the fetch that shortens it, and one that cannot be read never passes", () => {
+  const root = mkdtempSync(join(tmpdir(), "privacy-long-push-"));
+  try {
+    const env = { ...process.env, HOME: root, GIT_PRIVACY_DENYLIST: join(root, "denylist"), GIT_CONFIG_GLOBAL: join(root, "gitconfig") };
+    writeFileSync(join(root, "denylist"), `${DETAIL}\n`);
+    writeFileSync(join(root, "gitconfig"), "[user]\n\temail = owner@example.invalid\n\tname = Fixture Owner\n[core]\n\thooksPath = /dev/null\n");
+    const git = (cwd, args, input) => spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8", env, input });
+    const origin = join(root, "origin.git"), mirror = join(root, "mirror.git");
+    for (const dir of [origin, mirror]) git(root, ["init", "-q", "--bare", "-b", "main", dir]);
+    const commit = (ref, text, from = "") => `commit refs/heads/${ref}\ncommitter A <a@example.invalid> 0 +0000\ndata 1\nx${from}\nM 100644 inline f.txt\ndata ${text.length}\n${text}\n`;
+    const main = Array.from({ length: 5001 }, (_, i) => commit("main", `${i}\n`)).join("");
+    assert.equal(git(origin, ["fast-import", "--quiet"], main).status, 0);
+    git(mirror, ["fetch", "-q", origin, "main:refs/heads/feat"]);
+    git(mirror, ["remote", "add", "origin", origin]);
+    // The added line starts with "++ ", so the patch shows it as "+++ ", as it shows a file's name.
+    git(mirror, ["fast-import", "--quiet"], commit("feat", `++ ${DETAIL}\n`, "\nfrom refs/heads/feat^0") + commit("feat", "clean\n"));
+    const scan = (sha = git(mirror, ["rev-parse", "feat"]).stdout.trim()) => spawnSync(resolve("git/hooks/secret-scan"), ["personal-push"],
+      { cwd: mirror, encoding: "utf8", env, input: `refs/heads/feat ${sha} refs/heads/feat ${"0".repeat(40)}\n` });
+    const long = scan();
+    assert.equal(long.status, 1);
+    assert.match(long.stderr, /read 5,003 commits because origin\/main is missing here\. Run `git fetch origin main:refs\/remotes\/origin\/main`/);
+    assert.equal(git(mirror, ["fetch", "-q", "origin", "main:refs/remotes/origin/main"]).status, 0);
+    const caught = scan();
+    assert.equal(caught.status, 1);
+    assert.match(caught.stderr, /f\.txt:1 in \w{12}: a personal detail/);
+    const broken = scan("1".repeat(40));
+    assert.equal(broken.status, 1);
+    assert.match(broken.stderr, /refused, not read to the end/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
