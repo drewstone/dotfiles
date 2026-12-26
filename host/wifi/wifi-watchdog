@@ -58,14 +58,30 @@ restore_route() {
   logger -t wifi-watchdog "reapply left $dev without a default route; bringing up $uuid"
   timeout 30 nmcli connection up uuid "$uuid" >/dev/null 2>&1 || true
 }
+# A profile may be tied to one access point, so that the radio stops moving between two of them (26 Dec 2026: 12 of 15 moves to
+# the stronger one failed to sign in, each a drop of one to three minutes). If that access point goes away the box must not wait
+# for it: after three minutes offline the tie goes, for good, and any access point of the network will do.
+offline=${WIFI_WATCHDOG_OFFLINE:-/run/wifi-watchdog.offline-since}
+let_go() {
+  now=$(date +%s)
+  since=$(cat "$offline" 2>/dev/null) && [ "$since" -le "$now" ] 2>/dev/null || { since=$now; echo "$now" > "$offline"; }
+  [ $((now - since)) -ge 180 ] || return 0
+  for uuid in $profiles; do
+    tie=$(nmcli -e no -g 802-11-wireless.bssid connection show uuid "$uuid" 2>/dev/null)
+    [ -n "$tie" ] || continue
+    nmcli connection modify uuid "$uuid" 802-11-wireless.bssid "" &&
+      logger -t wifi-watchdog "offline for $((now - since)) s; let go of access point $tie"
+  done
+}
 dev=$(connected_dev)
 if [ -n "$dev" ]; then
+  rm -f "$offline"
   why=$(route_fault)
   [ -z "$why" ] || { restore_route "$why" "$dev"; reset_frozen_chip "$dev"; }
   exit 0
 fi
 # Full connectivity through any device, Ethernet included.
-[ "$(nmcli -t -f STATE general 2>/dev/null)" = connected ] && exit 0
+[ "$(nmcli -t -f STATE general 2>/dev/null)" = connected ] && { rm -f "$offline"; exit 0; }
 # The general state alone is not enough: tailscale0, docker0 and bridges keep
 # it at "connected (local only)" after Wi-Fi drops. A Wi-Fi device that is
 # connected or connecting stays alone, so an upstream outage never bounces it.
@@ -98,6 +114,7 @@ try_all() {
 }
 end=$(( $(date +%s) + 50 ))
 while [ "$(date +%s)" -lt "$end" ]; do
+  let_go
   try_all
   sleep 5
 done
