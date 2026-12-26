@@ -24,6 +24,7 @@ Trace that path through the existing product and the platform's closest runnable
 
 For UI work, open the design system and [use the product design procedure](../product-design/SKILL.md) before choosing a layout. Customize the composition around the work each person recognizes, using the shared controls and the product's theme. A supplier needs a receipt. A reviewer needs the change beside its source.
 
+- For an occupation or role with no app yet, follow [new role](references/new-role.md).
 - For a new product, use the current scaffolder when it supports the runtime and deployment target, installing only modules the flow needs.
 - For infrastructure replacement, read [migration](references/migration.md) before choosing what to retain or delete.
 - For connectors, grants, approvals or webhooks, read [tool integrations](references/integrations.md) first.
