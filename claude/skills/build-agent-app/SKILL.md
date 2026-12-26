@@ -41,12 +41,29 @@ Preserve these invariants:
 - Retries do not duplicate product writes or charges.
 - Browser events do not establish completion or billable usage.
 - Tenant, user, execution, and billing identities remain distinct.
+- The model copies, drafts and picks tools; code adds, compares, dates and routes. A figure code cannot confirm goes to a person beside its source.
+- What could not be read or sent is reported as that, never as "nothing found" or "done".
+- Every list and write behind a shared account is filtered by tenant, and tested with a second tenant signed in.
+
+## Reach people outside the app
+
+Most agent products need something from a person with no account: a document, an answer, a yes.
+Treat each ask as one request with one record, whichever channel carries it.
+
+- Give them one private page or one message that says who asks, for what, and takes the answer there. Do any setup step for them: write first and let one tap agree.
+- Check channel, address, consent, hours and open work when drafting, at approval and at the send. Never offer to approve a message that cannot go.
+- File a reply only against a question the person has received. Ask when two are open; keep it with the contact when none is.
+- Asking someone else closes the old link. Stop ends every agreement for that address. An unknown send result goes to a person, never to an automatic second send.
+- Show what arrived wherever work is shown, start the next step, and send the person who asked a written result.
 
 ## Verify the product
 
 Use one scenario for the [recorded journey](../prove-journeys/SKILL.md) and [evaluation](../eval-engineering/SKILL.md). Drive the real controls. Check the persisted effect independently and reopen it as the recipient. A skipped send, stale revision or duplicate effect must fail the run. Label simulated steps in the recording and score. They prove only the parts actually exercised.
 
 Check changed routes on desktop and phone, including loading, failure, retry and permission denial. Verify a saved setting, published profile or delivered message through its consumer on the served version before claiming it works live.
+
+Before a release changes what the agent reads or says, run it with the model you will ship on inputs with known answers, outside CI. Invented model replies cannot show wrong figures, empty answers or loops.
+Then put the first real person's real task through it. Attack money, consent and tenant boundaries once with a fresh reviewer; ship when what remains is rare and visible to a person.
 
 Use a failed step or user correction as a regression case. Fix the implementation or workspace context and rerun the scenario alongside a comparable control in fresh sessions. Record what changed, how it measured against the target and which evidence is still missing.
 
