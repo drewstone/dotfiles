@@ -1,72 +1,78 @@
 ---
 name: build-agent-app
-description: Build, customize or migrate an agent app on shared components, with a repeatable evaluation and a recorded demo.
+description: Build, improve or migrate an agent app on the shared library. Takes an occupation to a running app, improves an app people already use, and asks people outside it by link, email, text, WhatsApp or phone.
 ---
 
 # Build Agent App
 
 An excellent agent product does the user's whole job end to end, measurably better than the best tool they could use instead, and every write, charge and message it makes is one the user authorized.
 
+| The ask | Start at |
+|---|---|
+| An occupation or role with no app yet | [New role](references/new-role.md) |
+| An app people already use | [Improve an existing app](#improve-an-existing-app) |
+| Asking someone outside the app for something | [Reach people](references/reach-people.md) |
+| Replacing an app's own infrastructure with a shared part | [Migration](references/migration.md) |
+| Connectors, grants or webhooks | [Tool integrations](references/integrations.md) |
+| Apps shown inside a workspace | [Embedded apps](references/embedded-apps.md) |
+
 ## Set the bar
 
-Before building, [set the bar](../be-ambitious/SKILL.md#set-the-bar): the best product or published system that does this job today with its source, the user's current number (time per task, share solved, quality on a test set), the target that beats it, and the customer-like journey that will show it.
-When the target needs a capability the platform lacks (a connector, memory, better retrieval or planning), build it in its owning package as part of the work.
+Write four lines before building: the best product that does this job today, with its source; the person's number now (time per task, share right, days waited); the number that beats it; and the one journey that will show it.
+In chat, the first words appear within 3 seconds and say something about the request.
 
-## Start with the handoff
+## Take the shared part first
 
-Work through one representative request. Who starts it, what can they see, what does the agent do, and who acts on the saved result? Which new fact should change the next question or decision? Which fact must stay private? Resolve these from the product, its users' corrections and existing examples before asking.
+The library is `agent-app`. Read Part I of its `docs/agent-app-lessons.md`, then "Where do I add X?" in its `ARCHITECTURE.md`. Find them in your workspace's `library/` folder; without one, in the repository that the installed package names, or in this skill's private companion.
+The `exports` of the installed `package.json` say what your version has. A part it lacks may be in a newer version or an open pull request there: look before writing your own.
 
-For example, a reviewer sends back a disputed invoice. The supplier reopens it on a phone and attaches the corrected bill. The reviewer sees the changed line, can still open the original and can approve the correction once.
+| The app needs | Take |
+|---|---|
+| A running app: sign-in, chat, uploads, history | The library's `create-agent-app`; with `--work` it adds companies, invited people, kept files and work a person approves |
+| Companies, roles, invitations | `/teams/drizzle`, `/teams/members-api`; screens in `/settings-react` and `/teams-react` |
+| Work that waits for days, an approval of exact content, proof before "done", a history | `/tasks`; screens in `/tasks-react` |
+| An answer or a file from someone with no account | `/reach` |
+| Files kept and opened safely | `/object-store` |
+| Text out of a PDF or DOCX, with "this is a scan" as its own result | `/documents` |
+| Chat that reads and starts all of this | `tools` in the turn's `produce` (`/chat-routes`) |
+| A cap on what each company can cost | `/billing` for the AI key, `/spend` for computers |
+| A phone call's written summary | `followUpCall` in `/voice` |
 
-## Find the right implementation
+The app keeps its own records, rules, words, access decisions and prices. When a second app would need what you are writing, put it in the library with its test.
 
-Trace that path through the existing product and the platform's closest runnable example. Check installed exports and types. Reuse components, state transitions and the journey recorder. Extend the owner when multiple apps would need the same behavior. Keep domain rules, access, persistence and billing in the product.
+## Keep these true
 
-For UI work, open the design system and [use the product design procedure](../product-design/SKILL.md) before choosing a layout. Customize the composition around the work each person recognizes, using the shared controls and the product's theme. A supplier needs a receipt. A reviewer needs the change beside its source.
-
-- For an occupation or role with no app yet, follow [new role](references/new-role.md).
-- For a new product, use the current scaffolder when it supports the runtime and deployment target, installing only modules the flow needs.
-- For infrastructure replacement, read [migration](references/migration.md) before choosing what to retain or delete.
-- For connectors, grants, approvals or webhooks, read [tool integrations](references/integrations.md) first.
-- For embedded apps, read [embedded app continuity](references/embedded-apps.md) before changing previews, storage or model switching.
-
-## Build the complete flow
-
-Drive the first request through the product before building out the rest. Give each role a separate session. Interrupt the work after a consequential step, resume from a fresh session, and verify the saved result and the next permitted action. Check denial, cancellation, retry and usage where they apply.
-
-Preserve these invariants:
-
-- Structured actions use validated tools; prose does not authorize writes.
-- Side effects require user authorization or stored product policy.
-- Credentials stay server-side and are redacted before export.
-- Retries do not duplicate product writes or charges.
-- Browser events do not establish completion or billable usage.
-- Tenant, user, execution, and billing identities remain distinct.
 - The model copies, drafts and picks tools; code adds, compares, dates and routes. A figure code cannot confirm goes to a person beside its source.
 - What could not be read or sent is reported as that, never as "nothing found" or "done".
-- Every list and write behind a shared account is filtered by tenant, and tested with a second tenant signed in.
+- A person approves the exact content of anything that leaves the app, unless a stored rule already allows it. A change after that voids the approval. No chat tool approves.
+- Tenant and user come from the session. Every list and write is filtered by tenant and tested with a second tenant signed in.
+- A repeated press, webhook or retry makes one write, one message and one charge.
+- "Done", "sent" and "paid" are read from the saved record, never from the model's sentence or a browser event.
+- The badge, the list, the email and the chat answer count waiting work with one function.
+- Credentials stay on the server and out of traces and exports.
 
-## Reach people outside the app
+## Improve an existing app
 
-Most agent products need something from a person with no account: a document, an answer, a yes.
-Treat each ask as one request with one record, whichever channel carries it.
+1. **Use it as its person.** Do their main job on the version they use, on a phone and a desktop, with a real input. Note the first step that failed, the time to first words, and everything they had to do that the app could have done. Done when you can name the one step that costs them most, with its number.
+2. **Make it fail in a check.** Turn that step and its real input (names removed) into a test or a known-answer file. Done when it fails for the reason you saw.
+3. **Find the owner.** Trace the step to its code. If the library has the behaviour, delete the app's copy and take it. If another app has the same fault, fix the library.
+4. **Change it, and run only what the change touches.** Then do the whole job again as the person, including reopening it from a second account.
+5. **Compare.** Give the number from step 1 before and after. Revert a change that did not move it.
 
-- Give them one private page or one message that says who asks, for what, and takes the answer there. Do any setup step for them: write first and let one tap agree.
-- Check channel, address, consent, hours and open work when drafting, at approval and at the send. Never offer to approve a message that cannot go.
-- File a reply only against a question the person has received. Ask when two are open; keep it with the contact when none is.
-- Asking someone else closes the old link. Stop ends every agreement for that address. An unknown send result goes to a person, never to an automatic second send.
-- Show what arrived wherever work is shown, start the next step, and send the person who asked a written result.
+Keep a library upgrade in its own change, so a fault has one possible cause.
 
-## Verify the product
+## Verify
 
-Use one scenario for the [recorded journey](../prove-journeys/SKILL.md) and [evaluation](../eval-engineering/SKILL.md). Drive the real controls. Check the persisted effect independently and reopen it as the recipient. A skipped send, stale revision or duplicate effect must fail the run. Label simulated steps in the recording and score. They prove only the parts actually exercised.
+Check in three sizes, so waiting never outweighs working: types and the touched tests after each edit; all unit tests and the job once through after each step; everything once at the end.
 
-Check changed routes on desktop and phone, including loading, failure, retry and permission denial. Verify a saved setting, published profile or delivered message through its consumer on the served version before claiming it works live.
+- **Before it is released:** do the job against the app running locally or in a computer with a web address. Record it, and call it unreleased.
+- **After it is released:** do the job on the served version, as a person with a new account. Only this supports "it works live".
+- **With the model you will ship,** on inputs with known answers, before any release that changes what the agent reads or says. A person starts this run; CI uses invented replies, which cannot show a wrong figure, an empty answer or a loop.
+- **By attack, once:** a fresh reviewer goes after money, consent and other companies' data. Ship when what is left is rare and visible to a person.
 
-Before a release changes what the agent reads or says, run it with the model you will ship on inputs with known answers, outside CI. Invented model replies cannot show wrong figures, empty answers or loops.
-Then put the first real person's real task through it. Attack money, consent and tenant boundaries once with a fresh reviewer; ship when what remains is rare and visible to a person.
+Use one scenario for the recording and the evaluation. A skipped send, a stale approval or a second write must fail it. Say in the recording which steps were simulated.
 
-Use a failed step or user correction as a regression case. Fix the implementation or workspace context and rerun the scenario alongside a comparable control in fresh sessions. Record what changed, how it measured against the target and which evidence is still missing.
+Finish with what changed, the number before and after, and what you did not check.
 
 ## Log the run
 
@@ -78,7 +84,8 @@ skill-run-log /build-agent-app --target "<target>" --verdict <PASS|FAIL|PARTIAL|
 
 | Condition | Next skill | What to pass |
 |---|---|---|
-| The journey reveals failures worth comparing across variants | `/eval-engineering` | the failed step, control and outcome check |
-| Changed auth, billing or tenant boundaries need adversarial proof | `/harden` | the boundaries and invariants |
-| The changed UI needs broader interaction or responsive coverage | `/product-design` | the flows and states |
+| The bar is a copy of a competitor's | `/be-ambitious` | the four lines and the person's number |
+| The changed UI needs a layout decision or phone coverage | `/product-design` | the flows and states |
+| Two versions of a prompt, model or tool need comparing | `/eval-engineering` | the failed step, control and outcome check |
+| Changed auth, billing or tenant boundaries need attack | `/harden` | the boundaries and invariants |
 | Every product flow must be proven by recorded real use | `/prove-journeys` | the flow list and test identities |
