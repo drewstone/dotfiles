@@ -39,6 +39,7 @@ The `exports` of the installed `package.json` say what your version has. A part 
 | A phone call's written summary | `followUpCall` in `/voice` |
 
 The app keeps its own records, rules, words, access decisions and prices. When a second app would need what you are writing, put it in the library with its test.
+Compose screens from its shell and controls, and put the thing the person decides at the top. A button, picker or sidebar of your own is a fault.
 
 ## Keep these true
 
