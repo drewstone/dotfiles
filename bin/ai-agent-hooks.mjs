@@ -386,7 +386,7 @@ const onDisk = (url) => ({ ok: true, status: 0, output: `Local filesystem remote
 /**
  * The release line HEAD was built from: the release/* branch whose own history (first parents, past the default branch) holds
  * HEAD's nearest ancestor, so a branch only merged into a line is not of it. Undefined when no line does: HEAD is the default
- * branch's. A gate tool that joins a commit with its base before testing it applies the same rule.
+ * branch's. A gate tool that joins a commit with its base before testing it finds a line the same way.
  */
 function builtOnReleaseLine(repoRoot, remote, defaultRef) {
   const read = (...args) => runGit(repoRoot, args, true).stdout.split("\n").filter(Boolean);
@@ -501,9 +501,10 @@ function checkMergeableWithBase(repoRoot, check, refUpdates = []) {
   let target = baseRef;
   let why = "";
   let merge = mergeInto(target);
-  // A branch built on a release line merges into that line, or where its open pull request says, whatever it is named. The lines
-  // are fetched only when this clone knows one it was built on or the default branch conflicts; every other push costs no more.
-  if (!configuredBase && !releaseLine && (!merge.ok || builtOnReleaseLine(repoRoot, remote, baseRef))) {
+  // A branch built on a release line merges into that line, or where its open pull request says, whatever it is named. One the
+  // default branch takes is never asked for its line: most release/* branches are pull requests into the default branch, and a
+  // commit amended since such a branch was pushed conflicts with its own older version.
+  if (!merge.ok && !configuredBase && !releaseLine) {
     const fetch = (...refs) => check.fetch === false || runGit(repoRoot, ["fetch", "--quiet", "--no-tags", ...refs], true).ok;
     fetch("--prune", remote, `+refs/heads/release/*:refs/remotes/${remote}/release/*`);
     const line = builtOnReleaseLine(repoRoot, remote, baseRef);
