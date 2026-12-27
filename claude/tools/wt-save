@@ -26,6 +26,9 @@
 #                                             working tree left dirty
 #   - unpushed commits                    -> pushed to origin
 #
+# A boxed Fleet lane's folder is refused: its commits are in the lane's own repository (tangle-tools fleet/box/lane_repo.py),
+# so here its files look unsaved on an old commit, and git would run what that lane wrote in its config.
+#
 # --all also lists every OTHER worktree in the same pools (owned by another
 # session, or unmarked) with its status, but never touches them.
 # --dry-run reports what would happen without writing or pushing anything.
@@ -68,7 +71,7 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1; shift ;;
     --parallel) PARALLEL="$2"; shift 2 ;;
     -h|--help)
-      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'
       exit 0 ;;
     --) shift; while [ $# -gt 0 ]; do explicit+=("$1"); shift; done ;;
     -*) echo "wt-save: unknown flag $1" >&2; exit 2 ;;
@@ -110,6 +113,17 @@ owner_of() {
   local marker="$1/.wt-owner"
   [ -f "$marker" ] || return 1
   awk -F= '$1=="owner"{print $2; found=1} END{exit !found}' "$marker"
+}
+
+# Fleet lists every folder a boxed lane was given, one {"dir": ..., "run": ...} a line, links resolved.
+boxed_dirs="$(sed -n 's/^{"dir": "\([^"]*\)".*/\1/p' "${FLEET_STATE:-$HOME/.local/state/fleet}/box/dirs.jsonl" 2>/dev/null)"
+boxed() {
+  local at dir
+  at="$(cd "$1" && pwd -P)/"
+  while IFS= read -r dir; do
+    [ -n "$dir" ] && [[ "$at" == "$dir"/* ]] && return 0
+  done <<< "$boxed_dirs"
+  return 1
 }
 
 results_dir="$(mktemp -d "${TMPDIR:-/tmp}/wt-save-results.XXXXXX")" # a full template: GNU mktemp refuses `-t <prefix>` without X's, which left the table empty on Linux
@@ -213,6 +227,7 @@ process_one() {
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$br" "owned" "$dirty" "$unpushed" "$action" > "$out"
 }
 
+refused=0
 owned_list=()
 other_list=()
 for d in "${candidates[@]}"; do
@@ -222,6 +237,11 @@ for d in "${candidates[@]}"; do
     owned=1
   elif [ -n "$session_owner" ] && [ -n "$marker_owner" ] && [ "$marker_owner" = "$session_owner" ]; then
     owned=1
+  fi
+  if boxed "$d"; then
+    [ "$owned" = 0 ] || echo "wt-save: refused $d: a boxed lane's folder; its lane commits and pushes from its own repository" >&2
+    [ "${is_explicit[$d]:-0}" = 0 ] || refused=1
+    continue
   fi
   if [ "$owned" = 1 ]; then
     owned_list+=("$d")
@@ -262,4 +282,4 @@ if [ "$ALL" = 1 ] && [ ${#other_list[@]} -gt 0 ]; then
   done
 fi
 
-exit 0
+exit "$refused"

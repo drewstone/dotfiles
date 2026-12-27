@@ -66,7 +66,7 @@ wt-new agent-eval feat/my-branch   # creates ~/code/_wt/agent-eval-feat-my-branc
 wt-save                            # commits + pushes every worktree THIS session owns
 wt-save --all                      # also lists other sessions' worktrees (never touches them)
 wt-save --dry-run
-wt-save /path/to/some/worktree     # explicit path is always treated as owned
+wt-save /path/to/some/worktree     # explicit path is always treated as owned; a boxed Fleet lane's folder is refused
 ```
 
 A worktree is owned when its `.wt-owner` marker's `owner=` line matches
