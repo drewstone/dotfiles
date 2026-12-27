@@ -1,6 +1,6 @@
 ---
 name: session-continuity
-description: Preserve a long task across context, process, provider or machine changes, write a handoff, or close a session: settle workstreams and clean up.
+description: "Preserve a long task across context, process, provider or machine changes, write a handoff, or close a session: settle workstreams and clean up."
 ---
 
 # Session continuity

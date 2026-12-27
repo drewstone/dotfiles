@@ -1,6 +1,6 @@
 ---
 name: film-tour
-description: Film a product's public tour from the live app: one captioned end-to-end film, then a short looping clip for each feature. Use for a demo video, a "how it works" page, or to replace a fake sample or demo page.
+description: "Film a product's public tour from the live app: one captioned end-to-end film, then a short looping clip for each feature. Use for a demo video, a “how it works” page, or to replace a fake sample or demo page."
 ---
 
 # Film a product tour
