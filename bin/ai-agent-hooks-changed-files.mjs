@@ -47,6 +47,16 @@ function isPartialClone(repoRoot) {
   return lines(promisors.stdout).some((line) => line.endsWith(" true"));
 }
 
+/** The partial clone's own name for a push location. Asked by name, git keeps that remote's object filter; asked by URL it
+ * forgets it and sends every object: 732,664 of them for one push to a large repository, 2026-12-27. */
+function promisorAt(repoRoot, location) {
+  const promisors = git(repoRoot, ["config", "--get-regexp", "^remote\\..*\\.promisor$"]);
+  return lines(promisors.stdout)
+    .filter((line) => line.endsWith(" true"))
+    .map((line) => line.slice("remote.".length, -".promisor true".length))
+    .find((name) => lines(git(repoRoot, ["remote", "get-url", "--all", "--", name]).stdout).includes(location));
+}
+
 /** The commits of `shas` this repository holds, without fetching any it lacks. */
 function held(repoRoot, shas) {
   if (shas.length === 0) return [];
@@ -88,7 +98,7 @@ function destinationTips(repoRoot, location, updates) {
   const present = new Set(held(repoRoot, want));
   const fetch = want.filter((sha) => !present.has(sha));
   if (fetch.length > 0)
-    spawnSync("git", ["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--", location, ...fetch], { cwd: repoRoot, encoding: "utf8", timeout: 300_000, env });
+    spawnSync("git", ["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--", promisorAt(repoRoot, location) ?? location, ...fetch], { cwd: repoRoot, encoding: "utf8", timeout: 300_000, env });
   return [...new Set(tips.values())];
 }
 
