@@ -383,6 +383,37 @@ function isLocalFilesystemRemote(url) {
 }
 const onDisk = (url) => ({ ok: true, status: 0, output: `Local filesystem remote (${url}) — nothing leaves this disk.` });
 
+/**
+ * The release line HEAD was built from: the release/* branch whose own history (first parents, past the default branch) holds
+ * HEAD's nearest ancestor, so a branch only merged into a line is not of it. Undefined when no line does: HEAD is the default
+ * branch's. A gate tool that joins a commit with its base before testing it applies the same rule.
+ */
+function builtOnReleaseLine(repoRoot, remote, defaultRef) {
+  const read = (...args) => runGit(repoRoot, args, true).stdout.split("\n").filter(Boolean);
+  const count = (...args) => Number(read("rev-list", "--count", ...args)[0]);
+  const lines = `refs/remotes/${remote}/release`;
+  const own = new Set(read("rev-list", "HEAD", `^${defaultRef}`));
+  // Most branches share no commit with any line, and one read says so.
+  if (own.size === count("HEAD", `^${defaultRef}`, "--not", `--glob=${lines}/*`)) return undefined;
+  let best;
+  for (const ref of read("for-each-ref", "--format=%(refname)", `--no-merged=${defaultRef}`, lines)) {
+    const fork = read("rev-list", "--first-parent", ref, `^${defaultRef}`).find((commit) => own.has(commit));
+    if (!fork) continue;
+    // Two lines that share that ancestor: the one that has moved on from it least.
+    const [far, behind] = [count(`${fork}..HEAD`), count(`${fork}..${ref}`)];
+    if (!best || far < best.far || (far === best.far && behind < best.behind)) best = { ref, far, behind };
+  }
+  return best?.ref.slice("refs/remotes/".length);
+}
+
+/** What the open pull request of the one pushed branch merges into; undefined with none, or no `gh` to ask. */
+function openPullRequestBase(repoRoot, refUpdates) {
+  const [branch, ...more] = refUpdates.map((u) => /^refs\/heads\/(.+)$/.exec(u?.remoteRef || "")?.[1]);
+  if (!branch || more.length > 0) return undefined;
+  const args = ["pr", "list", "--head", branch, "--state", "open", "--json", "baseRefName", "--jq", ".[0].baseRefName // empty"];
+  return spawnSync("gh", args, { cwd: repoRoot, encoding: "utf8", timeout: 10_000 }).stdout?.trim() || undefined;
+}
+
 function checkMergeableWithBase(repoRoot, check, refUpdates = []) {
   const remote = typeof check.remote === "string" && check.remote.trim()
     ? check.remote.trim()
@@ -466,19 +497,36 @@ function checkMergeableWithBase(repoRoot, check, refUpdates = []) {
     };
   }
 
-  const merge = runGit(repoRoot, ["merge-tree", "--write-tree", baseRef, "HEAD"], true);
+  const mergeInto = (ref) => runGit(repoRoot, ["merge-tree", "--write-tree", ref, "HEAD"], true);
+  let target = baseRef;
+  let why = "";
+  let merge = mergeInto(target);
+  // A branch built on a release line merges into that line, or where its open pull request says, whatever it is named. The lines
+  // are fetched only when this clone knows one it was built on or the default branch conflicts; every other push costs no more.
+  if (!configuredBase && !releaseLine && (!merge.ok || builtOnReleaseLine(repoRoot, remote, baseRef))) {
+    const fetch = (...refs) => check.fetch === false || runGit(repoRoot, ["fetch", "--quiet", "--no-tags", ...refs], true).ok;
+    fetch("--prune", remote, `+refs/heads/release/*:refs/remotes/${remote}/release/*`);
+    const line = builtOnReleaseLine(repoRoot, remote, baseRef);
+    const asked = line && openPullRequestBase(repoRoot, refUpdates);
+    if (asked && fetch(remote, `+refs/heads/${asked}:refs/remotes/${remote}/${asked}`)) {
+      [target, why] = [`${remote}/${asked}`, " (its open pull request merges into it)"];
+    } else if (line) {
+      [target, why] = [line, " (the release line it was built from)"];
+    }
+    merge = mergeInto(target);
+  }
   if (!merge.ok) {
     return {
       ok: false,
       status: merge.status || 1,
       output:
-        `HEAD does not merge cleanly into ${baseRef}.\n` +
-        `Rebase or merge ${baseRef}, resolve conflicts locally, rerun tests, then push.\n\n` +
+        `HEAD does not merge cleanly into ${target}${why}.\n` +
+        `Rebase or merge ${target}, resolve conflicts locally, rerun tests, then push.\n\n` +
         `${merge.stdout}${merge.stderr}`,
     };
   }
 
-  return { ok: true, status: 0, output: `HEAD merges cleanly into ${baseRef}.` };
+  return { ok: true, status: 0, output: `HEAD merges cleanly into ${target}${why}.` };
 }
 
 function runBuiltin(builtin, context) {
