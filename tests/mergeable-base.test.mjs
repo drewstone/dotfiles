@@ -41,6 +41,9 @@ branch("built-on-main", "main", "clash");
 branch("main", "main", "second");
 branch("clean-on-main", "main");
 branch("release/0.4.17", "release/0.4.17"); // the line moves on
+branch("release/0.5.0", "main"); // a release pushed before its pull request, then given a second commit
+branch("release/0.5.0", "release/0.5.0", "third");
+branch("amended", "release/0.5.0~1");
 
 /** Pushes `from` as `name` from a fresh clone, one that has not seen the line when `unseen`. */
 function push(from, name, { unseen = false, edit } = {}) {
@@ -87,4 +90,10 @@ test("a branch built on the default branch is compared with it", () => {
   assert.match(clash.said, /does not merge cleanly into origin\/main\./);
   const clean = push("clean-on-main", "fix/clean");
   assert.equal(clean.status, 0, clean.said);
+});
+
+test("a commit amended since its release branch was pushed is compared with the default branch, not with its older version", () => {
+  pullRequestInto("");
+  const sent = push("amended", "fix/amended", { edit: "value.txt" });
+  assert.equal(sent.status, 0, sent.said);
 });
