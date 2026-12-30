@@ -60,4 +60,3 @@ skill-run-log /product-design --target "<what this run targeted>" --verdict <PAS
 |---|---|---|
 | Evidence questions the product value rather than UI execution | `/report` | the workflow and unresolved user value; use its product bet review |
 | A reproduced defect needs deeper source investigation or review | `/critical-audit` | the reproduction, diff and behavior to preserve |
-| Browser work passes and required non-UI checks remain | `/verify` | the verified flows and remaining checks |

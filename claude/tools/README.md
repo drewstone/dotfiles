@@ -104,13 +104,13 @@ The instrument for the climb's "operator tools" and "operator" layers ([climb.md
 Each skill's `## Log the run` calls `skill-run-log`, which appends a schema-2 row to the repository's `skill-runs.jsonl` under `${XDG_STATE_HOME:-~/.local/state}/agent-work/<repo>/`.
 
 ```bash
-skill-run-log /verify --target "<scope>" --verdict PASS --pr https://github.com/o/r/pull/12 --next /release
+skill-run-log /critical-audit --target "<scope>" --verdict PASS --pr https://github.com/o/r/pull/12 --next /release
 skill-run-log /evolve --target "<hill>" --verdict PARTIAL --detail ITERATE --prediction "p90 below 30 s" \
   --metric "p90 cold start" --unit s --before 41 --after 33 --source .agent/runs/evolve-12/
 skill-run-log --override --theme rigor --note "<what you corrected>"   # this session's latest run
 skill-run-log --backfill        # link this host's schema-1 rows into skill-runs.v2.jsonl
 skill-scoreboard                # this machine plus the SKILL_SCOREBOARD_HOSTS hosts
-skill-scoreboard --by-version --since 30d --skill /verify
+skill-scoreboard --by-version --since 30d --skill /critical-audit
 skill-scoreboard --climb --append .agent/climb.jsonl
 lead-scorecard --days 7
 lead-scorecard incident open <id> --started <time> --detected <time> --summary "<what broke>"
