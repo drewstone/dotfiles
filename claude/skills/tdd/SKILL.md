@@ -48,4 +48,3 @@ skill-run-log /tdd --target "<behavior>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|AB
 | Condition | Next skill | What to pass |
 |---|---|---|
 | The behavior is complete and needs review before merge | `/critical-audit` | the diff, spec, and seams tested |
-| Broader checks remain before delivery | `/verify` | the changed behavior and test commands |
