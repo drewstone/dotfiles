@@ -143,7 +143,7 @@ class LearnedVersion(unittest.TestCase):
         root = {'harness': 'claude-code', 'model': {'default': 'claude-opus-5-6'}, 'tools': {'spawn_worker': True},
                 'metadata': {'playRoot': {'extends': 'profiles/play-root-tree.json'}}}
         path.write_text(json.dumps(root))
-        command = ['python3', '-S', str(EMITTER), '--into', str(path), '--ref', 'HEAD', '--learned', str(self.store), '--skip', 'converge']
+        command = ['python3', '-S', str(EMITTER), '--into', str(path), '--ref', 'HEAD', '--learned', str(self.store), '--skip', 'finalize']
         run = lambda: subprocess.run(command, env={**os.environ, 'DOTFILES_PRIVATE': str(self.tmp / 'private')}, check=True)
         run()
         first = path.read_text()
@@ -151,7 +151,7 @@ class LearnedVersion(unittest.TestCase):
         self.assertEqual({key: profile[key] for key in root}, root)
         resources = profile['resources']
         self.assertEqual({entry['kind'] for entry in [*resources['skills'], *(f['resource'] for f in resources['files'])]}, {'inline'})
-        self.assertEqual(self.skill_names(profile), [name for name in self.skill_names(self.base) if name != 'converge'])
+        self.assertEqual(self.skill_names(profile), [name for name in self.skill_names(self.base) if name != 'finalize'])
         for skill in resources['skills']:
             self.assertNotIn('skill-run-log', skill['content'])
         self.assertEqual([hook['command'].rsplit('/', 1)[1] for hooks in profile['hooks'].values() for hook in hooks], ['secret_scan.py'])

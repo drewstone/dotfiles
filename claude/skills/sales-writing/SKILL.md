@@ -28,15 +28,3 @@ Record where the buyer encounters the offer, the action that would justify conti
 - If people get the result but never pay or return, revisit who needs it often enough to switch. When several attempts stall at the same point, test the assumption they share.
 
 Count distinct buyers across the steps. Separate sponsored use, staff trials and demonstrations from customer-funded work. If you cannot link a purchase to the campaign, leave attribution unknown.
-
-## Log the run
-
-```bash
-skill-run-log /sales-writing --target "<buyer and offer>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /stop
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| The evidence changes whether the product is worth pursuing | `/report` | Buyer, substitute, observed actions and competing explanations |

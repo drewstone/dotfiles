@@ -43,17 +43,3 @@ Do not broaden spending while a case's required behavior or evidence cannot be a
 
 Report case paths, commands, calibration fixtures and label sources, scores with sample counts and variation, the baseline result, real attempt records, and coverage and blind spots against the bar; for a judge, every measured error rate and its decision scope.
 Files alone do not complete an evaluation: the case must execute and reject its intended failure with recorded evidence.
-
-## Log the run
-
-```bash
-skill-run-log /eval-engineering --target "<capabilities and case scope>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| An existing result may be contaminated, misclassified or suspect | `/diagnose` | the run IDs and suspect stage |
-| Valid cases expose a gap to the bar | `/evolve` | the baseline, bar, failures and proposed mechanism |
-| Shared judge types or package execution must change | `/agent-eval`, in the agent-eval checkout | the affected API and consumers |

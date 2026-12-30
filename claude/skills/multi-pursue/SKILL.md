@@ -11,7 +11,7 @@ Use `/multi-pursue integrate` for outcomes that all need to ship and `/multi-pur
 
 One lead owns the outcome, common contracts, shared files and integration. Reuse the existing brief, owners and completed artifacts. Make the constraint, baseline, evidence, limits, prior failures and acceptance decision clear. Only split work when the result justifies the cost of coordination. Keep spending and concurrency within the total authorization, including the lead's work.
 
-Use [orchestration](../orchestrate/SKILL.md) for real, authorized workers. Give each a complete [assignment](../../../docs/processes/agent-work.md#brief-template), an isolated workspace or disjoint write scope, and a way to return the artifact. Queue work that cannot fit. When running locally, label sequential attempts honestly. Never invent independent judgments.
+Give each real, authorized worker a complete [assignment](../../../docs/processes/agent-work.md#brief-template), an isolated workspace or disjoint write scope, and a way to return the artifact. Queue work that cannot fit. When running locally, label sequential attempts honestly. Never invent independent judgments.
 
 ## Integrate independent changes
 
@@ -28,9 +28,3 @@ Use [variant state](../evolve/references/variant-state.md) for stored variants. 
 ## Deliver once
 
 The lead checks the integrated artifact, resolves findings and ships through the authorized path. For a comparison-only request, deliver the evidence and recommendation without promotion. Preserve decisions and resumable artifacts in the existing task record.
-
-## Log the run
-
-```bash
-skill-run-log /multi-pursue --target "<mode and outcome>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```

@@ -78,17 +78,3 @@ Export the formats the requester uses (a single-file HTML, PDF with and without 
 Write the presenter's [study guide](references/owner-loop.md#study-guide), one section per slide.
 Record what the run taught: the directions tried and which topics each won, recurring findings, failed checks, and words per slide before and after, in the run's `LESSONS.md` and the [directions ledger](references/directions.md#the-ledger).
 Promote a lesson into the anti-patterns or the craft reference only when it recurred across runs or the requester stated it, and retire a rule when later evidence contradicts it, with the date and the evidence.
-
-## Log the run
-
-```bash
-skill-run-log /make-deck --target "<deck and reader>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --detail <ship|park> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A claim on a slide rests on an unmeasured or suspect number | `/diagnose` | the claim, its source and the measurement it needs |
-| The judges disagree with the requester, or a new judge needs calibration | `/eval-engineering` | the calibration set and the disputed slides |
-| Recurring lessons across runs should change this skill or its references | `/reflect` | the runs' LESSONS.md files and the directions ledger |

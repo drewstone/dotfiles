@@ -29,16 +29,3 @@ Read each feature file against source in parallel read-only passes, then drive e
 Fix documentation drift and harness gaps inside the driver's directory; report broken app behavior to its owner instead of documenting around it.
 
 The refresh is done when every feature has source and live coverage and the outcome is clean, changed (one pull request) or blocked with its reason.
-
-## Log the run
-
-```bash
-skill-run-log /drive-app --target "<repo and app>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A mapped feature fails live | `/diagnose` | the drive command and its output |
-| The app is an agent product whose flows need recorded journeys | `/prove-journeys` | the driver and its feature map |

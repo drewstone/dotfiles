@@ -24,18 +24,3 @@ For hunk carving, dependency analysis or reconstruction checks, read [branch rec
 Keep the branch-to-PR map, source and target revisions, grouping decisions, dependencies, checks and reconstruction result in `.agent/finalize/<date>-<slug>.md`.
 Complete the authorized PR workflow in dependency order with the required identity and hooks.
 Delete a branch only after confirming it merged or was deliberately abandoned, and keep the source branch until all retained work is accounted for.
-
-## Log the run
-
-```bash
-skill-run-log /finalize --target "<what this run targeted>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A reconstructed change needs a correctness review | `/critical-audit` | the branch, intended base, and scoped diff |
-| A branch has failing CI | `/converge` | the branch and failing checks |
-| Reconstruction differs from the intended target and the cause is unclear | `/diagnose` | the successful operations, tree hashes, and exact diff |
-| Unfinished branch or PR work must survive a session replacement | `/session-continuity` | the branch-to-PR map and current state |

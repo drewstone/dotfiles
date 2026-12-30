@@ -32,10 +32,3 @@ Record each decision once in the project's [experiment history](schema.md). Use 
 For structural work use [/pursue](../pursue/SKILL.md). Test coupled changes together. Use [/multi-pursue](../multi-pursue/SKILL.md) when separate designs justify parallel work. Compare [independent variants](references/variant-state.md) at equal resources, including coordination costs. For [architecture comparisons](references/arena.md), retain the `/eval-engineering` pre-spend check. Use the guides to [constraints](references/constraint-options.md), [candidate tradeoffs](references/candidate-comparison.md) and [outside evidence](references/outside-claims.md) when those questions matter.
 
 Report the outcome, baseline, denominator, uncertainty, regressions and limits. Label projected gains separately from measurements.
-
-## Log the run
-
-```bash
-skill-run-log /evolve --target "<outcome and experiment scope>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --detail <KEEP|ITERATE|ABANDON|REGRESSION|ADOPT|ADAPT|REJECT|DEFER> \
-  --prediction "<number to beat>" --metric "<metric>" --unit <unit> --before <baseline> --after <result> --source <experiment id> --next /<next-skill-or-stop>
-```

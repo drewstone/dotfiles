@@ -4,6 +4,15 @@ Read this when creating or changing a skill in this repository.
 It is author guidance, not an automatically loaded skill.
 Shared session behavior belongs in [AGENTS.md](../AGENTS.md).
 
+## What earns a place
+
+A skill holds what the agent cannot work out: our decisions, our systems, the owner's taste, an exact procedure for a fragile step. Current models already know how to test, design a module, split work or check it, and text that tells them how can make the result worse: of 98 public coding skills, 92 made no significant difference; the few that helped supplied a step the agent would have skipped, and the harmful ones pulled it onto their own template ([SWE-Skills-Bench](https://arxiv.org/abs/2603.15401)).
+
+- Before adding or keeping general advice, run the same real tasks with and without it and compare the finished work blind. Without a gain, delete it.
+- State the goal, the constraints and their reasons. Number steps only where the order matters.
+- Write no instruction to double-check or log. Prefer a hook or script for anything that must happen every time ([Anthropic's rules for current models](https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models)).
+- How to run and drive one product belongs in that product's own skill; [/drive-app](drive-app/SKILL.md) writes it.
+
 ## Structure
 
 Keep the purpose, applicability, essential constraints, decision points, and completion criteria in `SKILL.md`.
@@ -40,8 +49,7 @@ Choose parallel work from dependencies, risk, and available resources rather tha
 Keep meaningful security and data-integrity constraints explicit.
 A concrete failure needs a concrete check; an anecdote does not establish a universal threshold.
 
-A skill may call a specific technique inline. Reuse the result and finish the current task before considering optional follow-up work.
-Put peer recommendations in one final `## Then consider` section after the run log, with conditions based on the completed work.
+A skill may call a specific technique inline. Name another skill only at the point in the work that needs it. End without a list of next skills; the catalog already lists every skill.
 A guard whose purpose is to validate a prerequisite may run before the guarded action.
 Use `skills` to discover installed capabilities; do not maintain another full inventory.
 
@@ -59,34 +67,3 @@ Preserve interrupted work before context replacement and continue the authorized
 Existing `.evolve/` records remain valid.
 Migration is optional: check tracked files, compare collisions, and verify every source record survives before removing originals.
 `git mv .evolve .agent` nests the source when the destination exists; it does not reject that collision.
-
-## Run log
-
-Each skill includes `## Log the run` with its invocation of [skill-run-log](../tools/skill-run-log).
-The helper appends to `skill-runs.jsonl` in the repository's state directory; `skill-run-log --dir` prints it.
-It prints the row id; keep that id with the output, and pass `--pr <url>` when the run produced or worked on a pull request, so the outcome joiner can attach what happened to it.
-Rows written before 2026-10-05 remain in each repository's `.agent/` or `.evolve/` log.
-
-```bash
-skill-run-log /simplify --target "<scope>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /stop
-```
-
-The verdict is one of five values: the target met the skill's bar, failed it, made partial progress, was blocked by something outside the run, or was abandoned.
-Put a skill's own label (`REQUEST_CHANGES`, `KEEP`) in `--detail`; the helper maps older labels and rejects free-text verdicts.
-Pass `--metric`, `--unit`, `--before`, `--after` and `--source` when the run moved a measured quantity, and `--prediction` with the number to beat.
-The helper also captures the session, transcript, duration, tokens, skill version and the pull requests the run opened or merged; GitHub outcomes and operator corrections attach afterwards.
-Run `skill-run-log --override --note "<what the operator changed>"` when the operator corrects a result the transcript cannot show.
-`skill-scoreboard` ranks skills across hosts and `lead-scorecard` reports the lead's operating metrics; both export [climb](../../docs/processes/climb.md) ledger rows with `--climb`.
-
-The helper owns serialization, record fields, and the available command arguments.
-Leave unavailable measurements unknown.
-A missing log is missing evidence, not proof that a skill was unused.
-Usage counts and document length do not establish task quality.
-
-## Check the change
-
-1. Check descriptions, local references, and any executable examples affected by the edit.
-2. Run `node --test tests/skills.test.mjs` from the repository root.
-3. For substantial behavior changes, use realistic independent tasks in isolated workspaces and inspect the results; for operator guidance, those tasks are [the operator scenarios](_probes/operator-scenarios.md), and for a change meant to raise agents' targets, [the ambition probe](_probes/ambition/README.md).
-4. Check that required behavior survived and unnecessary work was removed before using size reduction as supporting evidence.
-5. Commit, review, and install from the maintained source while preserving unrelated local settings and skills.

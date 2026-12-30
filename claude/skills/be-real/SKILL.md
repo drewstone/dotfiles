@@ -42,17 +42,3 @@ Ask what one prompt from the buyer would produce, and run it when that is cheap.
 ## Finish
 
 List everything the person needs to reach their outcome, including what you did not build. Mark each item done, possible with their data, or needs a person, and name the person. Deliver the artifact, its evidence and that list.
-
-## Log the run
-
-```bash
-skill-run-log /be-real --target "<claim or artifact>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| The real version needs a higher bar | `/be-ambitious` | the outcome and the strongest comparable result |
-| The score is real and too low | `/evolve` | the locked test, the baseline and the misses |
-| A skeptic should attack it | `/critical-audit` | the artifact, its sources and the answer key |

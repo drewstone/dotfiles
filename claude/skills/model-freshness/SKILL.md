@@ -30,16 +30,3 @@ When a model or backend change can alter supported reasoning controls, measure w
 Capture output, exit status and observed model identity, and confirm a disputed setting with a real turn.
 A missing binary or credential is an unmeasured case with its reason; no per-invocation control is a valid measured outcome.
 Run a bounded smoke before paid probes.
-
-## Log the run
-
-```bash
-skill-run-log /model-freshness --target "<target>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A replacement needs a representative quality comparison | `/eval-engineering` | the models, route and decision |
-| The updated configuration shipped and live adoption remains to prove | `/release` | the served revision and route |

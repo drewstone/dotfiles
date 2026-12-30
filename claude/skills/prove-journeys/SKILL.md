@@ -52,17 +52,3 @@ Done when INDEX.md opens with the highlights, and its ranked fixes and turn tabl
 ## Prove a fix
 
 Rerun the shortest journey that shows the fix, on production after release or a local stack (`JOURNEYS_BASE_URL`) before it, quote before and after numbers from `timings.json` with denominators, and leave the script in `journeys/` as a standing check.
-
-## Log the run
-
-```bash
-skill-run-log /prove-journeys --target "<app>: <n> flows" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --metric "flows proven end to end" --before <n> --after <n> --source INDEX.md --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| Verified failures need fixing in parallel | `/orchestrate` | one lane per ranked failure, each proven by rerunning its journey |
-| A scored outcome disagrees with its video | `/diagnose` | the turn, its frames, and agent-app `src/journeys/score.ts` |
-| Every flow passes but trails the rival product's number | `/evolve` | the flow, its timings and the rival's number |

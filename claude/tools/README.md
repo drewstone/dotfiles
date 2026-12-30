@@ -101,7 +101,7 @@ for 10+ minutes — a hypothesis; could be a crash or an interrupt instead).
 ## skill-run-log, skill-scoreboard, lead-scorecard
 
 The instrument for the climb's "operator tools" and "operator" layers ([climb.md](../../docs/processes/climb.md)).
-Each skill's `## Log the run` calls `skill-run-log`, which appends a schema-2 row to the repository's `skill-runs.jsonl` under `${XDG_STATE_HOME:-~/.local/state}/agent-work/<repo>/`.
+Skills no longer ask agents to log their runs: the rows covered about half of real use, and their verdicts did not predict later failures. Count use from the session transcripts. `skill-run-log` still appends a schema-2 row to the repository's `skill-runs.jsonl` under `${XDG_STATE_HOME:-~/.local/state}/agent-work/<repo>/`.
 
 ```bash
 skill-run-log /critical-audit --target "<scope>" --verdict PASS --pr https://github.com/o/r/pull/12 --next /release

@@ -74,19 +74,3 @@ Check in three sizes, so waiting never outweighs working: types and the touched 
 Use one scenario for the recording and the evaluation. A skipped send, a stale approval or a second write must fail it. Say in the recording which steps were simulated.
 
 Finish with what changed, the number before and after, and what you did not check.
-
-## Log the run
-
-```bash
-skill-run-log /build-agent-app --target "<target>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| The bar is a copy of a competitor's | `/be-ambitious` | the four lines and the person's number |
-| The changed UI needs a layout decision or phone coverage | `/product-design` | the flows and states |
-| Two versions of a prompt, model or tool need comparing | `/eval-engineering` | the failed step, control and outcome check |
-| Changed auth, billing or tenant boundaries need attack | `/harden` | the boundaries and invariants |
-| Every product flow must be proven by recorded real use | `/prove-journeys` | the flow list and test identities |

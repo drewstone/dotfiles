@@ -5,7 +5,7 @@ The current `SKILL.md` descriptions define their capabilities.
 Run `skills` to discover the installed collection, including skills owned by sibling repositories and plugins.
 
 Read [the authoring guidance](_common.md) before creating or changing a skill.
-It defines conditional references, current source ownership, task boundaries, and the shared run log.
+It defines conditional references, current source ownership, and task boundaries.
 
 ## From an idea to a result
 
@@ -38,6 +38,6 @@ A skill adapted from outside work is rewritten here in our own words and credits
 
 ## Validation
 
-Run `node --test tests/skills.test.mjs` for discovery, installation, logging, chaining, and local-reference checks.
+Run `node --test tests/skills.test.mjs` for discovery, installation and local-reference checks.
 Run `npm test` for the repository's complete checks.
 Structural checks do not establish whether a skill helps with real work; use independent task checks for substantial instruction changes.

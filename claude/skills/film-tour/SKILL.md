@@ -69,16 +69,3 @@ Then open the served page at phone and desktop size and confirm that every video
 Close the sample job's private links and tasks, and close the recording machine. Save the takes, the scripts and `tour.json` where the next edit can find them: a changed screen should cost one new take, not a new tour.
 
 Done when the served page plays end to end and an old private link from the footage no longer opens.
-
-## Log the run
-
-```bash
-skill-run-log /film-tour --target "<app>: <n> clips and a film" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --source <page URL> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| Filming exposed flows that fail for real customers | `/prove-journeys` | the failing flows and the takes |
-| The tour announces a new capability | `/launch` | the page URL and the film |

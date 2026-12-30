@@ -22,13 +22,3 @@ For custom service or binary releases, read [service release checks](references/
 3. For caching, repeat requests and inspect cache or origin evidence. For speed, compare equivalent deployed requests and report sample counts and distributions.
 
 Report each artifact as live, pending, failed or unverified, with its evidence or missing check.
-
-## Log the run
-
-```bash
-skill-run-log /release --target "<what this run targeted>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --pr <released PR URL> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-Use `/converge` for a failed deployment workflow, `/diagnose` for failing served behavior, or `/evolve` for a measured performance gap.
