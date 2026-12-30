@@ -9,7 +9,6 @@
 #
 #   wf <workflow.yml> [n]   last n runs: status + failing step + error
 #   wf run <run-id>         one run: every failing step + annotation
-#   wf watch <run-id>       block until the run completes, then diagnose
 set -uo pipefail
 
 cfg="${DOTFILES_PRIVATE:-$HOME/.local/share/dotfiles-private}/claude/config/wf.env"; [ -r "$cfg" ] && . "$cfg"; GH="${GH_CLI:-gh}"
@@ -46,21 +45,11 @@ diagnose() {
 
 case "${1:-}" in
   "")
-    die "usage: wf <workflow.yml> [n] | wf run <id> | wf watch <id>" ;;
+    die "usage: wf <workflow.yml> [n] | wf run <id>" ;;
 
   run)
     [ $# -ge 2 ] || die "usage: wf run <run-id>"
     diagnose "$2" ;;
-
-  watch)
-    [ $# -ge 2 ] || die "usage: wf watch <run-id>"
-    run_id="$2"
-    while :; do
-      st="$($GH api "repos/$REPO/actions/runs/$run_id" --jq '.status' 2>/dev/null)"
-      [ "$st" = "completed" ] && break
-      sleep 60
-    done
-    diagnose "$run_id" ;;
 
   *)
     wf_file="$1"; limit="${2:-5}"
