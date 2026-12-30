@@ -18,8 +18,8 @@ CONFIG = Path(os.environ.get("DOTFILES_PRIVATE") or Path.home() / ".local/share/
 NAME = next((line[13:].strip().strip("'\"") for line in (CONFIG.read_text().splitlines() if CONFIG.is_file() else [])
              if line.startswith("PROFILE_NAME=")), "dotfiles-default")
 # Skills that need no Mac, fleet host or local CLI; each mounts with its sibling files.
-SKILLS = ["be-ambitious", "codebase-design", "converge", "critical-audit", "diagnose", "evolve", "finalize",
-          "harden", "reflect", "simplify", "tdd", "writing-for-agents"]
+SKILLS = ["be-ambitious", "critical-audit", "diagnose", "evolve", "finalize",
+          "harden", "reflect", "simplify", "writing-for-agents"]
 HOOKS = ["secret_scan.py", "process_guard.py"]  # wired as settings.json wires them; process_guard's rule modules mount beside it
 HOST_DOCS = ("# RTK", "# Claude Code")  # instruction files about this machine's own installation
 PORTABLE = ("The rules below come from the owner's own machines. This computer has none of their fleet, accounts, build hosts or pull requests. "

@@ -36,11 +36,3 @@ Compare the proposed action with the last attempt. What changed in the inputs, m
 For example, if a build timer starts after boot, eliminating boot saves zero measured build time. Take the slow build from the existing trace, find what the timer includes and change a cause inside that interval. Keep a separate startup issue separate.
 
 If the goal is met, cancelled or outside remaining authority, stop that work. If no viable path remains, give the limiting evidence and the precise missing input. Keep the decision with the existing task. Log one choice without a second dispatch ledger.
-
-## Log the run
-
-```bash
-skill-run-log /governor --target "<objective and choice>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<selected-skill-or-stop>
-```
-
-`--next` records a real skill transition. Use `/stop` when routing ends, including direct work. The verdict covers this decision. Claim delivery only from the resulting artifact.

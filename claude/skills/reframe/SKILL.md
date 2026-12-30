@@ -42,18 +42,3 @@ Rewrite the description with the new terms in one fenced block, keeping the requ
 When the task is authorized work, continue with the restated version and use its terms in briefs to agents, searches, designs and commit messages.
 
 The run is done when every kept term has a confirmed source and the restated description names the problem, its parts and its checks in the field's terms.
-
-## Log the run
-
-```bash
-skill-run-log /reframe --target "<what was reframed>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-Only when the user authorized the corresponding work, carry the result forward.
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A term opens research that a decision needs | `/report` | the term, its sources and the decision |
-| The terms reshape a module, interface or domain model | `/codebase-design` | the terms as domain language for CONTEXT.md |

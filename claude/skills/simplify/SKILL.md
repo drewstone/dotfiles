@@ -30,6 +30,7 @@ Choose proof in this order:
 3. Golden cases from representative real data, including consequential regressions and edge cases.
 
 Never write a new unit or mock test, and never update one to follow an API change: delete it.
+Take expected values from an independent source: a known-good literal, a worked example or the spec. For a dependency, use a local substitute such as PGlite, our own service in a test environment, or the provider's sandbox.
 Keep an implementation-level unit test only for a consequential failure the stronger checks cannot reasonably detect, with the reason stated.
 Delete tests that mirror private helpers, assert mock choreography, repeat equivalent cases or preserve obsolete architecture, with their exclusive fixtures, scripts and CI jobs; when a valid simplification breaks such tests, retire the assertions rather than rebuild the old code.
 A mocked dependency cannot establish an integration or E2E claim; keep research and calibration evidence, and measure verification time, flakiness and rework, never coverage or test counts.
@@ -55,16 +56,3 @@ State the change, reason, risk and rollback before a nontrivial edit.
 Migrate consumers before removing the old owner, those in other repositories we own included; check recovery, cleanup, cancellation and public errors before removing handlers, and keep validation at untrusted boundaries.
 Run the real proof and required checks, telling implementation regressions from obsolete assertions, and finish the migration, deletion, release and served proof.
 Report what disappeared (source, tests, generated files, bytes, measured runtime) and the surviving behavior; a no-change result names the candidates inspected and why each stays.
-
-## Log the run
-
-```bash
-skill-run-log /simplify --target "<scope>: <N> files" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| The simplified system only matches what it did before, and the outcome needs a better number | `/be-ambitious` | the measured baseline and the best known result to beat |
-| Removal exposed a question about where the surviving concept should live | `/codebase-design` | the consumers and deletion-test results |

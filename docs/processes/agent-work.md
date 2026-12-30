@@ -99,7 +99,7 @@ Keep unresolved decisions in one current record rather than repeated status narr
 
 ## Use skills and owning guidance
 
-Discover installed skills; load the relevant guide and finish its task before following optional next-skill suggestions.
+Discover installed skills; load the relevant guide and finish its task.
 For UI, use product-design; for public writing or design, read the relevant [pattern guide](../anti-patterns/README.md).
 Use [engineering writing](../green-patterns/engineering-writing.md) for PRs and issues.
 Follow repository code conventions; comments explain decisions, invariants, constraints, or risks.

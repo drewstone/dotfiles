@@ -9,7 +9,7 @@ Derived from mattpocock/skills writing-for-agents (MIT).
 
 An excellent agent document makes a cold reader take the right action on the first try, at the level of ambition the owner wants, in the fewest words that still carry every rule.
 
-In the dotfiles repository, also follow [skill authoring](../_common.md) for structure, the run log, and the final `## Then consider` footer.
+In the dotfiles repository, also follow [skill authoring](../_common.md) for what earns a place and for structure.
 
 ## Set the bar
 
@@ -47,16 +47,3 @@ End each step on a completion condition the agent can observe, such as "one comm
 Keep a description when the agent or another skill must reach the skill on its own; it costs context on every turn.
 Use `disable-model-invocation: true` for a skill only a person starts; its description becomes a short human summary.
 Split out a separate skill only when it has its own trigger word or another skill must invoke it.
-
-## Log the run
-
-```bash
-skill-run-log /writing-for-agents --target "<document>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| The document makes factual claims that need checking | `/critical-audit` | the document and its sources |
-| The change concerns a measured improvement task | `/reflect` | an applicable [ambition probe](../_probes/ambition/README.md) |

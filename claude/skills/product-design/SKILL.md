@@ -47,16 +47,3 @@ Inspect screenshots, the DOM, console and network failures, and keyboard focus f
 A complaint is fixed only when the reopened original path shows the intended result on desktop and mobile, in every supported theme.
 Use the bible's acceptance contract for verdicts and [UI evidence](../../../docs/anti-patterns/ui-evidence.md) for capture and privacy; keep observable behavior, independent craft review and target-user results separate, and mark missing proof UNCHECKED.
 Report before and after recordings and the task metric against the bar; a report-only request changes nothing.
-
-## Log the run
-
-```bash
-skill-run-log /product-design --target "<what this run targeted>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| Evidence questions the product value rather than UI execution | `/report` | the workflow and unresolved user value; use its product bet review |
-| A reproduced defect needs deeper source investigation or review | `/critical-audit` | the reproduction, diff and behavior to preserve |

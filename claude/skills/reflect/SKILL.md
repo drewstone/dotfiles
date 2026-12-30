@@ -35,17 +35,3 @@ Retained learning goes to the auto-memory directory or a climb-ledger row, not a
 ## Climb
 
 For a project measuring operator performance, inspect its registered predictions, corrections and recurrence after a change. [Self-audit](references/self-audit.md) can locate repeated work and stalls in session records. Check the underlying decisions before attributing an effect to a rule.
-
-## Log the run
-
-```bash
-skill-run-log /reflect --target "<scope and period>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| The period's work met its checks but never set a target above its baseline | `/be-ambitious` | the hill, its baseline and the best known result |
-| The period's outcome numbers did not move, or the work never chose what to do next or what to stop | `/pursue` | the outcome numbers, where effort went and the findings |
-| A correction is a skill, AGENTS.md or doc change | `/writing-for-agents` | the finding, its evidence and the owning file |

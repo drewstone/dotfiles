@@ -28,19 +28,3 @@ Deliver the usable artifact or discovery. State the reach of the result, the une
 ## Rewrite a prompt
 
 Use [/sharpen](../sharpen/SKILL.md) for a prompt or team brief. Keep the requester's voice and the design freedom the problem deserves.
-
-## Log the run
-
-```bash
-skill-run-log /be-ambitious --target "<question or outcome>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-For a measured target include the known prediction, metric, unit and baseline as described in [the run log](../_common.md#run-log).
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A structural change can meet the goal | `/pursue` | the outcome and the assumption to remove |
-| A measured gap remains | `/evolve` | the comparable result, constraints and evidence |
-| The decision depends on an instrument | `/eval-engineering` | the claims it must distinguish |

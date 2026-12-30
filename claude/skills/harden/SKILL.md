@@ -34,18 +34,3 @@ For several scans, read [combining scan results](references/semgrep-combining.md
 
 Demonstrate impact with test identities and synthetic data, never exposed credentials or unrelated user data; a passing finite test supports its inputs, not the universal invariant, so keep untested attack paths explicit.
 Report for each finding the boundary, trigger, evidence, impact, fix, regression result and residual risk (for scans also engine, rules, files, exclusions, failures and false positives) in the repository's security record or `.agent/harden/<date>-report.md`.
-
-## Log the run
-
-```bash
-skill-run-log /harden --target "<what this run targeted>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| Security fixes have failing CI | `/converge` | the failing checks and regression that must remain covered |
-| A security change needs an independent code review | `/critical-audit` | the diff and preserved invariants |
-| Findings identify an unnecessary module | `/simplify` | the module, consumers, and findings |
-| An authorized production fix needs live confirmation | `/release` | the released artifact and safe behavior probe |

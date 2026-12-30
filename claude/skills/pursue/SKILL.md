@@ -22,19 +22,3 @@ If it works, finish the authorized delivery across callers, dependencies, migrat
 ## Finish
 
 Exercise the changed artifact through the real entry point and any required release path. For measured goals use the [same comparison](../evolve/SKILL.md#build-and-decide) and count failures and costs. Record the decision, consequential tradeoffs, evidence, rollback and any unresolved dependency in the existing task or design record. Reuse it on resume.
-
-## Log the run
-
-```bash
-skill-run-log /pursue --target "<design or priority decision>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-Include the measured prediction and baseline when the decision makes one.
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| Several independent designs would change the outcome | `/multi-pursue` | the shared contract, evidence and resource ceiling |
-| The best design leaves a measured gap | `/evolve` | the limiting cause and comparable baseline |
-| An authorized priority needs several owners | `/orchestrate` | the chosen work, dependencies and stopping criteria |

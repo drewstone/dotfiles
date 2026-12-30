@@ -46,19 +46,3 @@ Each finding carries severity, file:line, triggering scenario, evidence, user im
 A quality verdict names what was not inspected and does not authorize a release.
 
 Persist runs that need later review under `.agent/critical-audit/<timestamp>/` (`manifest.json`, `findings.jsonl`, `summary.md`); `--reaudit <path>`, or the latest run without one, rechecks every prior finding against the current revision as resolved, still present, moved or unverifiable.
-
-## Log the run
-
-```bash
-skill-run-log /critical-audit --target "<scope> n=<F> files" --verdict <PASS|FAIL> --detail "<APPROVE|REQUEST_CHANGES>: <n> findings" [--pr <PR URL>] --next /<skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| Confirmed blockers or failing CI remain on a PR the task may fix | `/converge` | the PR, findings, failing checks and verification |
-| A security finding needs adversarial validation | `/harden` | the affected boundary and triggering scenario |
-| Obsolete code and documentation share a removable capability | `/simplify` | the consumer evidence and affected paths |
-| The work is sound but only matches what already existed, with no gain over the baseline or the best known result | `/be-ambitious` | the number to beat and the check that would show a gain |
-| The criteria pass and an authorized release remains | `/release` | the verified revision, target and checks |

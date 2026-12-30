@@ -52,18 +52,3 @@ Keep required artifacts, tool sources, dependency identities and build instructi
 Reconcile recovered claims with current commits, live identities and task ownership; an old transcript or restored terminal does not establish a running worker.
 Use Runtime's maintained recovery path for Runtime-owned assignments, resume a native session only when that harness owns the task and its resume contract permits it, reconcile an uncertain admission before issuing replacement work, and give a new experiment or changed profile an immutable successor.
 When restoring a fleet, recover one worker first and verify it executes and uses a retained artifact before restoring authorized concurrency.
-
-## Log the run
-
-```bash
-skill-run-log /session-continuity --target "<active goal>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A research run needs recovery or a successor | `/operate` | The checked brief and execution owner's records |
-| Two valid next actions compete | `/report` | The brief, active objective, and evidence for each action |
-| Repeated continuity failures need assessment | `/reflect` | The handoffs and retained evidence |
-| Closing left mixed branches that must become pull requests | `/finalize` | The branch list and each one's intended ending |

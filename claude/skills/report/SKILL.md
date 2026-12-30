@@ -48,14 +48,3 @@ For a comparison, show the baseline, actual resources, selection and exclusions.
 
 Before you build a page, write its question and pick the picture that answers it ([make the page answer its question](references/page-jobs.md)); look at the rendered page before you finish.
 A project tracking a measured improvement can use [the climb](../../../docs/processes/climb.md). For a commissioned quantitative operator review, the [review standard](references/operator-review.md), [brief kit](references/brief-kit.md) and `brief-judge` are available. Use the judge when its assessment will inform a decision about the report.
-
-## Log the run
-
-For a project tracking reports, record the outcome with `skill-run-log /report --target "<question>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /stop`.
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| A result is null, surprising or suspect, or lacks observation of the actual path | `/diagnose` | the raw rows, computation and missing segment |
-| A measured gap has an improvement to test, or a tested mechanism cannot meet the outcome | `/evolve` | the baseline, bar and evidence about the constraint |

@@ -52,20 +52,3 @@ When fixes are authorized, correct the earliest shared cause across every path i
 Verdicts: `ROOT_CAUSE_CONFIRMED` (a discriminating check supports the cause for the stated scope), `PARTIAL` (name what remains open), `INSUFFICIENT_DATA` (name the missing evidence and the check that resolves it).
 Distinguish product, agent, execution, comparison design, measurement and service failures from a valid result; a null estimate alone does not prove an effect is absent.
 For a batch investigation, include counts with zeros and unknowns, cause groups with case IDs, the relevant comparison and reproduction. For a single repair, the cause, change and confirming evidence suffice. Use an existing task record or `.agent/autopsies/YYYY-MM-DD-<run-slug>.md` when a durable autopsy is needed.
-
-## Log the run
-
-```bash
-skill-run-log /diagnose --target "<failure set, run or path>" --verdict <PASS|PARTIAL|BLOCKED> --detail "<confirmed cause, or the missing data>" \
-  --metric "<measured quantity>" --unit <unit> --before <baseline> --after <result> --source <evidence> --next /<next-skill-or-stop>
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| Confirmed causes require driving CI to completion | `/converge` | the reproductions, branch and live checks |
-| The cause is known and the target needs a new mechanism or an improvement experiment | `/evolve` | the breakdown, baseline, bar and testable change |
-| Case design or scoring cannot distinguish required behavior | `/eval-engineering` | the affected cases and invalid assumptions |
-| The correction belongs in the shared evaluation package | `/agent-eval`, in the agent-eval checkout | the module, consumers and failing path |
-| The agent ignored state, tools or user intent | `/critical-audit` | the trace and missed requirement |

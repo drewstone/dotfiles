@@ -24,15 +24,3 @@ Choose a problem where the feature makes a visible difference. An export guide s
 Follow the published instructions from a clean start using the supported version. Check links, commands and the result against the running product where authorized. Distinguish a sample from captured output. Tell the requester which steps you could verify.
 
 Cover the code. Can the reader explain why they need this and predict the result? Now follow just the steps. Can they tell whether the work finished?
-
-## Log the run
-
-```bash
-skill-run-log /technical-writing --target "<guide or example>" --verdict <PASS|FAIL|PARTIAL|BLOCKED|ABANDONED> --next /stop
-```
-
-## Then consider
-
-| Condition | Next skill | What to pass |
-|---|---|---|
-| The documented steps fail in the product | `/diagnose` | First failing step, prerequisites and observed result |
