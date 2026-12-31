@@ -78,6 +78,10 @@ hook refuses the commit gets a patch backup under
 `~/attic/wt-save-patches/<date>/` instead (never `--no-verify`). Runs up to
 8 worktrees in parallel (`--parallel N`).
 
+`wt-save` leaves folders that belong to another runner alone, even when named explicitly.
+Set `WT_LEAVE_CHECK=(command args)` in the private `claude/config/wt.env`; it gets the worktree's path,
+and any output or a failure means leave it alone.
+
 ## wf-status
 
 Summarize Claude Code workflow runs (parallel subagent fan-outs) from
