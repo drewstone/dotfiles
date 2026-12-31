@@ -192,15 +192,31 @@ def portable(setup, skip):
         skill = re.match(r"\.claude/skills/([^/]+)/", path)
         return HOST_HOOK not in path and (skill is None or skill[1] in names)
 
-    reference_paths = {mount["path"] for mount in resources.get("files", []) if mount["path"].startswith(ANTI_PATTERNS_MOUNT)}
+    references = {mount["path"].removeprefix(ANTI_PATTERNS_MOUNT): mount["resource"]
+                  for mount in resources.get("files", []) if mount["path"].startswith(ANTI_PATTERNS_MOUNT)}
+    beside = {}
 
     def linked(text, path):
-        # The installed skill path differs from its source checkout.
+        # Skills are copied as whole folders to different harness paths and may
+        # travel alone to a hire. Their references must travel beside them.
+        folder = "/".join(path.split("/")[:3]) + "/references/dotfiles-anti-patterns/"
         def target(match):
             filename = match[1].split("#", 1)[0]
-            if ANTI_PATTERNS_MOUNT + filename not in reference_paths:
+            if filename not in references:
                 return match[0]
-            ref_path = posixpath.relpath(ANTI_PATTERNS_MOUNT + match[1], posixpath.dirname(path))
+            # Follow links within the public library so its direct references can
+            # still be read when only this skill directory is inherited.
+            pending = [filename]
+            while pending:
+                name = pending.pop()
+                dest = folder + name
+                if dest in beside:
+                    continue
+                source = content(references[name])
+                beside[dest] = {"path": dest, "resource": {"kind": "inline", "name": dest, "content": source}}
+                pending.extend(link for link in re.findall(r"\]\(([^/#)]+\.md)(?:#[^)]*)?\)", source)
+                               if link in references)
+            ref_path = posixpath.relpath(folder + match[1], posixpath.dirname(path))
             return f"]({ref_path})"
         return re.sub(r"\]\((?:\.\./)+docs/anti-patterns/([^)]*)\)", target, text)
 
@@ -220,6 +236,7 @@ def portable(setup, skip):
         "files": [file(mount) for mount in resources.get("files", []) if mounted(mount["path"])],
         "failOnError": True,
     }}
+    out["resources"]["files"].extend(beside.values())
     hooks = {event: [hook for hook in group if HOST_HOOK not in hook["command"]] for event, group in setup.get("hooks", {}).items()}
     return {**out, "hooks": {event: group for event, group in hooks.items() if group}}
 
