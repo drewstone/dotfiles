@@ -46,6 +46,26 @@ class WtNewAsksCheckTest(unittest.TestCase):
                 self.assertEqual((work / ".git" / "FETCH_HEAD").exists(), not refused)
                 self.assertEqual((self.base / "pool" / "work-topic").exists(), not refused)
 
+    def test_where_a_check_was_installed_neither_tool_goes_on_without_one(self):
+        work, note = self.base / "work", self.base / ".local/state/wt/leave-check-required"
+        install = (TOOLS.parent / "install.sh").read_text()
+        start = install.index("if (WT_LEAVE_CHECK=;")
+        block = install[start:install.index("\nfi\n", start) + 4]
+        for named, wanted in (("", False), ("WT_LEAVE_CHECK=(true)\n", True)):
+            self.config.write_text(named)
+            subprocess.run(["bash", "-euo", "pipefail", "-c", block], check=True,
+                           env={**self.env, "LAYER": str(self.config.parents[1])})
+            self.assertEqual(note.exists(), wanted)
+        self.config.unlink()
+        (work / "dirty").write_text("kept back\n")
+        made, saved = self.run_tool("wt-new", str(work), "topic"), self.run_tool("wt-save", str(work))
+        self.assertNotEqual(made.returncode, 0)
+        why = f"the settings name no check and this machine had one; run claude/install.sh, or remove {note} if no check is wanted here"
+        self.assertIn(why, made.stderr)
+        self.assertFalse((self.base / "pool").exists())
+        self.assertIn(f"LEFT ALONE: {why}", saved.stdout, saved.stderr)
+        self.assertEqual(self.git("-C", str(work), "log", "-1", "--format=%s"), "work")
+
     def test_both_tools_use_the_folder_they_are_given_whatever_the_environment_names(self):
         self.config.write_text("")
         left = {"GIT_DIR": str(self.base / "other" / ".git"), "GIT_WORK_TREE": str(self.base / "other")}

@@ -62,6 +62,7 @@ set -uo pipefail
 cfg="${DOTFILES_PRIVATE:-$HOME/.local/share/dotfiles-private}/claude/config/wt.env"; [ -r "$cfg" ] && . "$cfg"
 # Git reads the folder it is given, not one a GIT_DIR or GIT_WORK_TREE left in the environment names.
 unset $(git rev-parse --local-env-vars) GIT_NAMESPACE
+check_required="${XDG_STATE_HOME:-$HOME/.local/state}/wt/leave-check-required" # install.sh writes it where a check is configured
 read -r -a POOLS <<< "${WT_SAVE_POOLS:-${WT_POOLS:-$HOME/code/_wt}}"
 PARALLEL=8
 ALL=0
@@ -118,10 +119,15 @@ owner_of() {
   awk -F= '$1=="owner"{print $2; found=1} END{exit !found}' "$marker"
 }
 
-# True when a worktree belongs to another runner. No answer from the check counts as yes.
+left_why="it belongs to another runner, or the check gave no answer"
+if [ -z "${WT_LEAVE_CHECK:-}" ] && [ -e "$check_required" ]; then
+  left_why="the settings name no check and this machine had one; run claude/install.sh, or remove $check_required if no check is wanted here"
+fi
+
+# True when a worktree belongs to another runner. No answer from the check counts as yes, and so does a check that is gone.
 left_alone() {
   local said
-  [ -n "${WT_LEAVE_CHECK:-}" ] || return 1
+  [ -n "${WT_LEAVE_CHECK:-}" ] || { [ -e "$check_required" ]; return; }
   said="$("${WT_LEAVE_CHECK[@]}" "$1" 2>/dev/null)" || return 0
   [ -n "$said" ]
 }
@@ -155,7 +161,7 @@ process_one() {
   local name marker_owner br
   name="$(basename "$d")"
   if left_alone "$d"; then
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "-" "owned" "-" "-" "LEFT ALONE: it belongs to another runner, or the check gave no answer" > "$out"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "-" "owned" "-" "-" "LEFT ALONE: $left_why" > "$out"
     return
   fi
   br="$(git -C "$d" branch --show-current 2>/dev/null)"
@@ -280,7 +286,7 @@ if [ "$ALL" = 1 ] && [ ${#other_list[@]} -gt 0 ]; then
     dirty=$(git -C "$d" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
     printf '%-34s %-30s %-7s %-6s %-9s owner=%s\n' "$name" "${br:--}" "other" "$dirty" "-" "$mo"
   done
-  [ "$left" = 0 ] || echo "$left left alone: they belong to another runner, or the check gave no answer"
+  [ "$left" = 0 ] || echo "$left left alone: $left_why"
 fi
 
 exit 0

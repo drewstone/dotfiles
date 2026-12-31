@@ -194,6 +194,12 @@ for plugin in "$SCRIPT_DIR/opencode-plugins"/*.js; do
 done
 
 # Tools (bin symlinks)
+# wt-new and wt-save ask the check WT_LEAVE_CHECK names. Where the layer names one, note it outside the layer: if the
+# setting is ever gone, both then refuse instead of going on without asking.
+if (WT_LEAVE_CHECK=; . "$LAYER/config/wt.env" && [ -n "${WT_LEAVE_CHECK:-}" ]) 2>/dev/null; then
+  mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/wt" && : > "${XDG_STATE_HOME:-$HOME/.local/state}/wt/leave-check-required"
+fi
+
 if [ -d "$SCRIPT_DIR/tools" ] && [ "$(ls -A "$SCRIPT_DIR/tools" 2>/dev/null)" ]; then
   mkdir -p "$HOME/bin"
   for tool in "$SCRIPT_DIR/tools"/* "$LAYER"/tools/*; do
