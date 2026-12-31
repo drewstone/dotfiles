@@ -5,18 +5,17 @@ description: Delete dead code, duplicated logic, low-value tests, slow or repeat
 
 # Simplify
 
-Excellent simplification removes whole concepts (a duplicate engine, a compatibility layer, a test suite that never catches anything) while every real consumer keeps working, and measures what disappeared.
-It serves [AGENTS.md](../../AGENTS.md) rule 2: one name and one implementation per concept under the complete version, never a smaller product.
-Preserve required user behavior and public contracts unless their retirement is authorized.
+Preserve useful behavior and public contracts unless their retirement is authorized.
+Keep one maintained implementation per job, as [rule 2](../../AGENTS.md) directs.
 
 ## Decide what is necessary
 
-1. Audit whole subsystems, duplicate engines, dependencies, compatibility layers, tests, scripts and CI work before polishing internals, and find the maintained library owner before keeping a local implementation.
-2. Check real consumers: callers, exports, configuration, registries, generated entrypoints, dynamic imports and persisted records, and establish external use before retiring a published API. Before deleting code whose purpose is unclear, read the commits and PR discussion that introduced it and quote the stated reason.
-   A skill is in use when its owner has typed its name or invoked it, or a standing instruction, profile, hill or brief names it; a usage window counts runs, not these consumers.
-3. Remove what the outcome does not need, then simplify and optimize what survives, naming the surviving capability and its proof for each removal.
+1. Start with duplicate engines, dependencies, compatibility layers, scripts, tests and CI work the maintained owner already covers.
+2. Trace callers, exports, configuration, registries, generated entry points, dynamic imports, saved records and external API use. A skill counts as used if its owner typed its name or invoked it, or a standing instruction, profile, hill or brief names it. If unsure, quote the purpose from the original commit or PR.
+3. Low use can mean missed opportunities. Use existing records. When did the need arise? Could anyone find and use the tool then? What did they do instead? Leave gaps unknown. A recovery command with no calls may belong in the failure report.
+4. Surface useful tools where the need arises. For each removal, show what still handles the same case and cite the evidence. Name any lost behavior.
 
-With no live consumers or persisted records, delete the obsolete path and its redundant checks; with some, prove their cutover through the existing migration path, then delete the compatibility.
+Remove obsolete code and redundant checks once the need is gone or the existing migration has moved consumers and saved records.
 Historical records never require two implementations.
 Retiring a switch keeps the arm production serves, read from the deployed settings rather than the code's default; keeping the other arm changes served behavior, so its pull request carries a test through the changed path and a predicted production effect.
 Prefer maintained libraries and direct calls over wrappers that add no policy, unify callers with the same semantics rather than similar syntax, and measure removed concepts and execution cost apart from line counts.
