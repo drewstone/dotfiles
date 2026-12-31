@@ -2,6 +2,8 @@
 import hashlib
 import json
 import os
+import posixpath
+import re
 import subprocess
 import tempfile
 import unittest
@@ -157,6 +159,39 @@ class LearnedVersion(unittest.TestCase):
         self.assertEqual([hook['command'].rsplit('/', 1)[1] for hooks in profile['hooks'].values() for hook in hooks], ['secret_scan.py'])
         self.assertEqual([f['path'] for f in resources['files'] if 'process_guard' in f['path']], [])
         self.assertNotIn('](', resources['instructions'])
+        # Exercise the actual emitter, not just a synthetic profile. The source guides
+        # travel as pinned refs and as exact inline files, outside the instruction text.
+        prefix = '.claude/dotfiles/docs/anti-patterns/'
+        expected = {prefix + p.name: p.read_text() for p in (REPO / 'docs/anti-patterns').glob('*.md')}
+        emitted = {f['path']: f['resource'] for f in resources['files'] if f['path'].startswith(prefix)}
+        self.assertEqual({path: r['content'] for path, r in emitted.items()}, expected)
+        self.assertIn(prefix, resources['instructions'])
+        self.assertNotIn('Label Addiction', resources['instructions'])
+        refs = {f['path']: f['resource'] for f in self.base['resources']['files'] if f['path'].startswith(prefix)}
+        self.assertEqual(set(refs), set(expected))
+        for mount_path, ref in refs.items():
+            self.assertEqual(ref['path'], mount_path.removeprefix('.claude/dotfiles/'))
+            self.assertEqual(ref['ref'], self.base['resources']['skills'][0]['ref'])
+        # Move the actual emitted skill folder to the common and native layouts
+        # independently, discarding every out-of-folder guide. Links must still
+        # resolve when only product-design (or another referencing skill) is granted.
+        for skill in resources['skills']:
+            skill_root = f".claude/skills/{skill['name']}/"
+            folder = {f['path'].removeprefix(skill_root): f['resource']['content']
+                      for f in resources['files'] if f['path'].startswith(skill_root)}
+            folder['SKILL.md'] = skill['content']
+            for page, text in folder.items():
+                links = re.findall(r'\]\(([^)]*references/dotfiles-anti-patterns/[^)]*)\)', text)
+                for link in links:
+                    for root in ('skills', '.claude/skills', '.codex/skills', '.agents/skills'):
+                        base = f"{root}/{skill['name']}/"
+                        target = posixpath.normpath(posixpath.join(base, posixpath.dirname(page), link.split('#')[0]))
+                        materialized = {base + name: content for name, content in folder.items()}
+                        self.assertIn(target, materialized)
+                        self.assertEqual(materialized[target], expected[prefix + target.rsplit('/', 1)[1]])
+            if skill['name'] == 'product-design':
+                self.assertIn('references/dotfiles-anti-patterns/product-design.md', folder)
+                self.assertIn('references/dotfiles-anti-patterns/ui-evidence.md', folder)
         settings = json.loads(next(f for f in resources['files'] if f['path'] == '.claude/settings.local.json')['resource']['content'])
         self.assertEqual(settings['availableModels'], ['claude-opus-5-6'])
         self.assertIs(settings['enforceAvailableModels'], True)
