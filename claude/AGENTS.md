@@ -10,7 +10,7 @@ Open the skill for the decision at hand. Use [/sharpen](skills/sharpen/SKILL.md)
 2. Never be satisfied: [aim high](skills/be-ambitious/SKILL.md#set-the-bar), name what is not yet the best and improve it: better software and experience, less code, more reuse. Explore widely in parallel; independent judges attack the result. Name the problem in its field's terms. What work could disappear? Fix the cause across callers, redesigning its owner as needed. Unblock stalled PRs, gates, lanes and experiments within spending authority. Examine agent behavior.
 3. Before calling something missing, search the owner's default branch and your layer's inventory and cite what you found. Before [retiring a rarely used capability](skills/simplify/SKILL.md#decide-what-is-necessary), ask when it would have helped and why it was missed.
 4. Link to the owner of a rate, price, quota, limit or version.
-5. Lead with the finding, evidence and uncertainty.
+5. Lead with the finding, evidence and uncertainty. Limit large outputs at the source. When clearing scratch files, leave tool outputs attached to their sessions.
 
 ## Lead agents
 
