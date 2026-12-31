@@ -21,6 +21,8 @@ set -euo pipefail
 
 die() { echo "wt-new: $*" >&2; exit 1; }
 cfg="${DOTFILES_PRIVATE:-$HOME/.local/share/dotfiles-private}/claude/config/wt.env"; [ -r "$cfg" ] && . "$cfg"
+# Git reads the folder it is given, not one a GIT_DIR or GIT_WORK_TREE left in the environment names.
+unset $(git rev-parse --local-env-vars) GIT_NAMESPACE
 read -r -a roots <<< "${WT_ROOTS:-$HOME/code}"
 read -r -a pools <<< "${WT_POOLS:-$HOME/code/_wt}"
 
@@ -55,6 +57,11 @@ resolve_repo() {
 }
 
 repo="$(resolve_repo "$repo_arg")" || die "no git repo named '$repo_arg' under ${roots[*]}, and it is not itself a repo path"
+# As wt-save asks: any answer, or none because the check failed, means the repository belongs to another runner.
+if [ -n "${WT_LEAVE_CHECK:-}" ]; then
+  said="$("${WT_LEAVE_CHECK[@]}" "$repo" 2>/dev/null)" && [ -z "$said" ] \
+    || die "$repo belongs to another runner, or the check gave no answer; nothing was fetched or created"
+fi
 
 pool="${WT_NEW_POOL:-${pools[0]}}"
 if [ -z "${WT_NEW_POOL:-}" ]; then

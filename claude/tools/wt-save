@@ -60,6 +60,8 @@ fi
 set -uo pipefail
 
 cfg="${DOTFILES_PRIVATE:-$HOME/.local/share/dotfiles-private}/claude/config/wt.env"; [ -r "$cfg" ] && . "$cfg"
+# Git reads the folder it is given, not one a GIT_DIR or GIT_WORK_TREE left in the environment names.
+unset $(git rev-parse --local-env-vars) GIT_NAMESPACE
 read -r -a POOLS <<< "${WT_SAVE_POOLS:-${WT_POOLS:-$HOME/code/_wt}}"
 PARALLEL=8
 ALL=0

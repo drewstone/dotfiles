@@ -73,6 +73,8 @@ A worktree is owned when its `.wt-owner` marker's `owner=` line matches
 `$CLAUDE_CODE_SESSION_ID`, or when it is named explicitly. Without a marker
 match, `wt-save` never commits or pushes in it — an unscoped version of this
 once committed and pushed another session's in-progress work.
+`wt-new` refuses a repository that `WT_LEAVE_CHECK` (see `wt-save --help`) names or
+cannot judge.
 Mid-merge/mid-rebase trees are always skipped. A dirty tree whose pre-commit
 hook refuses the commit gets a patch backup under
 `~/attic/wt-save-patches/<date>/` instead (never `--no-verify`). Runs up to
