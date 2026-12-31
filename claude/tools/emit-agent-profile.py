@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -19,7 +20,13 @@ NAME = next((line[13:].strip().strip("'\"") for line in (CONFIG.read_text().spli
              if line.startswith("PROFILE_NAME=")), "dotfiles-default")
 # Skills that need no Mac, fleet host or local CLI; each mounts with its sibling files.
 SKILLS = ["be-ambitious", "critical-audit", "diagnose", "evolve", "finalize",
-          "harden", "reflect", "simplify", "writing-for-agents"]
+          "harden", "product-design", "reflect", "simplify", "writing-for-agents"]
+ANTI_PATTERNS = "docs/anti-patterns/"
+ANTI_PATTERNS_MOUNT = ".claude/dotfiles/" + ANTI_PATTERNS
+ANTI_PATTERNS_GUIDE = (
+    "For design, writing, research or review, consult the relevant public dotfiles reference in "
+    f"`{ANTI_PATTERNS_MOUNT}` (start with README.md). Use it where it improves the work, not as a universal checklist."
+)
 HOOKS = ["secret_scan.py", "process_guard.py"]  # wired as settings.json wires them; process_guard's rule modules mount beside it
 HOST_DOCS = ("# RTK", "# Claude Code")  # instruction files about this machine's own installation
 PORTABLE = ("The rules below come from the owner's own machines. This computer has none of their fleet, accounts, build hosts or pull requests. "
@@ -56,6 +63,14 @@ for skill in SKILLS:
         rel = path.removeprefix("claude/")
         (skills.append(ref(rel, name=skill)) if rel.endswith(f"{skill}/SKILL.md")
          else files.append({"path": f".claude/{rel}", "resource": ref(rel)}))
+# Keep the public reference library separate from both prompts and a project's own docs.
+for path in git("ls-tree", "-r", "--name-only", sha, ANTI_PATTERNS).splitlines():
+    if path.endswith(".md"):
+        files.append({"path": ".claude/dotfiles/" + path,
+                      "resource": {"kind": "github", "repository": REPOSITORY, "path": path, "ref": sha}})
+if any(mount["path"].startswith(ANTI_PATTERNS_MOUNT) for mount in files):
+    instructions.append(ANTI_PATTERNS_GUIDE)
+
 files += [{"path": f".claude/{rel}", "resource": ref(rel), "executable": True} for rel in (path.removeprefix("claude/") for path in
           git("ls-tree", "--name-only", sha, "claude/hooks/").split()) if rel[6:] in HOOKS or rel.startswith("hooks/process_guard_")]
 
@@ -177,14 +192,31 @@ def portable(setup, skip):
         skill = re.match(r"\.claude/skills/([^/]+)/", path)
         return HOST_HOOK not in path and (skill is None or skill[1] in names)
 
+    reference_paths = {mount["path"] for mount in resources.get("files", []) if mount["path"].startswith(ANTI_PATTERNS_MOUNT)}
+
+    def linked(text, path):
+        # The installed skill path differs from its source checkout.
+        def target(match):
+            filename = match[1].split("#", 1)[0]
+            if ANTI_PATTERNS_MOUNT + filename not in reference_paths:
+                return match[0]
+            ref_path = posixpath.relpath(ANTI_PATTERNS_MOUNT + match[1], posixpath.dirname(path))
+            return f"]({ref_path})"
+        return re.sub(r"\]\((?:\.\./)+docs/anti-patterns/([^)]*)\)", target, text)
+
     def file(mount):
+        path = mount["path"]
         text = content(mount["resource"])
-        return {**mount, "resource": {"kind": "inline", "name": mount["path"], "content": trimmed(text) if mount["path"].endswith(".md") else text}}
+        if path.endswith(".md") and not path.startswith(ANTI_PATTERNS_MOUNT):
+            text = trimmed(text)
+            if path.startswith(".claude/skills/"):
+                text = linked(text, path)
+        return {**mount, "resource": {"kind": "inline", "name": path, "content": text}}
 
     own = [*setup.get("prompt", {}).get("instructions", []), resources.get("instructions")]
     out = {"resources": {
         "instructions": "\n\n".join([PORTABLE, *(words(text) for text in own if text and not text.startswith(HOST_DOCS))]),
-        "skills": [{"kind": "inline", "name": skill["name"], "content": trimmed(content(skill))} for skill in kept],
+        "skills": [{"kind": "inline", "name": skill["name"], "content": linked(trimmed(content(skill)), f".claude/skills/{skill['name']}/SKILL.md")} for skill in kept],
         "files": [file(mount) for mount in resources.get("files", []) if mounted(mount["path"])],
         "failOnError": True,
     }}
