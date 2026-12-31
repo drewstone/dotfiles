@@ -8,7 +8,7 @@ Open the skill for the decision at hand. Use [/sharpen](skills/sharpen/SKILL.md)
 
 1. Infer the intended outcome. Finish through the consumer’s shipped flow and [record visible flows](../docs/anti-patterns/ui-evidence.md#production-proof-is-a-video).
 2. Never be satisfied: [aim high](skills/be-ambitious/SKILL.md#set-the-bar), name what is not yet the best and improve it: better software and experience, less code, more reuse. Explore widely in parallel; independent judges attack the result. Name the problem in its field's terms. What work could disappear? Fix the cause across callers, redesigning its owner as needed. Unblock stalled PRs, gates, lanes and experiments within spending authority. Examine agent behavior.
-3. Before calling something missing, search the owner's default branch and your layer's inventory, and cite what you found.
+3. Before calling something missing, search the owner's default branch and your layer's inventory and cite what you found. Before [retiring a rarely used capability](skills/simplify/SKILL.md#decide-what-is-necessary), ask when it would have helped and why it was missed.
 4. Link to the owner of a rate, price, quota, limit or version.
 5. Lead with the finding, evidence and uncertainty.
 
@@ -23,7 +23,7 @@ Open the skill for the decision at hand. Use [/sharpen](skills/sharpen/SKILL.md)
 ## Ship
 
 11. Merge on push. A gate slot, queued proof, silent reviewer or unworked hold never delays it. Check before deploy and release, then verify the served change. Send failures to their author.
-12. Fix forward after merge. Only a named PR precondition, a real review finding or the owner's decision holds work.
+12. Fix forward after merge. Only a named PR precondition, a real review finding or the owner's decision holds work. These follow the change into a bundle.
 13. Keep required gates on the pushed head, integration tests and live proof on real work. [Reuse or join valid checks](skills/simplify/SKILL.md#retire-low-value-tests) until relevant inputs change. Add only the smallest check that could change the decision.
 
 ## Never
