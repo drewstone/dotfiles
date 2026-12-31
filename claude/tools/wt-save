@@ -28,6 +28,10 @@
 #
 # --all also lists every OTHER worktree in the same pools (owned by another
 # session, or unmarked) with its status, but never touches them.
+# WT_LEAVE_CHECK (an array in the private wt.env) is a command that gets a
+# worktree's path first. When it prints something or fails, the folder belongs
+# to another runner or nobody can say, so wt-save leaves it alone, even one
+# named explicitly, and its row says LEFT ALONE.
 # --dry-run reports what would happen without writing or pushing anything.
 # --parallel N bounds concurrent workers (default 8).
 # Associative arrays below require Bash 4+. macOS's system Bash 3.2 otherwise
@@ -68,7 +72,7 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY=1; shift ;;
     --parallel) PARALLEL="$2"; shift 2 ;;
     -h|--help)
-      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'
       exit 0 ;;
     --) shift; while [ $# -gt 0 ]; do explicit+=("$1"); shift; done ;;
     -*) echo "wt-save: unknown flag $1" >&2; exit 2 ;;
@@ -112,6 +116,14 @@ owner_of() {
   awk -F= '$1=="owner"{print $2; found=1} END{exit !found}' "$marker"
 }
 
+# True when a worktree belongs to another runner. No answer from the check counts as yes.
+left_alone() {
+  local said
+  [ -n "${WT_LEAVE_CHECK:-}" ] || return 1
+  said="$("${WT_LEAVE_CHECK[@]}" "$1" 2>/dev/null)" || return 0
+  [ -n "$said" ]
+}
+
 results_dir="$(mktemp -d "${TMPDIR:-/tmp}/wt-save-results.XXXXXX")" # a full template: GNU mktemp refuses `-t <prefix>` without X's, which left the table empty on Linux
 trap 'rm -rf "$results_dir"' EXIT
 
@@ -140,6 +152,10 @@ process_one() {
   local out="$results_dir/$idx"
   local name marker_owner br
   name="$(basename "$d")"
+  if left_alone "$d"; then
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "-" "owned" "-" "-" "LEFT ALONE: it belongs to another runner, or the check gave no answer" > "$out"
+    return
+  fi
   br="$(git -C "$d" branch --show-current 2>/dev/null)"
   marker_owner="$(owner_of "$d" 2>/dev/null || true)"
 
@@ -253,13 +269,16 @@ done
 if [ "$ALL" = 1 ] && [ ${#other_list[@]} -gt 0 ]; then
   echo ""
   echo "-- other sessions' worktrees (not touched) --"
+  left=0
   for entry in "${other_list[@]}"; do
     d="${entry%|*}"; mo="${entry##*|}"
+    if left_alone "$d"; then left=$((left + 1)); continue; fi
     name="$(basename "$d")"
     br="$(git -C "$d" branch --show-current 2>/dev/null)"
     dirty=$(git -C "$d" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
     printf '%-34s %-30s %-7s %-6s %-9s owner=%s\n' "$name" "${br:--}" "other" "$dirty" "-" "$mo"
   done
+  [ "$left" = 0 ] || echo "$left left alone: they belong to another runner, or the check gave no answer"
 fi
 
 exit 0
