@@ -35,7 +35,7 @@ class WtSaveLeavesOthersTest(unittest.TestCase):
                 before = files()
                 listed = subprocess.run([str(SCRIPT), "--all"], env=env, capture_output=True, text=True)
                 self.assertEqual(listed.returncode, 0, listed.stderr)
-                self.assertEqual("1 left alone: they belong to another runner" in listed.stdout, left, listed.stdout)
+                self.assertEqual("1 left alone: it belongs to another runner" in listed.stdout, left, listed.stdout)
                 saved = subprocess.run([str(SCRIPT), str(folder)], env=env, capture_output=True, text=True)
                 self.assertEqual(saved.returncode, 0, saved.stderr)
                 self.assertEqual(SAID in saved.stdout, left, saved.stdout)
