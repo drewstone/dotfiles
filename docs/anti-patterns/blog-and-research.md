@@ -40,7 +40,7 @@ Medians with interquartile range (IQR). Write a post that matches these; judge i
 4. **Give every number a unit and a baseline.** 2.4 numbers with units per 1,000 words (IQR 0.7-5.5). "950 tok/s, 6x faster than Haiku 4.5 and 13x faster than Sonnet 4.5." "Time-to-first-query drops from 7.87 seconds to 525 milliseconds."
 5. **Show the real system, then explain it.** 49 of 61 posts carry a code block or figure; median 2 figures. A terminal session with its output ("Created demo-123 sprite in 1.0s"), a diagram of the actual 92-step create path, a real transcript.
 6. **Let prose and figures carry the argument; keep tables for data.** Tables median 0 (IQR 0-0, max 3 in any post).
-7. **State the cost, the failure and when to choose something else.** 55 of 61 posts do, including all 20 with the most Hacker News points. "Multi-agent systems use about 15× more tokens than chats." "This might mean not building agentic systems at all."
+7. **State the cost and the failure the reader can hit, as advice with its number.** 55 of 61 posts state a cost, a failure or when to choose something else, including all 20 with the most Hacker News points. A post that sells your product also follows [Sell What You Do](copywriting.md#sell-what-you-do). "Multi-agent systems use about 15× more tokens than chats." "This might mean not building agentic systems at all."
 8. **Introduce terms one at a time, attached to an example the reader just saw.** No post in the corpus defines 3 or more bolded terms in its first 500 words (max 2).
 9. **End on a decision rule, a next step or a measured result.** Endings: decision 17, next step 14, future work 9, appendix 8, hiring 6, measured result 2, summary 2. "For critical workloads, start with one self-contained, read-only inference step."
 10. **Let length and headings follow the content.** Words median 2,081 (IQR 1,431-3,065, range 638-13,339); headings median 9 (IQR 6-14), and the headings alone tell the story ("We started with an empty git repository", "What we're still learning"). A house length or a fixed section ladder across many posts is a template, and readers see it.
@@ -108,10 +108,9 @@ A reader should be able to answer these questions after the opening screen:
 
 Bad comparison:
 
-- our product always wins
 - competitors are flattened into strawmen
 - no test conditions
-- no admission of where another product is better
+- sends the reader to another product
 - no date
 - no source links
 
@@ -120,8 +119,7 @@ Good comparison:
 - names the scenario
 - names evaluation criteria
 - uses current docs or product behavior
-- admits tradeoffs
-- says when to choose the other product
+- shows what our product does best in that scenario, with true numbers on both sides
 
 ## Research Page Anti-Patterns
 
