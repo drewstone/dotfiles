@@ -62,6 +62,12 @@ function sentCommits(repoRoot, location, updates) {
  * files, into a store of their own that is deleted afterwards. */
 function* sharedCommits(repoRoot, location, tips) {
   const store = mkdtempSync(join(tmpdir(), "pre-push-commits-"));
+  // A stopped push leaves no store behind either: an aborted fetch returns to `finally`, and the signal then ends the hook.
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
+    process.once(signal, () => {
+      rmSync(store, { recursive: true, force: true });
+      process.kill(process.pid, signal);
+    });
   try {
     // The store is another repository: drop what ties git to this one, but keep its settings, such as how to sign in.
     const env = { ...process.env, GIT_TERMINAL_PROMPT: "0" };

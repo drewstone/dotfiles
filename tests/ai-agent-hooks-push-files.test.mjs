@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 
 // Real pushes check sent commits, excluding history already held by the destination. The scan
 // guards network remotes only, so remotes here are ext:: locations (network-shaped, served offline
@@ -304,10 +306,12 @@ function behind(ahead, ...cloneArgs) {
   return { repo, origin, tip: ok(bare(origin, ["rev-parse", "main"])).stdout.trim() };
 }
 
-/** A push and every fetch it ran. */
+/** A push and every fetch it ran. It leaves nothing in the temporary folder. */
 function tracedPush(repo) {
   const trace = join(mkdtempSync(join(tmpdir(), "push-files-trace-")), "trace.json");
-  const result = spawnSync("git", ["push", "origin", "feat/x"], { cwd: repo, encoding: "utf8", env: { ...env, GIT_TRACE2_EVENT: trace } });
+  const temporary = mkdtempSync(join(tmpdir(), "push-files-tmp-"));
+  const result = spawnSync("git", ["push", "origin", "feat/x"], { cwd: repo, encoding: "utf8", env: { ...env, GIT_TRACE2_EVENT: trace, TMPDIR: temporary } });
+  assert.deepEqual(readdirSync(temporary).filter((name) => name.startsWith("pre-push-commits-")), []);
   const starts = readFileSync(trace, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((e) => e.event === "start");
   return { result, output: result.stdout + result.stderr, fetches: starts.map((e) => e.argv).filter((argv) => argv.includes("fetch")) };
 }
@@ -334,14 +338,35 @@ for (const [name, ahead, steps] of [
   assert.doesNotMatch(refused.stdout + refused.stderr, /redact\.ts/);
 });
 
+/** Let the destination answer the listing, and run `then` in place of the fetch. */
+function fetchBecomes(repo, origin, then) {
+  const dir = mkdtempSync(join(tmpdir(), "push-files-serve-")), script = join(dir, "serve.sh");
+  writeFileSync(script, `if [ "$1" = upload-pack ]; then\n  if [ -e ${dir}/listed ]; then : > ${dir}/fetching; ${then}; fi\n  : > ${dir}/listed\nfi\nexec git "$@"\n`);
+  ok(git(repo, ["remote", "set-url", "origin", `ext::sh ${script} %s ${origin}`]));
+  return dir;
+}
+
+test("a push stopped during the fetch leaves nothing behind and sends nothing", async () => {
+  const { repo, origin } = behind(5, "--depth=3");
+  const dir = fetchBecomes(repo, origin, "exec sleep 60");
+  const temporary = mkdtempSync(join(tmpdir(), "push-files-tmp-"));
+  const left = () => readdirSync(temporary).filter((name) => name.startsWith("pre-push-commits-"));
+  const push = spawn("git", ["push", "origin", "feat/x"], { cwd: repo, detached: true, stdio: "ignore", env: { ...env, TMPDIR: temporary } });
+  const exited = once(push, "exit");
+  for (let i = 0; i < 300 && !existsSync(join(dir, "fetching")); i++) await sleep(100);
+  assert.equal(left().length, 1, "the fetch did not run in a store of its own");
+  process.kill(-push.pid, "SIGINT"); // what Ctrl-C does
+  await exited;
+  for (let i = 0; i < 100 && left().length > 0; i++) await sleep(100);
+  assert.deepEqual(left(), []);
+  assert.equal(ok(bare(origin, ["for-each-ref", "refs/heads/feat"])).stdout, "");
+});
+
 test("a shallow clone whose fetch fails says so and checks more, never less", () => {
   const { repo, origin } = behind(5, "--depth=3");
-  // The destination answers the listing, then refuses the fetch.
-  const dir = mkdtempSync(join(tmpdir(), "push-files-refuses-")), script = join(dir, "serve.sh");
-  writeFileSync(script, `if [ "$1" = upload-pack ]; then [ ! -e ${dir}/listed ] || exit 1; : > ${dir}/listed; fi\nexec git "$@"\n`);
-  ok(git(repo, ["remote", "set-url", "origin", `ext::sh ${script} %s ${origin}`]));
+  const dir = fetchBecomes(repo, origin, "exit 1");
   const { result, output } = tracedPush(repo);
-  assert.ok(existsSync(join(dir, "listed")));
+  assert.ok(existsSync(join(dir, "fetching")));
   assert.match(output, /cannot read which commits the destination holds \(the fetch failed\), so this may check more commits than you send/);
   assert.notEqual(result.status, 0, "the history the clone could not place was not checked");
   assert.match(output, /redact\.ts:1 \(private-key\)/);
