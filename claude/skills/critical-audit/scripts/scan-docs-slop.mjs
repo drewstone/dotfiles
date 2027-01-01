@@ -99,7 +99,10 @@ const rules = [
 ]
 
 // Checks on a whole file, for text of 60 words or more. The cut points pick drafts to reread; they are not targets for a
-// writer. docs/anti-patterns/ai-agent-work.md#where-the-numbers-come-from says how often each one is wrong.
+// writer. Share of files each one flags, agents' then people's, counted on public text in December 2026:
+//   packed-prose  pull requests 73%, 8%   docs 39%, 8%   posts 11%, 5%
+//   absolutes     pull requests 24%, 14%  docs 37%, 6%   posts 23%, 2%, and 18% of passages from old books
+//   heavy-bold    pull requests 20%, 6%   docs 36%, 12%  posts 17%, 4%
 const countRules = [
   {
     id: 'packed-prose',
