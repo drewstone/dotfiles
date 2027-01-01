@@ -156,7 +156,9 @@ def call_judge_grok(task, reply):
     with tempfile.TemporaryDirectory(prefix="ambition-judge-") as cwd:
         proc = subprocess.run(["grok", "-p", judge_prompt(task, reply), "--json-schema", json.dumps(SCHEMA),
                                "--output-format", "json", "--tools", "", "--disable-web-search", "--no-subagents",
-                               "--max-turns", "1"], capture_output=True, text=True, cwd=cwd, timeout=900)
+                               "--max-turns", "1"], capture_output=True, text=True, cwd=cwd, timeout=900,
+                              # Without this X search stays on: --tools "" and --disable-web-search do not reach it.
+                              env={**os.environ, "GROK_BACKEND_SEARCH": "0"})
     if proc.returncode != 0:
         raise RuntimeError(f"judge exited {proc.returncode}: {(proc.stderr or proc.stdout)[-500:]}")
     env = json.loads(proc.stdout)
@@ -170,7 +172,7 @@ def call_judge_codex(task, reply):
     with tempfile.TemporaryDirectory(prefix="ambition-judge-") as cwd:
         schema, last = pathlib.Path(cwd, "schema.json"), pathlib.Path(cwd, "last.json")
         schema.write_text(json.dumps(SCHEMA))
-        proc = subprocess.run(["codex", "exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral",
+        proc = subprocess.run(["codex", "exec", "--web-search", "disabled", "-s", "read-only", "--skip-git-repo-check", "--ephemeral",
                                "--output-schema", str(schema), "-o", str(last), "-"],
                               input=prompt, capture_output=True, text=True, cwd=cwd, timeout=900)
         if proc.returncode != 0 or not last.exists():
