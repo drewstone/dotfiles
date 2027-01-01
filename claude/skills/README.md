@@ -22,6 +22,7 @@ Try `/sharpen run My imports disappear when I close the tab. Make them survive r
 | A decision about where effort belongs | `/pursue priorities …` |
 | Independent changes that all need to work together | `/multi-pursue integrate …` |
 | Competing solutions compared under the same constraints | `/multi-pursue compare …` |
+| Work as good as an example you point at, checked by agents that do not know which is which | `/yoink …` |
 | An agent stuck in a loop to choose a move and take it | `/governor …` |
 
 These are instructions to the agent. They confer no extra access, budget or authority. Use the task directly when the goal and method are clear.
