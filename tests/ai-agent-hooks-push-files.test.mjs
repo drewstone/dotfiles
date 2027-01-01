@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -276,6 +276,83 @@ test("a blobless clone checks a push without fetching each destination tip it la
   const refused = git(partial, ["push", "origin", "feat/x"]);
   assert.notEqual(refused.status, 0);
   assert.match(refused.stdout + refused.stderr, /partial\.pem:1 \(private-key\)/);
+});
+
+/** A clone of a main whose oldest commit holds a secret-shaped line, with a branch of its own. Then main moves on by `ahead` commits. */
+function behind(ahead, ...cloneArgs) {
+  const origin = mkdtempSync(join(tmpdir(), "push-files-long-"));
+  ok(bare(origin, ["init", "--bare", "-q", "-b", "main"]));
+  const grow = (from, count) => {
+    let stream = "";
+    for (let i = from; i < from + count; i++) {
+      const [name, content] = i === 0 ? ["redact.ts", `const pattern = /${KEY}/;\n`] : ["count.txt", `${i}\n`];
+      stream += `commit refs/heads/main\ncommitter t <t@example.invalid> ${1_700_000_000 + i} +0000\ndata 1\nm\n`;
+      if (i === from && from > 0) stream += "from refs/heads/main^0\n";
+      stream += `M 100644 inline ${name}\ndata ${content.length}\n${content}\n`;
+    }
+    ok(bare(origin, ["fast-import", "--quiet"], stream));
+  };
+  grow(0, 10);
+  const repo = mkdtempSync(join(tmpdir(), "push-files-behind-"));
+  ok(bare(tmpdir(), ["clone", "-q", ...cloneArgs, `file://${origin}`, repo]));
+  for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.invalid"], ["commit.gpgsign", "false"], ["core.hooksPath", hooksPath], ["protocol.ext.allow", "always"]])
+    ok(git(repo, ["config", k, v]));
+  ok(git(repo, ["remote", "set-url", "origin", net(origin)]));
+  ok(bare(repo, ["switch", "-q", "-c", "feat/x"]));
+  commit(repo, { "feature.txt": "feature\n" }, "feature");
+  grow(10, ahead);
+  return { repo, origin, tip: ok(bare(origin, ["rev-parse", "main"])).stdout.trim() };
+}
+
+/** A push and every fetch it ran. */
+function tracedPush(repo) {
+  const trace = join(mkdtempSync(join(tmpdir(), "push-files-trace-")), "trace.json");
+  const result = spawnSync("git", ["push", "origin", "feat/x"], { cwd: repo, encoding: "utf8", env: { ...env, GIT_TRACE2_EVENT: trace } });
+  const starts = readFileSync(trace, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((e) => e.event === "start");
+  return { result, output: result.stdout + result.stderr, fetches: starts.map((e) => e.argv).filter((argv) => argv.includes("fetch")) };
+}
+
+const depths = (fetches) => fetches.map((argv) => argv.find((arg) => arg.startsWith("--depth=")) ?? "whole history");
+
+for (const [name, ahead, steps] of [
+  ["whose base moved on", 5, ["--depth=50"]],
+  ["whose base is further back than the first look", 80, ["--depth=50", "--depth=1000"]],
+]) test(`a shallow clone ${name} checks only its own commits and keeps its history as it is`, () => {
+  const { repo, origin, tip } = behind(ahead, "--depth=3");
+  ok(bare(origin, ["config", "uploadpack.allowFilter", "true"]));
+  const shallow = readFileSync(join(repo, ".git", "shallow"), "utf8");
+  const { result, output, fetches } = tracedPush(repo);
+  assert.equal(result.status, 0, output);
+  assert.doesNotMatch(output, /redact\.ts|may check more/);
+  assert.deepEqual(depths(fetches), steps);
+  assert.notEqual(git(repo, ["cat-file", "-e", tip]).status, 0, "the destination's tip was fetched into the clone");
+  assert.equal(readFileSync(join(repo, ".git", "shallow"), "utf8"), shallow);
+  commit(repo, { "leak.pem": `${KEY}\n` }, "leak");
+  const refused = git(repo, ["push", "origin", "feat/x"]);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stdout + refused.stderr, /leak\.pem:1 \(private-key\)/);
+  assert.doesNotMatch(refused.stdout + refused.stderr, /redact\.ts/);
+});
+
+test("a shallow clone whose fetch fails says so and checks more, never less", () => {
+  const { repo, origin } = behind(5, "--depth=3");
+  // The destination answers the listing, then refuses the fetch.
+  const dir = mkdtempSync(join(tmpdir(), "push-files-refuses-")), script = join(dir, "serve.sh");
+  writeFileSync(script, `if [ "$1" = upload-pack ]; then [ ! -e ${dir}/listed ] || exit 1; : > ${dir}/listed; fi\nexec git "$@"\n`);
+  ok(git(repo, ["remote", "set-url", "origin", `ext::sh ${script} %s ${origin}`]));
+  const { result, output } = tracedPush(repo);
+  assert.ok(existsSync(join(dir, "listed")));
+  assert.match(output, /cannot read which commits the destination holds \(the fetch failed\), so this may check more commits than you send/);
+  assert.notEqual(result.status, 0, "the history the clone could not place was not checked");
+  assert.match(output, /redact\.ts:1 \(private-key\)/);
+});
+
+test("a full clone fetches a tip it lacks into itself, as before", () => {
+  const { repo, origin, tip } = behind(5);
+  const { result, output, fetches } = tracedPush(repo);
+  assert.equal(result.status, 0, output);
+  assert.deepEqual(fetches, [["git", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--", net(origin), tip]]);
+  ok(git(repo, ["cat-file", "-e", tip]));
 });
 
 test("a commit the destination holds only under a hosting ref such as refs/pull vouches for nothing", () => {

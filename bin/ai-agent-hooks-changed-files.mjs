@@ -1,5 +1,8 @@
 // Files and source revisions checked by each hook run.
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 // Refuse oversized listings rather than check a partial history.
 const MAX_GIT_OUTPUT = 256 * 1024 * 1024;
@@ -34,10 +37,53 @@ function sentCommits(repoRoot, location, updates) {
     if (/^[0-9a-f]{40,64}$/.test(update.remoteSha ?? "") && !ZERO.test(update.remoteSha)) reached.push(update.remoteSha);
   }
   if (sent.length === 0) return [];
-  const tips = destinationTips(repoRoot, location, updates);
-  const listed = git(repoRoot, ["rev-list", "--stdin"], [...sent, "--not", ...held(repoRoot, [...new Set([...tips, ...reached])]), ""].join("\n"));
-  if (!listed.ok) throw new Error(`pre-push: cannot list the commits to send: ${listed.stderr.trim()}`);
-  return lines(listed.stdout);
+  const { tips, missing } = destinationTips(repoRoot, location, updates);
+  const known = held(repoRoot, [...new Set([...tips, ...reached])]);
+  const unsent = (shared) => {
+    const listed = git(repoRoot, ["rev-list", "--stdin"], [...sent, "--not", ...known, ...shared, ""].join("\n"));
+    if (!listed.ok) throw new Error(`pre-push: cannot list the commits to send: ${listed.stderr.trim()}`);
+    return lines(listed.stdout);
+  };
+  let commits = unsent([]);
+  if (missing.length === 0) return commits;
+  // A list that runs into the end of a shallow history has not met what the destination holds yet, so look further back.
+  // If it never does, every commit up to that end is checked: more than is sent, never less.
+  const ends = new Set(lines(readFileSync(resolve(repoRoot, git(repoRoot, ["rev-parse", "--git-path", "shallow"]).stdout.trim()), "utf8")));
+  for (const shared of sharedCommits(repoRoot, location, missing)) {
+    commits = unsent(shared);
+    if (!commits.some((sha) => ends.has(sha))) break;
+  }
+  return commits;
+}
+
+/** The commits this shallow clone shares with the destination's tips it lacks, looking further back each time.
+ * Fetching such a tip into the clone brings the whole history when asked without a depth (736,194 objects for one push,
+ * 2027-01-01), and with a depth it can cut history every worktree of the clone uses. So only commits are fetched, without
+ * files, into a store of their own that is deleted afterwards. */
+function* sharedCommits(repoRoot, location, tips) {
+  const store = mkdtempSync(join(tmpdir(), "pre-push-commits-"));
+  try {
+    // The store is another repository: drop what ties git to this one, but keep its settings, such as how to sign in.
+    const env = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+    for (const name of lines(git(repoRoot, ["rev-parse", "--local-env-vars"]).stdout)) if (!name.startsWith("GIT_CONFIG_")) delete env[name];
+    const config = join(resolve(repoRoot, git(repoRoot, ["rev-parse", "--git-common-dir"]).stdout.trim()), "config");
+    const format = git(repoRoot, ["rev-parse", "--show-object-format"]).stdout.trim();
+    const made = git(store, ["init", "--quiet", "--bare", "--template=", `--object-format=${format}`, store], undefined, env);
+    const deadline = Date.now() + 300_000;
+    for (const depth of [50, 1_000, 2_147_483_647]) {
+      const args = ["-c", `include.path=${config}`, `--git-dir=${store}`, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--filter=tree:0", `--depth=${depth}`, "--", location, ...tips];
+      const fetched = made.ok && spawnSync("git", args, { cwd: store, encoding: "utf8", timeout: Math.max(1, deadline - Date.now()), env });
+      const listed = fetched && !fetched.error && fetched.status === 0 && git(store, [`--git-dir=${store}`, "rev-list", ...tips], undefined, env);
+      if (!listed || !listed.ok) {
+        const why = fetched?.error?.code === "ETIMEDOUT" ? "no answer in time" : "the fetch failed";
+        process.stderr.write(`pre-push: cannot read which commits the destination holds (${why}), so this may check more commits than you send\n`);
+        return;
+      }
+      yield held(repoRoot, lines(listed.stdout));
+    }
+  } finally {
+    rmSync(store, { recursive: true, force: true });
+  }
 }
 
 // Avoid lazy-fetching each unknown destination tip in a partial clone.
@@ -77,13 +123,14 @@ function held(repoRoot, shas) {
 }
 
 /** List the actual push destination. Only branches/tags vouch, never hosting refs or rewritten URLs.
- * Fetch missing default/updated tips as objects; an unlistable destination refuses rather than scans all history. */
+ * Fetch missing default/updated tips as objects, or name them as `missing` in a shallow clone (sharedCommits);
+ * an unlistable destination refuses rather than scans all history. */
 function destinationTips(repoRoot, location, updates) {
   if (!location) throw new Unlisted("git named no push location");
   const env = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
   const resolved = git(repoRoot, ["ls-remote", "--get-url", "--", location]);
   if (!resolved.ok) throw new Unlisted(resolved.stderr.trim());
-  if (resolved.stdout.trim() !== location) return [];
+  if (resolved.stdout.trim() !== location) return { tips: [], missing: [] };
   const listed = spawnSync("git", ["ls-remote", "--symref", "--", location], { cwd: repoRoot, encoding: "utf8", maxBuffer: MAX_GIT_OUTPUT, timeout: 60_000, env });
   if (listed.error || listed.status !== 0) throw new Unlisted(listed.error?.message || (listed.stderr || "").trim());
   const tips = new Map();
@@ -97,9 +144,10 @@ function destinationTips(repoRoot, location, updates) {
   const want = [...new Set([...wanted].map((ref) => tips.get(ref)).filter(Boolean))];
   const present = new Set(held(repoRoot, want));
   const fetch = want.filter((sha) => !present.has(sha));
-  if (fetch.length > 0)
+  const shallow = fetch.length > 0 && git(repoRoot, ["rev-parse", "--is-shallow-repository"]).stdout.trim() === "true";
+  if (fetch.length > 0 && !shallow)
     spawnSync("git", ["fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--", promisorAt(repoRoot, location) ?? location, ...fetch], { cwd: repoRoot, encoding: "utf8", timeout: 300_000, env });
-  return [...new Set(tips.values())];
+  return { tips: [...new Set(tips.values())], missing: shallow ? fetch : [] };
 }
 
 /** The destination could not be listed, so no commit is known to be there. */
