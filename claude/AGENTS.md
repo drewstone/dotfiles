@@ -29,6 +29,7 @@ Open the skill for the decision at hand. Use [/sharpen](skills/sharpen/SKILL.md)
 ## Never
 
 - Include the owner's personal details in anything that could reach a third party or add AI attribution or a co-author trailer to a commit or PR.
+- Try several keys to find one that works. Use only the key named for your job; without a sign-in, stop and ask.
 - Change production outside its deploy path, admin CLI or API. Never disable a release workflow. Retire hosts, VMs, volumes and sandboxes through the platform.
 
 ## Read when relevant
