@@ -158,7 +158,11 @@ def call_judge_grok(task, reply):
                                "--output-format", "json", "--tools", "", "--disable-web-search", "--no-subagents",
                                "--max-turns", "1"], capture_output=True, text=True, cwd=cwd, timeout=900,
                               # Without this X search stays on: --tools "" and --disable-web-search do not reach it.
-                              env={**os.environ, "GROK_BACKEND_SEARCH": "0"})
+                              # The others keep out the tool servers, hooks, rules and skills Grok takes over from Claude and Cursor.
+                              env={**os.environ, **{k: "0" for k in (
+                                  "GROK_BACKEND_SEARCH", "GROK_MANAGED_MCPS_ENABLED", "GROK_MANAGED_MCP_GATEWAY_TOOLS_ENABLED",
+                                  *(f"GROK_{a}_{b}_ENABLED" for a in ("CLAUDE", "CURSOR")
+                                    for b in ("MCPS", "HOOKS", "RULES", "SKILLS", "AGENTS")))}})
     if proc.returncode != 0:
         raise RuntimeError(f"judge exited {proc.returncode}: {(proc.stderr or proc.stdout)[-500:]}")
     env = json.loads(proc.stdout)

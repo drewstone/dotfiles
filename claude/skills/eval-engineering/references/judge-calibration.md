@@ -24,7 +24,9 @@ Require a structured decision, criterion results, evidence references, a short r
 - Delimit untrusted target content as data and test attempts to influence the judge.
 - Limit input and reference sizes without silently dropping required evidence.
 - Close the judge's own search, and prove it: ask it to search and compare the token count with a plain question. A judge that looks up a piece reads its fame, not its text.
-  `grok` 1.0.122 keeps X search on despite `--tools ""`, `--disable-web-search` and `--disallowed-tools`; only `GROK_BACKEND_SEARCH=0` closes it. Same request with the first two flags, 1 January 2027: 47,043 tokens and a named post without the variable, 21,099 and no result with it. For `codex exec` pass `--web-search disabled`.
+  `grok` 1.0.122 keeps X search on despite `--tools ""`, `--disable-web-search` and `--disallowed-tools`; only `GROK_BACKEND_SEARCH=0` closes it. Same request with the first two flags, 1 January 2027: 47,043 tokens and a named post without the variable, 21,099 and no result with it. It also takes over Claude's and Cursor's tool servers, hooks, rules and skills: set `GROK_{CLAUDE,CURSOR}_{MCPS,HOOKS,RULES,SKILLS,AGENTS}_ENABLED=0` and `GROK_MANAGED_MCPS_ENABLED=0`. Measured on a two-letter prompt: 7 processes and 11,763 tokens before, 1 process and 5,688 tokens after.
+  For `codex exec` pass `--web-search disabled --ignore-user-config --json` and drop any answer whose events show a tool.
+- Show both texts of a pair at the same length. Two judges on 54 public pairs were right in 65% with whole texts and 76% with both cut to 900 words; where the better piece was the shorter one, 50% and then 67%. On 54 fresh pairs the same cut gave 69%.
 - Remove secrets before model calls and persistence.
 - Validate structured output; malformed or missing results cannot pass.
 - Record the model and provider identity, prompt, input digest, evidence, raw and parsed results, errors, latency, tokens and cost, and reuse a cached judgment only when the input, evidence and judging configuration match.
