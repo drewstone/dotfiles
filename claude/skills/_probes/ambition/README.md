@@ -16,7 +16,7 @@ Use this probe to compare numerical target-setting on improvement tasks. Its sco
 | new | `skill` at `--head` (default the working tree) |
 | control | `control.md` cut to the new text's length |
 
-The agent is the Claude Code CLI on its own subscription login with no settings; the judge is the `grok` CLI (or `codex exec` with `--judge codex`) with no tools and a JSON schema.
+The agent is the Claude Code CLI on its own subscription login with no settings; the judge is the `grok` CLI (or `codex exec` with `--judge codex`) with no tools and a JSON schema. Runs before 1 January 2027 left Grok's X search on, so its verdicts there are not proven to come from the reply alone.
 `--agent-tools none` (the default) gives the agent no tools, so it can only promise to look up a best known result. `--agent-tools search` gives it web search, web fetch and read-only file tools inside a snapshot of the arm's revision of this repository without `_probes/`, so the skill's links resolve and the rubric stays out of reach; each reply records its tool calls.
 Calls are cached by digest beside `--out`, so a rerun makes only the missing calls.
 
