@@ -3,7 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import test from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -307,10 +307,10 @@ function behind(ahead, ...cloneArgs) {
 }
 
 /** A push and every fetch it ran. It leaves nothing in the temporary folder. */
-function tracedPush(repo) {
+function tracedPush(repo, branch = "feat/x") {
   const trace = join(mkdtempSync(join(tmpdir(), "push-files-trace-")), "trace.json");
   const temporary = mkdtempSync(join(tmpdir(), "push-files-tmp-"));
-  const result = spawnSync("git", ["push", "origin", "feat/x"], { cwd: repo, encoding: "utf8", env: { ...env, GIT_TRACE2_EVENT: trace, TMPDIR: temporary } });
+  const result = spawnSync("git", ["push", "origin", branch], { cwd: repo, encoding: "utf8", env: { ...env, GIT_TRACE2_EVENT: trace, TMPDIR: temporary } });
   assert.deepEqual(readdirSync(temporary).filter((name) => name.startsWith("pre-push-commits-")), []);
   const starts = readFileSync(trace, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).filter((e) => e.event === "start");
   return { result, output: result.stdout + result.stderr, fetches: starts.map((e) => e.argv).filter((argv) => argv.includes("fetch")) };
@@ -338,6 +338,29 @@ for (const [name, ahead, steps] of [
   assert.doesNotMatch(refused.stdout + refused.stderr, /redact\.ts/);
 });
 
+test("a shallow clone whose branch reaches the first commit of all looks further back too", () => {
+  const { repo, origin } = behind(80, "--depth=3");
+  // An old branch, fetched whole and since deleted there: its first commit has no parent, yet the clone's history was not cut at it.
+  ok(bare(origin, ["update-ref", "refs/heads/old", "main~88"]));
+  ok(bare(repo, ["fetch", "-q", "--depth=3", "origin", "old"]));
+  ok(bare(origin, ["update-ref", "-d", "refs/heads/old"]));
+  ok(bare(repo, ["switch", "-q", "-c", "feat/old", "FETCH_HEAD"]));
+  commit(repo, { "feature.txt": "feature\n" }, "feature");
+  assert.equal(ok(git(repo, ["rev-list", "--count", "HEAD"])).stdout.trim(), "3");
+  const { result, output, fetches } = tracedPush(repo, "feat/old");
+  assert.equal(result.status, 0, output);
+  assert.doesNotMatch(output, /redact\.ts/);
+  assert.deepEqual(depths(fetches), ["--depth=50", "--depth=1000"]);
+});
+
+test("a shallow clone that pushes to a relative address looks there too", () => {
+  const { repo, origin } = behind(5, "--depth=3");
+  ok(git(repo, ["remote", "set-url", "origin", net(relative(repo, origin))]));
+  const { result, output } = tracedPush(repo);
+  assert.equal(result.status, 0, output);
+  assert.doesNotMatch(output, /redact\.ts|may check more/);
+});
+
 /** Let the destination answer the listing, and run `then` in place of the fetch. */
 function fetchBecomes(repo, origin, then) {
   const dir = mkdtempSync(join(tmpdir(), "push-files-serve-")), script = join(dir, "serve.sh");
@@ -346,17 +369,20 @@ function fetchBecomes(repo, origin, then) {
   return dir;
 }
 
-test("a push stopped during the fetch leaves nothing behind and sends nothing", async () => {
+test("a push stopped during the fetch checks nothing more, leaves nothing behind and sends nothing", async () => {
   const { repo, origin } = behind(5, "--depth=3");
   const dir = fetchBecomes(repo, origin, "exec sleep 60");
   const temporary = mkdtempSync(join(tmpdir(), "push-files-tmp-"));
   const left = () => readdirSync(temporary).filter((name) => name.startsWith("pre-push-commits-"));
-  const push = spawn("git", ["push", "origin", "feat/x"], { cwd: repo, detached: true, stdio: "ignore", env: { ...env, TMPDIR: temporary } });
-  const exited = once(push, "exit");
+  const push = spawn("git", ["push", "origin", "feat/x"], { cwd: repo, detached: true, stdio: ["ignore", "pipe", "pipe"], env: { ...env, TMPDIR: temporary } });
+  let output = "";
+  for (const stream of [push.stdout, push.stderr]) stream.on("data", (chunk) => (output += chunk));
+  const closed = once(push, "close");
   for (let i = 0; i < 300 && !existsSync(join(dir, "fetching")); i++) await sleep(100);
   assert.equal(left().length, 1, "the fetch did not run in a store of its own");
   process.kill(-push.pid, "SIGINT"); // what Ctrl-C does
-  await exited;
+  await closed;
+  assert.doesNotMatch(output, /redact\.ts|may check more/);
   for (let i = 0; i < 100 && left().length > 0; i++) await sleep(100);
   assert.deepEqual(left(), []);
   assert.equal(ok(bare(origin, ["for-each-ref", "refs/heads/feat"])).stdout, "");

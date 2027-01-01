@@ -1,6 +1,6 @@
 // Files and source revisions checked by each hook run.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -39,19 +39,18 @@ function sentCommits(repoRoot, location, updates) {
   if (sent.length === 0) return [];
   const { tips, missing } = destinationTips(repoRoot, location, updates);
   const known = held(repoRoot, [...new Set([...tips, ...reached])]);
-  const unsent = (shared) => {
-    const listed = git(repoRoot, ["rev-list", "--stdin"], [...sent, "--not", ...known, ...shared, ""].join("\n"));
+  const unsent = (shared, ...only) => {
+    const listed = git(repoRoot, ["rev-list", ...only, "--stdin"], [...sent, "--not", ...known, ...shared, ""].join("\n"));
     if (!listed.ok) throw new Error(`pre-push: cannot list the commits to send: ${listed.stderr.trim()}`);
     return lines(listed.stdout);
   };
   let commits = unsent([]);
   if (missing.length === 0) return commits;
-  // A list that runs into the end of a shallow history has not met what the destination holds yet, so look further back.
-  // If it never does, every commit up to that end is checked: more than is sent, never less.
-  const ends = new Set(lines(readFileSync(resolve(repoRoot, git(repoRoot, ["rev-parse", "--git-path", "shallow"]).stdout.trim()), "utf8")));
+  // A list with a commit that has no parent here ran to the end of the history, cut off or real, without meeting what the
+  // destination holds, so look further back. If it never does, all of it is checked: more than is sent, never less.
   for (const shared of sharedCommits(repoRoot, location, missing)) {
     commits = unsent(shared);
-    if (!commits.some((sha) => ends.has(sha))) break;
+    if (unsent(shared, "--max-parents=0").length === 0) break;
   }
   return commits;
 }
@@ -62,7 +61,7 @@ function sentCommits(repoRoot, location, updates) {
  * files, into a store of their own that is deleted afterwards. */
 function* sharedCommits(repoRoot, location, tips) {
   const store = mkdtempSync(join(tmpdir(), "pre-push-commits-"));
-  // A stopped push leaves no store behind either: an aborted fetch returns to `finally`, and the signal then ends the hook.
+  // A stopped push leaves no store behind either: a stopped fetch throws, so nothing more is checked, and the signal then ends the hook.
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
     process.once(signal, () => {
       rmSync(store, { recursive: true, force: true });
@@ -78,7 +77,8 @@ function* sharedCommits(repoRoot, location, tips) {
     const deadline = Date.now() + 300_000;
     for (const depth of [50, 1_000, 2_147_483_647]) {
       const args = ["-c", `include.path=${config}`, `--git-dir=${store}`, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--filter=tree:0", `--depth=${depth}`, "--", location, ...tips];
-      const fetched = made.ok && spawnSync("git", args, { cwd: store, encoding: "utf8", timeout: Math.max(1, deadline - Date.now()), env });
+      const fetched = made.ok && spawnSync("git", args, { cwd: repoRoot, encoding: "utf8", timeout: Math.max(1, deadline - Date.now()), env });
+      if (fetched && fetched.signal && !fetched.error) throw new Error("pre-push: stopped");
       const listed = fetched && !fetched.error && fetched.status === 0 && git(store, [`--git-dir=${store}`, "rev-list", ...tips], undefined, env);
       if (!listed || !listed.ok) {
         const why = fetched?.error?.code === "ETIMEDOUT" ? "no answer in time" : "the fetch failed";
