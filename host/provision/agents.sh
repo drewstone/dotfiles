@@ -171,6 +171,10 @@ module_agents() {
   section "agents: Claude Code, Codex, claude/install.sh"
   ensure "Claude Code native install in ~/.local/bin" claude_ok -- install_claude
   ensure "Codex standalone install in ~/.local/bin" codex_ok -- install_codex
+  # Both programs read settings for the whole machine there. Empty, a folder changes nothing; one that exists stays as it is.
+  ensure "/etc/codex, the folder for machine-wide Codex settings" test -d /etc/codex -- as_root install -d -m 755 /etc/codex
+  ensure "/etc/claude-code, the folder for machine-wide Claude Code settings" test -d /etc/claude-code -- \
+    as_root install -d -m 755 /etc/claude-code
   ensure "agent-cli-update.timer updates Claude Code and Codex daily" cli_updater_on -- install_cli_updater
   ensure "claude/install.sh links (instructions, settings, skills, hooks, tools)" claude_links_current -- run_claude_install
   ensure "Claude local trust excludes temporary directories" claude_local_trust_ok -- sanitize_claude_local_trust
