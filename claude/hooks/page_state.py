@@ -26,7 +26,7 @@ PART = re.compile(r"""([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
 FIELDS = ("state isDraft mergeable body reviewDecision mergeCommit{oid} labels(first:20){nodes{name}} "
           "commits(last:1){nodes{commit{statusCheckRollup{state}}}}")
 FRESH_S = 180
-ANSWER_S = 5  # one question to GitHub or a product; what takes longer is not known
+FIRST_S, ANSWER_S = 30, 10  # the question for all states, which may have to read its sign-in first, and each later one
 KEPT = {}  # the pull requests a page names: when GitHub answered, and the line
 # How far a pull request is; the lowest is the furthest behind.
 (UNKNOWN, HELD, CONFLICT, FAILED, CHANGES, UNTESTED, UNREVIEWED, GREEN, MERGED_SOMEWHERE, MERGED_NOT_LIVE, MERGED, LIVE, CLOSED) = range(13)
@@ -55,13 +55,13 @@ def count(text):
         return 0
 
 
-def run(command, *args):
+def run(command, *args, limit=ANSWER_S):
     """(exit code, what it printed): gh prints what it got also when it fails for one pull request of several."""
     try:
         with subprocess.Popen([*shlex.split(command), *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=Path.home(),
                               start_new_session=True) as asked:
             try:
-                said = asked.communicate(timeout=ANSWER_S)[0]
+                said = asked.communicate(timeout=limit)[0]
                 return asked.returncode, said.strip()
             except subprocess.TimeoutExpired:
                 os.killpg(asked.pid, signal.SIGKILL)  # with what it started, which would hold the pipe open
@@ -84,7 +84,8 @@ def merged(gh, site, slug, commit):
 
 
 def unmerged(pull):
-    held = re.search(r"(?im)^[ \t>*_#-]*(?:on[ \t]+)?hold[*_]*[:.][*_ \t]*(.*)$", pull["body"] or "")
+    held = re.search(r"(?m)^[ \t>*_#-]*(?:(?i:(?:on[ \t]+)?hold)[*_]*:|(?:On hold|Hold|HOLD|ON HOLD)[*_]*\.(?=[*_ \t\r]|$))[*_ \t]*(.*)$",
+                     pull["body"] or "")
     reason = re.sub("[*_`]", "", held[1]).strip() if held else ""
     held = held and not re.fullmatch(r"(none|no)\W*", reason, re.I)
     if held or pull["isDraft"] or any(re.search(r"\bhold\b", label["name"], re.I) for label in pull["labels"]["nodes"]):
@@ -106,7 +107,7 @@ def standings(pulls, gh, served):
                      for i, (owner, repo, number) in enumerate(pulls))
     with ThreadPoolExecutor(6) as side_by_side:  # the products first, so no later question waits for a place behind them
         sites = {slug: side_by_side.submit(run, served, slug) for slug in {f"{owner}/{repo}" for owner, repo, _ in pulls}} if served else {}
-        got = json.loads(run(gh, "api", "graphql", "-f", f"query={{{query}}}")[1])["data"]
+        got = json.loads(run(gh, "api", "graphql", "-f", f"query={{{query}}}", limit=FIRST_S)[1])["data"]
 
         def stands(i):
             slug, pull = "/".join(pulls[i][:2]), (got[f"p{i}"] or {}).get("pullRequest")

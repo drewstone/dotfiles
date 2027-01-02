@@ -279,8 +279,8 @@ const GH = `#!/usr/bin/env python3
 import json, os, re, subprocess, sys, time
 home = os.environ['HOME']
 if os.path.exists(f'{home}/gh-away'): sys.exit(1)
-if os.path.exists(f'{home}/gh-hangs'): subprocess.run(['sleep', '47'])
 if sys.argv[1:3] != ['api', 'graphql']:
+    if os.path.exists(f'{home}/gh-hangs'): subprocess.run(['sleep', '47'])
     if os.path.exists(f'{home}/gh-slow'): time.sleep(1)
     print({'111': 'behind', '222': 'ahead'}[sys.argv[2].split('/compare/')[1][:3]]); sys.exit()
 open(f'{home}/asked', 'a').write('x')
@@ -298,6 +298,7 @@ test('the first line says what became of the change, read when the page is opene
     5: pull({ isDraft: true }), 6: pull({ mergeable: 'CONFLICTING' }), 7: pull(), 8: pull({ state: 'CLOSED' }),
     10: pull({ commits: { nodes: [{ commit: { statusCheckRollup: { state: 'PENDING' } } }] } }), 11: pull({ body: '**Hold:**\n\n## What it does' }),
     12: pull({ body: 'Hold: none', labels: { nodes: [{ name: 'threshold' }] } }), 13: pull({ isDraft: true, body: '**On hold.** The picture is missing.' }),
+    14: pull({ body: 'A stop leaves the play on\nhold. It starts again by itself.\n\n- hold.ts reads the file' }), 27: pull(at('2')),
     ...Object.fromEntries([21, 22, 23, 24, 25, 26].map((n) => [n, pull(at('2'))])) }))
   executable(join(h.root, 'system/gh'), GH)
   executable(join(h.root, 'system/serves'), '#!/bin/sh\ncase $1 in acme/site) printf "%040d\\n" 0 ;; acme/tool) ;; *) exit 1 ;; esac\n')
@@ -323,6 +324,7 @@ test('the first line says what became of the change, read when the page is opene
     [tag(link(11)), 'Open: #11, on hold, no reason given'],
     [tag(link(12)), 'Open: #12, checks are green, not merged yet'],
     [tag(link(13)), 'Open: #13, on hold: The picture is missing.'],
+    [tag(link(14)), 'Open: #14, checks are green, not merged yet'],
     [tag(link(8)), 'Closed without a merge: #8'],
     [tag(link(9)), 'State not known: #9'],
     [tag(`${link(4)} ${link(3)} ${link(1)}`), 'Open: #1, no test run has reported yet (furthest behind of 3)'],
@@ -342,7 +344,7 @@ test('the first line says what became of the change, read when the page is opene
   const six = tag([21, 22, 23, 24, 25, 26].map((n) => link(n)).join(' '))
   assert.ok(await seconds(six, 'Live: #21 (all 6)') < 4.5, 'six questions of a second each are asked side by side')
   writeFileSync(join(h.root, 'gh-hangs'), '')
-  assert.ok(await seconds(tag(link(6, 'tool')), 'State not known') < 9, 'a question that hangs is given up')
+  assert.ok(await seconds(tag(link(27)), 'Merged: #27, not known whether it is on the site') < 15, 'a question that hangs is given up')
   assert.notEqual(spawnSync('pgrep', ['-f', '^sleep 47$']).status, 0, 'with what it had started')
   unlinkSync(join(h.root, 'gh-hangs'))
   writeFileSync(join(h.root, 'gh-away'), '')

@@ -16,7 +16,7 @@
     }, 1000)
     try {
       const body = JSON.stringify({ token: config.token, pulls: true })
-      const told = await (await fetch(config.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body })).json()
+      const told = await (await fetch(config.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, signal: AbortSignal.timeout(60000) })).json()
       if (told.said) show(told.said, told.state, told.url)
     } catch {}
     clearTimeout(wait)
