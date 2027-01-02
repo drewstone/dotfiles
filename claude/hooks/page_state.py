@@ -127,8 +127,7 @@ def read(page):
         others += [f"{closed} more closed without a merge"] * (closed > 0)
         line = {"said": f"{head}: {'probably ' if probable else ''}#{number}{why and ', '}{why}{others and ' (' + '; '.join(others) + ')' or ''}",
                 "state": head.split(",")[0].lower() if far not in (UNKNOWN, CLOSED) else "unknown", "url": f"https://github.com/{owner}/{repo}/pull/{number}"}
-        if settled:
-            KEPT[key] = time.monotonic(), line
+        KEPT[key] = time.monotonic() - (0 if settled else FRESH_S - 30), line  # half a minute for an answer that may still change
         return line
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):  # also a tag that names no pull request
         return {"said": "State not known", "state": "unknown"}
