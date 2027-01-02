@@ -15,7 +15,9 @@ Give each real, authorized worker a complete [assignment](../../../docs/processe
 
 ## Integrate independent changes
 
-Agree on the interface and failure behavior before parallel writes. For example, the service can retain accepted jobs while the client restores progress by ID. Reserve the end-to-end reconnect test for the integrator. Start dependent work as soon as its input is usable. Inspect each return, resolve contract conflicts, combine in dependency order and exercise the interactions. Keep successful work if another track fails. Recover only the failed part with corrected inputs. Name any remaining blocker per outcome.
+Agree on the interface and failure behavior before parallel writes. Start dependent work as soon as its input is usable. Inspect each return, resolve contract conflicts, combine in dependency order and exercise the interactions. Keep successful work if another track fails. Recover only the failed part with corrected inputs. Name any remaining blocker per outcome.
+
+For example, one worker makes the server keep a receipt for each turn within a chat. Another restores the chat, turn ID and original message on reconnect. The integrator drops the reply just after acceptance, then checks that the client finds a receipt for that exact message and the turn runs once. Reusing the turn ID in a new chat could run it twice.
 
 ## Compare alternatives
 
