@@ -21,6 +21,7 @@ A post carries one of:
   rating (1 to 10)                               one line in STATE/ratings.jsonl, and no message:
       {"at": ISO time, "page": path, "session": id, "name": author, "rating": 7, "auto": false}
   state                                          reads this page's notes, answers and rating back
+  pulls                                          what became of the change the page shows (page_state.py)
 `auto` marks an automated browser (navigator.webdriver). Its notes, answers and ratings are kept apart from the owner's,
 and its message says that the owner did not click.
 """
@@ -36,9 +37,10 @@ import subprocess
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import page_state
 from page_author import PORT, STATE
 
 CLAUDE = Path.home() / ".claude"
@@ -47,6 +49,7 @@ KEEP_DAYS = 30
 UNIT_S = float(os.environ.get("PAGE_FEEDBACK_UNIT_S") or 5)  # the first pause between two tries
 ANSWERS = {"yes": "YES. Do what the recommendation says.", "no": "NO, change it.",
            "stop": "STOP. Halt this work now, and say what state it is in."}
+TURN = threading.Lock()  # one post at a time, but for the one that asks GitHub
 AUTOMATED = "An automated browser sent this. It is NOT the owner's answer."
 
 
@@ -286,6 +289,14 @@ class Feedback(BaseHTTPRequestHandler):
             record = None
         if not record:
             return self.answer(403, {"ok": False, "message": "Refused: unknown page token."})
+        if "pulls" in body:
+            return self.answer(200, page_state.read(record["page"]))
+        with TURN:
+            self.take(record, body)
+
+    def take(self, record, body):
+        if not record["sid"]:
+            return self.answer(403, {"ok": False, "message": "Refused: no session takes feedback for this page."})
         auto, text = body.get("auto") is True, str(body.get("text") or "").strip()
         if "decision" in body:
             return self.answer(200, decide(record, body, auto))
@@ -350,4 +361,4 @@ if __name__ == "__main__":
         for kept in rows("inbox"):  # a restart takes up every note again
             if not kept.get("readAt"):
                 threading.Thread(target=carry, args=(kept["id"],), daemon=True).start()
-        HTTPServer(("127.0.0.1", PORT), Feedback).serve_forever()
+        ThreadingHTTPServer(("127.0.0.1", PORT), Feedback).serve_forever()
