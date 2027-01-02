@@ -274,6 +274,95 @@ test('an automated browser\'s click is not the owner\'s answer', async () => {
   assert.deepEqual([seen.answers, seen.notes, seen.rating], [[], [], null], 'the owner still sees an open question')
 })
 
+// GitHub as gh answers it: each pull request from $HOME/pulls.json by its number, and a failed exit beside the rest for one it lacks.
+const GH = `#!/usr/bin/env python3
+import json, os, re, sys
+home = os.environ['HOME']
+if os.path.exists(f'{home}/gh-away'): sys.exit(1)
+if sys.argv[1:3] != ['api', 'graphql']:
+    print({'111': 'behind', '222': 'ahead'}[sys.argv[2].split('/compare/')[1][:3]]); sys.exit()
+open(f'{home}/asked', 'a').write('x')
+pulls = json.load(open(f'{home}/pulls.json'))
+found = {key: {'pullRequest': pulls.get(number)} for key, number in re.findall(r'(p[0-9]+):.*?number:([0-9]+)', sys.argv[4])}
+print(json.dumps({'data': found})); sys.exit(any(not v['pullRequest'] for v in found.values()))
+`
+
+test('the first line says what became of the change, read when the page is opened', async () => {
+  const h = await home()
+  const pull = (more) => ({ state: 'OPEN', isDraft: false, mergeable: 'MERGEABLE', body: 'What it does.', reviewDecision: null, mergeCommit: null, labels: { nodes: [] },
+    commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] }, ...more })
+  const untested = { commits: { nodes: [{ commit: { statusCheckRollup: null } }] } }, at = (oid) => ({ state: 'MERGED', mergeCommit: { oid: oid.repeat(40) } })
+  writeFileSync(join(h.root, 'pulls.json'), JSON.stringify({ 1: pull(untested), 2: pull({ isDraft: true, body: '**Hold:** the owner picks a color.\n\nMore.' }), 3: pull(at('1')), 4: pull(at('2')),
+    5: pull({ isDraft: true }), 6: pull({ mergeable: 'CONFLICTING' }), 7: pull(), 8: pull({ state: 'CLOSED' }),
+    10: pull({ commits: { nodes: [{ commit: { statusCheckRollup: { state: 'PENDING' } } }] } }), 11: pull({ body: '**Hold:**\n\n## What it does' }),
+    12: pull({ body: 'Hold: none', labels: { nodes: [{ name: 'threshold' }] } }) }))
+  executable(join(h.root, 'system/gh'), GH)
+  executable(join(h.root, 'system/serves'), '#!/bin/sh\ncase $1 in acme/site) printf "%040d\\n" 0 ;; acme/tool) ;; *) exit 1 ;; esac\n')
+  writeFileSync(join(h.root, '.claude/guard-config.json'), JSON.stringify({ page_author: { served: 'serves' } }))
+  const link = (n, repo = 'site') => `https://github.com/acme/${repo}/pull/${n}`, tag = (content, name = 'pull-requests') => `<meta name="${name}" content="${content}">`
+  const says = async (html) => {
+    h.call(`printf '%s' '${PAGE.replace('<title>', `${html}<title>`)}' > ~/reviews/s.html && open ~/reviews/s.html`)
+    return (await h.post({ token: h.token('s.html'), pulls: true })).said
+  }
+  for (const [html, said] of [
+    [tag('none'), 'Only a drawing, nothing built'],
+    ['', 'Names no pull request: nothing here is known to be built'],
+    [tag(link(1)), 'Open: #1, no test run has reported yet'],
+    [tag(link(2)), 'Open: #2, on hold: the owner picks a color.'],
+    [tag(link(3)), 'Merged, not on the site yet: #3'],
+    [tag(link(4)), 'Live: #4'],
+    [tag(link(4, 'tool')), 'Merged: #4'],
+    [tag(link(4, 'other')), 'Merged: #4, not known whether it is on the site'],
+    [tag(link(5)), 'Open: #5, still a draft, no reason given'],
+    [tag(link(6)), 'Open: #6, conflicts with its base branch'],
+    [tag(link(7)), 'Open: #7, checks are green, not merged yet'],
+    [tag(link(10)), 'Open: #10, its test run is not finished'],
+    [tag(link(11)), 'Open: #11, on hold, no reason given'],
+    [tag(link(12)), 'Open: #12, checks are green, not merged yet'],
+    [tag(link(8)), 'Closed without a merge: #8'],
+    [tag(link(9)), 'State not known: #9'],
+    [tag(`${link(4)} ${link(3)} ${link(1)}`), 'Open: #1, no test run has reported yet (furthest behind of 3)'],
+    [tag(link(1)) + tag(link(4)), 'Open: #1, no test run has reported yet (furthest behind of 2)'],
+    [tag(`${link(4)} ${link(8)}`), 'Live: #4 (1 more closed without a merge)'],
+    [`<meta content="${link(4)}" name="pull-requests">`, 'Live: #4'],
+    [tag('#12'), 'State not known'],
+    [`<link href="${link(4)}">${tag('none')}`, 'Only a drawing, nothing built'],
+    [`<link href="${link(4)}">`, 'Live: probably #4'],
+    [tag(link(1), 'pull-requests-probably'), 'Open: probably #1, no test run has reported yet'],
+  ]) assert.equal(await says(html), said)
+  const asked = h.read('asked').length
+  await says(tag(link(1)))
+  assert.equal(h.read('asked').length, asked, 'an answer is kept for some minutes')
+  writeFileSync(join(h.root, 'gh-away'), '')
+  assert.equal(await says(tag(link(6, 'tool'))), 'State not known')
+})
+
+test('the author of a page that names no pull request is asked for it once, also after a rewrite', async () => {
+  const h = await home()
+  const written = `printf '%s' '${PAGE}' > ~/reviews/n.html && open ~/reviews/n.html`
+  assert.match(h.call(written).stdout, /head names no pull request/)
+  assert.equal(h.call(written).stdout, '')
+  assert.match(h.call(`printf '%s' '${PAGE.replace('Result', '<a href="https://github.com/acme/site/pull/4">Before this</a>')}' > ~/reviews/l.html && open ~/reviews/l.html`).stdout, /head names/, 'a link may be there as background')
+  const write = (name, content) => h.hook(['python3', join(HOOKS, 'process_guard.py')], { hook_event_name: 'PreToolUse', session_id: SID, tool_name: 'Write', tool_use_id: 't',
+    cwd: join(h.root, 'work'), tool_input: { file_path: join(h.reviews, name), content } }).hookSpecificOutput
+  assert.equal(write('n.html', PAGE).additionalContext, undefined)
+  const first = write('m.html', PAGE)
+  assert.match(first.additionalContext, /head names no pull request/)
+  assert.match(first.updatedInput.content, BOX, 'the page is written all the same')
+  assert.equal(write('m.html', PAGE).additionalContext, undefined)
+  assert.equal(write('o.html', PAGE.replace('<title>', '<meta name="pull-requests" content="none"><title>')).additionalContext, undefined)
+})
+
+test('a page whose author takes no feedback still says what became of its change', async () => {
+  const h = await home({ session: false, env: { CODEX_THREAD_ID: SID } })
+  h.write('x.html')
+  const token = h.token('x.html')
+  assert.match((await h.post({ token, pulls: true })).said, /^Names no pull request/)
+  const refused = await h.post({ token, text: 'hello' })
+  assert.deepEqual([refused.code, refused.ok], [403, false])
+  assert.equal(h.read('.local/state/page-author/inbox.jsonl'), '')
+})
+
 test('a rating is one line with the page and session, and sends no message', async () => {
   const { h, token } = await stamped()
   for (const rating of [7, 7, 9]) assert.equal((await h.post({ token, rating })).ok, true)

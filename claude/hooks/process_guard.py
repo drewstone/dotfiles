@@ -1378,6 +1378,7 @@ def main():
             context += filter(None, [__import__("page_feedback").pick_up(payload["session_id"])])
     except Exception:
         pass
+    context += filter(None, [spec.pop("additionalContext", "")])
     spec.update({"additionalContext": "\n".join(context)} if context else {})
     out = {**({"systemMessage": "\n".join(shown)} if shown else {}), **({"hookSpecificOutput": spec} if len(spec) > 1 else {})}
     print(json.dumps(out) if out else "", end="\n" if out else "")

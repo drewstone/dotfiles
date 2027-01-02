@@ -3,6 +3,13 @@
   color: #1f2328; background: #eef1f5; border-bottom: 1px solid #d0d7de; --pa-line: #8c959f; --pa-field: #fff; --pa-ok: #1a7f37; --pa-bad: #b42318; }
 #page-author a { color: #0969da; }
 #page-author code { font: 11px/1.5 ui-monospace, Menlo, monospace; color: inherit; background: none; padding: 0; overflow-wrap: anywhere; }
+#pa-state { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+#page-author #pa-state a { color: inherit; text-decoration: none; }
+#page-author #pa-state a:hover { text-decoration: underline; }
+#pa-state::before { content: ""; display: inline-block; width: 8px; height: 8px; border: 2px solid var(--pa-line); border-radius: 50%; margin-right: 7px; }
+#pa-state[data-state="open"]::before { border-color: #bf8700; background: #bf8700; }
+#pa-state[data-state="merged"]::before { border-color: var(--pa-ok); }
+#pa-state[data-state="live"]::before { border-color: var(--pa-ok); background: var(--pa-ok); }
 .pa-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .pa-scores { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 #page-author textarea, .pa-decide textarea { font: inherit; color: inherit; background: var(--pa-field, transparent); border: 1px solid var(--pa-line, currentColor);

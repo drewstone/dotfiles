@@ -1,5 +1,6 @@
 """Stamp each page under PAGE_AUTHOR_DIR (default ~/reviews) with the agent that wrote it: its name, how to reach it, and,
-where the listener runs, a feedback box, a 1 to 10 rating and an answer button on every decision.
+where the listener runs, a line on what became of the change it shows (page_state.py), a feedback box, a 1 to 10 rating and an
+answer button on every decision.
 
 One stamp, put on where the page is written:
   Write         process_guard.py imports this for a call naming an .htm(l) file. The stamp goes in through updatedInput, so
@@ -12,6 +13,7 @@ token minted here: STATE/tokens/<token>.json (0600) names the session the feedba
 session, or whose machine runs no listener, says how to reach its author and shows no box.
 """
 import datetime as dt
+import hashlib
 import html
 import json
 import os
@@ -26,11 +28,14 @@ import page_split
 
 STATE = Path.home() / ".local/state/page-author"
 PORT = int(os.environ.get("PAGE_FEEDBACK_PORT") or 47219)
+URL = f"http://127.0.0.1:{PORT}/feedback"
 LISTENER_JOB = Path.home() / "Library/LaunchAgents/com.dotfiles.page-feedback.plist"  # install.sh writes it
 
 BEGIN, END, BOX = "<!-- page-author -->", "<!-- /page-author -->", 'id="pa-send"'
 BLOCK = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.S)
 HERE = Path(__file__).resolve().parent
+HINT = ("This page's head names no pull request, so its first line can only say probably, or that it names none. If it shows a change "
+        'people will see, add <meta name="pull-requests" content="https://github.com/OWNER/REPO/pull/N">, or content="none" for a drawing only.')
 
 
 def page_path(word):
@@ -107,17 +112,32 @@ def stamp(text, page):
     when = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%MZ")
     line = (f'<div>Written by <b>{e(who["name"])}</b>{tab} · Message: <code>{e(who["reach"])}</code> · {e(who["id"][:8])} · '
             f'{e(socket.gethostname().split(".")[0])} · {when}{shape}</div>')
-    box = ""
-    if who["sid"] and listening():
+    box, token = "", mint(who, page) if listening() else ""
+    if token:  # the line goes in front of `line` once the listener has told it
+        box = f'<script>{(HERE / "page_state.js").read_text().replace("__CONFIG__", json.dumps({"url": URL, "token": token}))}</script>'
+    if token and who["sid"]:
         scores = "".join(f'<button type="button" data-score="{n}" aria-pressed="false">{n}</button>' for n in range(1, 11))
-        config = json.dumps({"url": f"http://127.0.0.1:{PORT}/feedback", "token": mint(who, page), "name": who["name"]}).replace("<", "\\u003c")
-        box = (f'<div class="pa-row"><textarea id="pa-text" rows="1" maxlength="6000" aria-label="Feedback" placeholder="Feedback to '
+        config = json.dumps({"url": URL, "token": token, "name": who["name"]}).replace("<", "\\u003c")
+        box += (f'<div class="pa-row"><textarea id="pa-text" rows="1" maxlength="6000" aria-label="Feedback" placeholder="Feedback to '
                f'{e(who["name"])}"></textarea><button {BOX} type="button">Send</button><span id="pa-status" role="status"></span></div>'
                f'<div class="pa-row" id="pa-rate" role="group" aria-label="Rate this page from 1 to 10"><span>Rate this page</span>'
                f'<span class="pa-scores">{scores}</span><span id="pa-rated" role="status"></span></div>'
                f'<script>{(HERE / "page_author.js").read_text().replace("__CONFIG__", config)}</script>')
     style = (HERE / "page_author.css").read_text()
     return f'{text[:at]}{BEGIN}{metas}<style>{style}</style><div id="page-author">{line}{box}</div>{END}\n{text[at:]}'
+
+
+def hint(text, page):
+    """HINT for a page without a tag that names its pull requests, once in the page's life; "" otherwise, and when that fails."""
+    if re.search(r"""<meta\b[^>]*\bname=["']?pull-requests["'\s]""", text, re.I):
+        return ""
+    told = STATE / "hinted" / hashlib.sha256(str(Path(page).resolve()).encode()).hexdigest()[:32]
+    try:
+        told.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        told.touch(exist_ok=False)
+    except OSError:
+        return ""
+    return HINT
 
 
 def own(text):
@@ -152,7 +172,8 @@ def stamp_file(word):
         return "not stamped: no agent session, lane or thread in the environment"
     with open(page, "w", encoding="utf-8", errors="surrogateescape", newline="") as fh:
         fh.write(stamped)
-    return "stamped with its author and a feedback box" if BOX in stamped else "stamped with its author; no feedback listener reaches it"
+    said = "stamped with its author and a feedback box" if BOX in stamped else "stamped with its author; no feedback listener reaches it"
+    return ". ".join(filter(None, (said, hint(text, page))))
 
 
 def pre_tool_use(payload):
@@ -164,7 +185,8 @@ def pre_tool_use(payload):
             if refused:
                 return {"permissionDecision": "deny", "permissionDecisionReason": f"page-split: {refused}"}
             content = stamp(inp["content"], inp["file_path"])
-            return {"updatedInput": {**inp, "content": content}} if content else {}
+            told = content and hint(inp["content"], page_path(inp["file_path"]))
+            return {"updatedInput": {**inp, "content": content}, **({"additionalContext": told} if told else {})} if content else {}
     except Exception:  # a stamp never blocks or breaks a call
         pass
     return {}
