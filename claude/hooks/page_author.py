@@ -25,6 +25,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 import page_split
+import page_state
 
 STATE = Path.home() / ".local/state/page-author"
 PORT = int(os.environ.get("PAGE_FEEDBACK_PORT") or 47219)
@@ -114,7 +115,7 @@ def stamp(text, page):
             f'{e(socket.gethostname().split(".")[0])} · {when}{shape}</div>')
     box, token = "", mint(who, page) if listening() else ""
     if token:  # the line goes in front of `line` once the listener has told it
-        box = f'<script>{(HERE / "page_state.js").read_text().replace("__CONFIG__", json.dumps({"url": URL, "token": token}))}</script>'
+        box = f'<script>{(HERE / "page_state.js").read_text().replace("__CONFIG__", json.dumps({"url": URL, "token": token, "count": page_state.count(text)}))}</script>'
     if token and who["sid"]:
         scores = "".join(f'<button type="button" data-score="{n}" aria-pressed="false">{n}</button>' for n in range(1, 11))
         config = json.dumps({"url": URL, "token": token, "name": who["name"]}).replace("<", "\\u003c")

@@ -276,10 +276,12 @@ test('an automated browser\'s click is not the owner\'s answer', async () => {
 
 // GitHub as gh answers it: each pull request from $HOME/pulls.json by its number, and a failed exit beside the rest for one it lacks.
 const GH = `#!/usr/bin/env python3
-import json, os, re, sys
+import json, os, re, subprocess, sys, time
 home = os.environ['HOME']
 if os.path.exists(f'{home}/gh-away'): sys.exit(1)
+if os.path.exists(f'{home}/gh-hangs'): subprocess.run(['sleep', '47'])
 if sys.argv[1:3] != ['api', 'graphql']:
+    if os.path.exists(f'{home}/gh-slow'): time.sleep(1)
     print({'111': 'behind', '222': 'ahead'}[sys.argv[2].split('/compare/')[1][:3]]); sys.exit()
 open(f'{home}/asked', 'a').write('x')
 pulls = json.load(open(f'{home}/pulls.json'))
@@ -295,7 +297,8 @@ test('the first line says what became of the change, read when the page is opene
   writeFileSync(join(h.root, 'pulls.json'), JSON.stringify({ 1: pull(untested), 2: pull({ isDraft: true, body: '**Hold:** the owner picks a color.\n\nMore.' }), 3: pull(at('1')), 4: pull(at('2')),
     5: pull({ isDraft: true }), 6: pull({ mergeable: 'CONFLICTING' }), 7: pull(), 8: pull({ state: 'CLOSED' }),
     10: pull({ commits: { nodes: [{ commit: { statusCheckRollup: { state: 'PENDING' } } }] } }), 11: pull({ body: '**Hold:**\n\n## What it does' }),
-    12: pull({ body: 'Hold: none', labels: { nodes: [{ name: 'threshold' }] } }) }))
+    12: pull({ body: 'Hold: none', labels: { nodes: [{ name: 'threshold' }] } }), 13: pull({ isDraft: true, body: '**On hold.** The picture is missing.' }),
+    ...Object.fromEntries([21, 22, 23, 24, 25, 26].map((n) => [n, pull(at('2'))])) }))
   executable(join(h.root, 'system/gh'), GH)
   executable(join(h.root, 'system/serves'), '#!/bin/sh\ncase $1 in acme/site) printf "%040d\\n" 0 ;; acme/tool) ;; *) exit 1 ;; esac\n')
   writeFileSync(join(h.root, '.claude/guard-config.json'), JSON.stringify({ page_author: { served: 'serves' } }))
@@ -319,6 +322,7 @@ test('the first line says what became of the change, read when the page is opene
     [tag(link(10)), 'Open: #10, its test run is not finished'],
     [tag(link(11)), 'Open: #11, on hold, no reason given'],
     [tag(link(12)), 'Open: #12, checks are green, not merged yet'],
+    [tag(link(13)), 'Open: #13, on hold: The picture is missing.'],
     [tag(link(8)), 'Closed without a merge: #8'],
     [tag(link(9)), 'State not known: #9'],
     [tag(`${link(4)} ${link(3)} ${link(1)}`), 'Open: #1, no test run has reported yet (furthest behind of 3)'],
@@ -333,8 +337,34 @@ test('the first line says what became of the change, read when the page is opene
   const asked = h.read('asked').length
   await says(tag(link(1)))
   assert.equal(h.read('asked').length, asked, 'an answer is kept for some minutes')
+  const seconds = async (html, said) => { const from = Date.now(); assert.equal(await says(html), said); return (Date.now() - from) / 1000 }
+  writeFileSync(join(h.root, 'gh-slow'), '')
+  const six = tag([21, 22, 23, 24, 25, 26].map((n) => link(n)).join(' '))
+  assert.ok(await seconds(six, 'Live: #21 (all 6)') < 4.5, 'six questions of a second each are asked side by side')
+  writeFileSync(join(h.root, 'gh-hangs'), '')
+  assert.ok(await seconds(tag(link(6, 'tool')), 'State not known') < 9, 'a question that hangs is given up')
+  assert.notEqual(spawnSync('pgrep', ['-f', '^sleep 47$']).status, 0, 'with what it had started')
+  unlinkSync(join(h.root, 'gh-hangs'))
   writeFileSync(join(h.root, 'gh-away'), '')
   assert.equal(await says(tag(link(6, 'tool'))), 'State not known')
+})
+
+test('a page says what it is reading once that takes a second, and nothing where no listener answers', async () => {
+  const h = await home()
+  h.call(`printf '%s' '${PAGE.replace('<title>', '<meta name="pull-requests" content="https://github.com/acme/site/pull/1 https://github.com/acme/site/pull/2"><title>')}' > ~/reviews/w.html && open ~/reviews/w.html`)
+  const script = h.read('reviews/w.html').match(/<script>(\/\/ The stamp's first line[^]*?)<\/script>/)[1]
+  const open = async (fetch) => {  // what the line says over time, in a page that has nothing but the stamp
+    const seen = [], line = { dataset: {}, isConnected: false, replaceChildren: (said) => seen.push(said.textContent ?? said), remove: () => { line.isConnected = false; seen.push('(gone)') } }
+    const document = { hidden: false, createElement: (kind) => kind === 'div' ? line : {}, addEventListener() {}, getElementById: () => ({ prepend: () => { line.isConnected = true } }) }
+    new Function('document', 'fetch', 'setTimeout', 'clearTimeout', script)(document, fetch, (then) => setTimeout(then, 50), clearTimeout)
+    await new Promise((done) => setTimeout(done, 400))
+    return seen
+  }
+  const after = (ms, told) => () => new Promise((done) => setTimeout(() => done({ json: async () => told }), ms)), told = { said: 'Live: #1 (all 2)', state: 'live', url: 'x' }
+  assert.deepEqual(await open(after(150, told)), ['Reading the state of 2 changes…', 'Live: #1 (all 2)'])
+  assert.deepEqual(await open(after(0, told)), ['Live: #1 (all 2)'])
+  assert.deepEqual(await open(async () => { throw new Error('refused') }), [])
+  assert.deepEqual(await open(after(150, { ok: false })), ['Reading the state of 2 changes…', '(gone)'])
 })
 
 test('the author of a page that names no pull request is asked for it once, also after a rewrite', async () => {
