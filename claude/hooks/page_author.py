@@ -25,7 +25,6 @@ from pathlib import Path
 from urllib.parse import unquote
 
 import page_split
-import page_state
 
 STATE = Path.home() / ".local/state/page-author"
 PORT = int(os.environ.get("PAGE_FEEDBACK_PORT") or 47219)
@@ -35,8 +34,8 @@ LISTENER_JOB = Path.home() / "Library/LaunchAgents/com.dotfiles.page-feedback.pl
 BEGIN, END, BOX = "<!-- page-author -->", "<!-- /page-author -->", 'id="pa-send"'
 BLOCK = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n?", re.S)
 HERE = Path(__file__).resolve().parent
-HINT = ("This page names no pull request, and its first line says so. If it shows a change people will see, name it in the page's head: "
-        '<meta name="pull-requests" content="https://github.com/OWNER/REPO/pull/N">, or content="none" for a drawing only.')
+HINT = ("This page's head names no pull request, so its first line can only say probably, or that it names none. If it shows a change "
+        'people will see, add <meta name="pull-requests" content="https://github.com/OWNER/REPO/pull/N">, or content="none" for a drawing only.')
 
 
 def page_path(word):
@@ -129,14 +128,14 @@ def stamp(text, page):
 
 
 def hint(text, page):
-    """HINT for a page that names no pull request, once in the page's life; "" otherwise."""
-    if page_state.named(text) != ([], False):
+    """HINT for a page without a tag that names its pull requests, once in the page's life; "" otherwise, and when that fails."""
+    if re.search(r"""<meta\b[^>]*\bname=["']?pull-requests["'\s]""", text, re.I):
         return ""
     told = STATE / "hinted" / hashlib.sha256(str(Path(page).resolve()).encode()).hexdigest()[:32]
-    told.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     try:
+        told.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         told.touch(exist_ok=False)
-    except FileExistsError:
+    except OSError:
         return ""
     return HINT
 

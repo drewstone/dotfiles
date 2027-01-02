@@ -65,7 +65,7 @@ Keep the thesis to what the measurements support, and put projections in bets, l
 Where the feedback listener runs, the stamp has a feedback box, a 1 to 10 rating, and buttons on each decision; elsewhere it names the author and how to reach it.
 Its first line says what became of the change the page shows: only a drawing, open and what it waits for, merged, or live.
 Name the change in the page's head: `<meta name="pull-requests" content="https://github.com/OWNER/REPO/pull/N">`, several separated by spaces, or `content="none"` for a drawing only.
-Without the tag the page's links to pull requests count.
+Without the tag the line takes the page's links to pull requests and says "probably".
 Each note the reader leaves stays on the page with its real state: saved, delivered, read, answered. Answer it with `page-reply <note id> "<what you did>"`; the note names its id.
 
 A decision's `state` says what happens if the reader does nothing:

@@ -293,7 +293,9 @@ test('the first line says what became of the change, read when the page is opene
     commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] }, ...more })
   const untested = { commits: { nodes: [{ commit: { statusCheckRollup: null } }] } }, at = (oid) => ({ state: 'MERGED', mergeCommit: { oid: oid.repeat(40) } })
   writeFileSync(join(h.root, 'pulls.json'), JSON.stringify({ 1: pull(untested), 2: pull({ isDraft: true, body: '**Hold:** the owner picks a color.\n\nMore.' }), 3: pull(at('1')), 4: pull(at('2')),
-    5: pull({ isDraft: true }), 6: pull({ mergeable: 'CONFLICTING' }), 7: pull(), 8: pull({ state: 'CLOSED' }) }))
+    5: pull({ isDraft: true }), 6: pull({ mergeable: 'CONFLICTING' }), 7: pull(), 8: pull({ state: 'CLOSED' }),
+    10: pull({ commits: { nodes: [{ commit: { statusCheckRollup: { state: 'PENDING' } } }] } }), 11: pull({ body: '**Hold:**\n\n## What it does' }),
+    12: pull({ body: 'Hold: none', labels: { nodes: [{ name: 'threshold' }] } }) }))
   executable(join(h.root, 'system/gh'), GH)
   executable(join(h.root, 'system/serves'), '#!/bin/sh\ncase $1 in acme/site) printf "%040d\\n" 0 ;; acme/tool) ;; *) exit 1 ;; esac\n')
   writeFileSync(join(h.root, '.claude/guard-config.json'), JSON.stringify({ page_author: { served: 'serves' } }))
@@ -305,7 +307,7 @@ test('the first line says what became of the change, read when the page is opene
   for (const [html, said] of [
     [tag('none'), 'Only a drawing, nothing built'],
     ['', 'Names no pull request: nothing here is known to be built'],
-    [tag(link(1)), 'Open: #1, waits for a test run'],
+    [tag(link(1)), 'Open: #1, no test run has reported yet'],
     [tag(link(2)), 'Open: #2, on hold: the owner picks a color.'],
     [tag(link(3)), 'Merged, not on the site yet: #3'],
     [tag(link(4)), 'Live: #4'],
@@ -313,30 +315,39 @@ test('the first line says what became of the change, read when the page is opene
     [tag(link(4, 'other')), 'Merged: #4, not known whether it is on the site'],
     [tag(link(5)), 'Open: #5, still a draft, no reason given'],
     [tag(link(6)), 'Open: #6, conflicts with its base branch'],
-    [tag(link(7)), 'Open: #7, checks are green, waits to be merged'],
+    [tag(link(7)), 'Open: #7, checks are green, not merged yet'],
+    [tag(link(10)), 'Open: #10, its test run is not finished'],
+    [tag(link(11)), 'Open: #11, on hold, no reason given'],
+    [tag(link(12)), 'Open: #12, checks are green, not merged yet'],
     [tag(link(8)), 'Closed without a merge: #8'],
     [tag(link(9)), 'State not known: #9'],
-    [`<link href="${link(4)}"><link href="${link(3)}"><link href="${link(1)}">`, 'Open: #1, waits for a test run (furthest behind of 3)'],
-    [`<link href="${link(4)}">${tag(link(1))}`, 'Open: #1, waits for a test run'],
-    [tag(link(1), 'pull-requests-probably'), 'Open: probably #1, waits for a test run'],
+    [tag(`${link(4)} ${link(3)} ${link(1)}`), 'Open: #1, no test run has reported yet (furthest behind of 3)'],
+    [tag(link(1)) + tag(link(4)), 'Open: #1, no test run has reported yet (furthest behind of 2)'],
+    [tag(`${link(4)} ${link(8)}`), 'Live: #4 (1 more closed without a merge)'],
+    [`<meta content="${link(4)}" name="pull-requests">`, 'Live: #4'],
+    [tag('#12'), 'State not known'],
+    [`<link href="${link(4)}">${tag('none')}`, 'Only a drawing, nothing built'],
+    [`<link href="${link(4)}">`, 'Live: probably #4'],
+    [tag(link(1), 'pull-requests-probably'), 'Open: probably #1, no test run has reported yet'],
   ]) assert.equal(await says(html), said)
   const asked = h.read('asked').length
   await says(tag(link(1)))
   assert.equal(h.read('asked').length, asked, 'an answer is kept for some minutes')
   writeFileSync(join(h.root, 'gh-away'), '')
-  assert.equal(await says(tag(link(6, 'tool'))), 'State not known: GitHub did not answer')
+  assert.equal(await says(tag(link(6, 'tool'))), 'State not known')
 })
 
 test('the author of a page that names no pull request is asked for it once, also after a rewrite', async () => {
   const h = await home()
   const written = `printf '%s' '${PAGE}' > ~/reviews/n.html && open ~/reviews/n.html`
-  assert.match(h.call(written).stdout, /names no pull request/)
+  assert.match(h.call(written).stdout, /head names no pull request/)
   assert.equal(h.call(written).stdout, '')
+  assert.match(h.call(`printf '%s' '${PAGE.replace('Result', '<a href="https://github.com/acme/site/pull/4">Before this</a>')}' > ~/reviews/l.html && open ~/reviews/l.html`).stdout, /head names/, 'a link may be there as background')
   const write = (name, content) => h.hook(['python3', join(HOOKS, 'process_guard.py')], { hook_event_name: 'PreToolUse', session_id: SID, tool_name: 'Write', tool_use_id: 't',
     cwd: join(h.root, 'work'), tool_input: { file_path: join(h.reviews, name), content } }).hookSpecificOutput
   assert.equal(write('n.html', PAGE).additionalContext, undefined)
   const first = write('m.html', PAGE)
-  assert.match(first.additionalContext, /names no pull request/)
+  assert.match(first.additionalContext, /head names no pull request/)
   assert.match(first.updatedInput.content, BOX, 'the page is written all the same')
   assert.equal(write('m.html', PAGE).additionalContext, undefined)
   assert.equal(write('o.html', PAGE.replace('<title>', '<meta name="pull-requests" content="none"><title>')).additionalContext, undefined)
